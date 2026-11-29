@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Timer } from 'lucide-react'
+import { Timer } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
@@ -8,6 +8,10 @@ import { SESSION_TYPE_LABELS, formatDuration, restoreDeadline } from '../learnin
 import type { LearningLogData } from '../learning-service'
 import { SessionForm } from './session-form'
 import { SessionList, UndoDeleteForm } from './session-list'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
+import { plural } from '@/features/pillars/pillar-domain'
 
 type LearningLogProps = { data: LearningLogData; timeZone: string; notice?: string; undoId?: string }
 
@@ -18,9 +22,8 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>LEARNING LOG · WEEK OF {dateFormat.format(new Date(`${data.week.weekStart}T12:00:00Z`)).toUpperCase()}</p>
-          <h1>Time you actually spent learning.</h1>
-          <p className={styles.heroCopy}>Log study, practice and building, with or without a side quest. Saving resources is collecting; only sessions count as learning effort.</p>
+          <h1>learning log</h1>
+          <StatLine parts={[`${formatDuration(data.week.minutes)} this week`, plural(data.week.sessions, 'session'), `${data.week.activeDays} / 7 active days`]} />
         </div>
       </header>
 
@@ -32,15 +35,11 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
       ) : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some sessions could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
-      <section className={`${styles.metrics} ${styles.compactMetrics}`} aria-label="This week">
-        <Metric icon={<Timer size={16} aria-hidden="true" />} label="This week" value={formatDuration(data.week.minutes)} detail="Monday to Sunday, your timezone" />
-        <Metric icon={<Clock size={16} aria-hidden="true" />} label="Sessions" value={String(data.week.sessions)} detail="Logged this week" />
-        <Metric icon={<CalendarDays size={16} aria-hidden="true" />} label="Active days" value={`${data.week.activeDays} / 7`} detail="Days with at least one session" />
-      </section>
 
       <section className={styles.panel} aria-labelledby="log-session-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW SESSION</p><h2 id="log-session-title">Log a learning session</h2></div></div>
+        <AddPanel label="log learning session" summaryId="log-session-title" open={addPanelOpen(message)}>
         <SessionForm action={logSessionAction} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} submitLabel="Log session" />
+        </AddPanel>
       </section>
 
       <section className={styles.panel} aria-labelledby="history-title">
@@ -86,13 +85,3 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
   )
 }
 
-function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) {
-  return (
-    <article className={styles.metric}>
-      <span className={styles.metricIcon}>{icon}</span>
-      <span className={styles.metricLabel}>{label}</span>
-      <strong>{value}</strong>
-      <small>{detail}</small>
-    </article>
-  )
-}

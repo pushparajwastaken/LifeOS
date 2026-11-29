@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Compass, Map as MapIcon, Plus } from 'lucide-react'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Compass, Map as MapIcon } from 'lucide-react'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
 import { createQuestAction } from '../quest-actions'
 import {
@@ -15,6 +15,8 @@ import { formatDateKey, formatMinutes, resolveNotice } from '../quest-notices'
 import type { QuestListData, QuestListItem } from '../quest-service'
 import styles from '../quests.module.css'
 import { QuestEditorForm } from './quest-editor-form'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
 
 const FILTERS: Array<{ value: QuestFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -28,11 +30,8 @@ export function QuestOverview({ data, filter, notice }: { data: QuestListData; f
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>SIDE QUESTS · CAPABILITIES IN PROGRESS</p>
-          <h1>What are you becoming able to do?</h1>
-          <p className={styles.heroCopy}>Side quests are skills you are developing, not chores to tick off. Give them structure when it helps, or keep them open-ended and exploratory.</p>
+          <h1>side quests</h1>
         </div>
-        <Link href="#create-quest" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> New quest</Link>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
@@ -73,16 +72,14 @@ export function QuestOverview({ data, filter, notice }: { data: QuestListData; f
                   : 'Try another filter, or start something new.'}
               </EmptyDescription>
             </EmptyHeader>
-            <EmptyContent><Link className={styles.subtleLink} href="#create-quest">Start a quest</Link></EmptyContent>
           </Empty>
         )}
       </section>
 
       <section className={styles.panel} id="create-quest" aria-labelledby="create-quest-title">
-        <div className={styles.sectionHeader}>
-          <div><p className={styles.kicker}>NEW SIDE QUEST</p><h2 id="create-quest-title">Start something new</h2></div>
-        </div>
-        <QuestEditorForm action={createQuestAction} submitLabel="Create quest" pendingLabel="Creating…" />
+        <AddPanel label="start a quest" summaryId="create-quest-title" open={addPanelOpen(message)}>
+          <QuestEditorForm action={createQuestAction} submitLabel="Create quest" pendingLabel="Creating…" />
+        </AddPanel>
       </section>
     </div>
   )

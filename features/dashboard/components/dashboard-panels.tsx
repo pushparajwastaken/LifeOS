@@ -1,25 +1,14 @@
 import Link from 'next/link'
 import {
-  ArrowUpRight,
-  BookOpen,
   Check,
   ChevronRight,
-  CircleCheck,
-  Dumbbell,
-  FolderKanban,
-  Goal,
-  MessageCircle,
-  Plus,
-  Sparkles,
-  Target,
-  type LucideIcon,
 } from 'lucide-react'
 import { PillarActivityChart } from '@/features/dashboard/components/pillar-activity-chart'
+import { AddPanel } from '@/components/ui/add-panel'
 import { HabitCheckInForm } from '@/features/habits/components/habit-check-in-form'
 import { completeTaskAction, createTaskAction } from '@/features/dashboard/dashboard-actions'
 import {
   DASHBOARD_PILLARS,
-  formatPillarLabel,
   getLocalDateKey,
   type DashboardGoal,
   type DashboardHabit,
@@ -27,14 +16,6 @@ import {
   type DashboardPillarId,
   type DashboardTask,
 } from '@/features/dashboard/dashboard-service'
-
-const pillarIcons: Record<DashboardPillarId, LucideIcon> = {
-  physical: Dumbbell,
-  intellectual: BookOpen,
-  academic: Sparkles,
-  professional: FolderKanban,
-  communication: MessageCircle,
-}
 
 const pillarIds = new Set<string>(DASHBOARD_PILLARS.map(({ id }) => id))
 
@@ -48,48 +29,21 @@ export function FocusPanel({
   timeZone: string
 }) {
   return (
-    <article className="panel focus-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">A GENTLE START</p>
-          <h2>One thing to focus on</h2>
-        </div>
-        <Target className="panel-heading-icon" size={18} aria-hidden="true" />
-      </div>
+    <section className="home-section" aria-labelledby="home-focus-title">
+      <h2 className="home-label" id="home-focus-title">focus</h2>
       {task ? (
-        <div className="focus-task-card">
-          <p className="focus-task-kicker">NEXT UP</p>
-          <h3>{task.title}</h3>
-          <div className="focus-task-meta">
-            <span className={`task-priority priority-${task.priority.toLowerCase()}`}>
-              {task.priority} priority
-            </span>
-            <span>{task.due_at ? taskDueLabel(task.due_at, today, timeZone) : 'No due date'}</span>
-            {task.estimated_minutes ? <span>{task.estimated_minutes} min</span> : null}
-          </div>
-          <p className="focus-task-note">Start here. The rest can wait until you&apos;re ready.</p>
+        <div className="home-row home-focus">
+          <form action={completeTaskAction} className="home-check-form">
+            <input type="hidden" name="taskId" value={task.id} />
+            <button className="home-check" type="submit" aria-label={`Mark ${task.title} complete`}><Check size={11} aria-hidden="true" /></button>
+          </form>
+          <span className="home-title">{task.title}</span>
+          <TaskMeta task={task} today={today} timeZone={timeZone} />
         </div>
       ) : (
-        <div className="empty-state focus-empty-state">
-          <span className="empty-state-mark"><CircleCheck size={17} aria-hidden="true" /></span>
-          <p>Your queue is clear.</p>
-          <span>Take a breath, or add one small next step below.</span>
-        </div>
+        <p className="home-empty">Nothing in your queue. Add one small next step below, or <Link href="/planner">open the planner</Link>.</p>
       )}
-      <div className="focus-panel-actions">
-        {task ? (
-          <form action={completeTaskAction}>
-            <input type="hidden" name="taskId" value={task.id} />
-            <button className="button button-primary focus-complete-button" type="submit">
-              <Check size={15} aria-hidden="true" /> Mark complete
-            </button>
-          </form>
-        ) : null}
-        <Link className="text-link focus-planner-link" href="/planner">
-          Open your planner <ArrowUpRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-    </article>
+    </section>
   )
 }
 
@@ -103,73 +57,33 @@ export function HabitsPanel({
   today: string
 }) {
   const logsByHabitId = new Map(logs.map((log) => [log.habit_id, log]))
-  const completed = habits.filter((habit) => logsByHabitId.get(habit.id)?.status === 'completed').length
-  const partial = habits.filter((habit) => logsByHabitId.get(habit.id)?.status === 'partial').length
-  const smallVersion = habits.find((habit) =>
-    logsByHabitId.get(habit.id)?.status === 'partial' && habit.schedule.behavior.twoMinuteVersion,
-  )
+  const done = habits.filter((habit) => isLoggedHabit(logsByHabitId.get(habit.id))).length
   const visibleHabits = habits.slice(0, 5)
 
   return (
-    <article className="panel habits-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">SMALL PROMISES, KEPT</p>
-          <h2>Today&apos;s scheduled habits</h2>
-        </div>
-        <Link className="text-link" href="/habits">
-          All habits <ChevronRight size={14} aria-hidden="true" />
-        </Link>
+    <section className="home-section" aria-labelledby="home-habits-title">
+      <div className="home-label-row">
+        <h2 className="home-label" id="home-habits-title">habits</h2>
+        {habits.length ? <span className="home-faint">{done} / {habits.length}</span> : null}
       </div>
-      <p className="panel-description">
-        {habits.length ? `${completed} full · ${partial} partial · ${habits.length} scheduled today` : 'Only habits scheduled for today appear here.'}
-      </p>
       {visibleHabits.length > 0 ? (
-        <ul className="habit-list dashboard-habit-list">
+        <ul className="home-list">
           {visibleHabits.map((habit) => {
             const log = logsByHabitId.get(habit.id)
-            const isComplete = log?.status === 'completed'
-            const Icon = pillarIcon(habit.pillar)
+            const logged = isLoggedHabit(log)
             return (
-              <li className="habit-row dashboard-habit-row" key={habit.id}>
-                <span className={`habit-icon${isComplete ? ' habit-icon-done' : ''}`} aria-hidden="true">
-                  <Icon size={16} />
-                </span>
-                <span className="habit-copy">
-                  <strong>{habit.name}</strong>
-                  <small>
-                    {formatPillarLabel(habit.pillar)}
-                    {habit.target_value !== null ? ` · target ${habit.target_value}${habit.unit ? ` ${habit.unit}` : ''}` : ''}
-                  </small>
-                  <span className={`habit-status${isComplete ? ' habit-status-complete' : ''}`}>
-                    {habitStatusLabel(log)}
-                  </span>
-                  {log?.status === 'partial' && habit.schedule.behavior.twoMinuteVersion ? (
-                    <small>Small version: {habit.schedule.behavior.twoMinuteVersion}</small>
-                  ) : null}
-                </span>
-                <div className="dashboard-habit-actions">
-                  <HabitCheckInForm habit={habit} date={today} log={log} origin="dashboard" compact />
-                  <Link className="dashboard-habit-detail-link" href={`/habits/${habit.id}`} aria-label={`Open ${habit.name} habit details`}>Details</Link>
-                </div>
+              <li className="home-row" key={habit.id}>
+                <Link className={`home-title${logged ? ' home-title-done' : ''}`} href={`/habits/${habit.id}`} title={habitStatusLabel(log)}>{habit.name}</Link>
+                <span className="home-habit-actions"><HabitCheckInForm habit={habit} date={today} log={log} origin="dashboard" compact /></span>
               </li>
             )
           })}
         </ul>
       ) : (
-        <div className="empty-state">
-          <p>No habits are scheduled today.</p>
-          <span>Unscheduled days are not counted as misses. Your rhythm can wait until tomorrow.</span>
-          <Link className="text-link" href="/habits">Review your schedule <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </div>
+        <p className="home-empty">No habits scheduled today. Unscheduled days are not misses.</p>
       )}
-      {habits.length > visibleHabits.length ? (
-        <p className="dashboard-habits-more">{habits.length - visibleHabits.length} more scheduled today · <Link href="/habits">Open habit management</Link></p>
-      ) : null}
-      {smallVersion ? (
-        <p className="dashboard-habit-insight" role="note">A smaller version kept <strong>{smallVersion.name}</strong> in motion today.</p>
-      ) : null}
-    </article>
+      {habits.length > visibleHabits.length ? <p className="home-faint"><Link href="/habits">{habits.length - visibleHabits.length} more today →</Link></p> : null}
+    </section>
   )
 }
 
@@ -177,101 +91,78 @@ export function TasksPanel({
   tasks,
   today,
   timeZone,
+  addOpen = false,
 }: {
   tasks: DashboardTask[]
   today: string
   timeZone: string
+  addOpen?: boolean
 }) {
   return (
-    <article className="panel tasks-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">KEEP IT MOVING</p>
-          <h2>More in your queue</h2>
-        </div>
-        <Link className="text-link" href="/tasks">
-          All tasks <ChevronRight size={14} aria-hidden="true" />
-        </Link>
+    <section className="home-section" aria-labelledby="home-next-title">
+      <div className="home-label-row">
+        <h2 className="home-label" id="home-next-title">next</h2>
+        <Link className="home-faint" href="/tasks">all tasks →</Link>
       </div>
       {tasks.length > 0 ? (
-        <ul className="task-list">
+        <ul className="home-list">
           {tasks.map((task) => (
-            <li className="task-row" key={task.id}>
-              <form action={completeTaskAction} className="task-complete-form">
+            <li className="home-row" key={task.id}>
+              <form action={completeTaskAction} className="home-check-form">
                 <input type="hidden" name="taskId" value={task.id} />
-                <button className="task-complete-button" type="submit" aria-label={`Mark ${task.title} complete`}>
-                  <Check size={13} aria-hidden="true" />
-                </button>
+                <button className="home-check" type="submit" aria-label={`Mark ${task.title} complete`}><Check size={11} aria-hidden="true" /></button>
               </form>
-              <span className="task-copy">
-                <strong>{task.title}</strong>
-                <small>
-                  {task.pillar ? formatPillarLabel(task.pillar) : 'Unassigned'}
-                  {' · '}
-                  {task.due_at ? taskDueLabel(task.due_at, today, timeZone) : 'No due date'}
-                  {task.estimated_minutes ? ` · ${task.estimated_minutes} min` : ''}
-                </small>
-              </span>
-              <span className={`task-priority priority-${task.priority.toLowerCase()}`}>
-                {task.priority}
-              </span>
+              <span className="home-title">{task.title}</span>
+              <TaskMeta task={task} today={today} timeZone={timeZone} />
             </li>
           ))}
         </ul>
-      ) : (
-        <div className="empty-state task-empty-state">
-          <p>Your queue is clear for now.</p>
-          <span>Add a small next step when one becomes clear.</span>
-        </div>
-      )}
-      <form action={createTaskAction} className="task-create-form">
-        <label className="sr-only" htmlFor="new-task-title">New task</label>
-        <input id="new-task-title" name="title" type="text" maxLength={160} required placeholder="Add a task to your queue" />
-        <label className="sr-only" htmlFor="new-task-priority">Task priority</label>
-        <select id="new-task-priority" name="priority" defaultValue="medium" aria-label="Task priority">
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-        <button className="task-add-button" type="submit" aria-label="Add task"><Plus size={14} aria-hidden="true" /><span>Add</span></button>
-      </form>
-    </article>
+      ) : null}
+      <AddPanel label="add task" open={addOpen}>
+        <form action={createTaskAction} className="home-add-form">
+          <label className="sr-only" htmlFor="new-task-title">New task</label>
+          <input id="new-task-title" name="title" type="text" maxLength={160} required placeholder="Call the dentist" />
+          <label className="sr-only" htmlFor="new-task-priority">Task priority</label>
+          <select id="new-task-priority" name="priority" defaultValue="medium">
+            <option value="high">high</option>
+            <option value="medium">medium</option>
+            <option value="low">low</option>
+          </select>
+          <button className="home-add-button" type="submit">add</button>
+        </form>
+      </AddPanel>
+    </section>
   )
 }
 
 export function GoalsPanel({ goals }: { goals: DashboardGoal[] }) {
+  const visible = goals.slice(0, 3)
   return (
-    <article className="panel goals-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">THE LONGER VIEW</p>
-          <h2>Active goals</h2>
-        </div>
-        <Link className="text-link" href="/goals">
-          Goals <ChevronRight size={14} aria-hidden="true" />
-        </Link>
+    <section className="home-section" aria-labelledby="home-goals-title">
+      <div className="home-label-row">
+        <h2 className="home-label" id="home-goals-title">goals</h2>
+        <Link className="home-faint" href="/goals">all goals →</Link>
       </div>
-      {goals.length > 0 ? (
-        <ul className="goal-list">
-          {goals.map((goal) => (
-            <li className="goal-row" key={goal.id}>
-              <span className="goal-mark"><Goal size={15} aria-hidden="true" /></span>
-              <span className="goal-copy">
-                <strong>{goal.title}</strong>
-                <small>{formatPillarLabel(goal.pillar)} · Ends {goalEndLabel(goal.ends_on)}</small>
-              </span>
+      {visible.length > 0 ? (
+        <ul className="home-list">
+          {visible.map((goal) => (
+            <li className="home-row" key={goal.id}>
+              <Link className="home-title" href={`/goals/${goal.id}`}>{goal.title}</Link>
+              <span className="home-meta">ends {goalEndLabel(goal.ends_on).toLowerCase()}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="empty-state">
-          <p>No active goals yet.</p>
-          <span>Set a direction when you&apos;re ready; there&apos;s no need to rush.</span>
-          <Link className="text-link" href="/goals">Explore goals <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </div>
+        <p className="home-empty">No active goals yet. <Link href="/goals">Set one when you are ready.</Link></p>
       )}
-    </article>
+    </section>
   )
+}
+
+function TaskMeta({ task, today, timeZone }: { task: DashboardTask; today: string; timeZone: string }) {
+  const due = task.due_at ? taskDueLabel(task.due_at, today, timeZone) : null
+  const overdue = due === 'Overdue'
+  return <span className={`home-meta${overdue ? ' home-meta-overdue' : ''}`}>{[due?.toLowerCase(), task.estimated_minutes ? `${task.estimated_minutes} min` : null].filter(Boolean).join(' · ')}</span>
 }
 
 export function PillarPanel({
@@ -326,11 +217,6 @@ export function habitStatusLabel(log: DashboardHabitLog | undefined): string {
 function normalizePillarId(value: string | null | undefined): DashboardPillarId | null {
   const normalized = value?.trim().toLowerCase().replaceAll('_', ' ')
   return normalized && pillarIds.has(normalized) ? normalized as DashboardPillarId : null
-}
-
-function pillarIcon(value: string): LucideIcon {
-  const id = normalizePillarId(value)
-  return id ? pillarIcons[id] : Target
 }
 
 function taskDueLabel(dueAt: string, today: string, timeZone: string): string {

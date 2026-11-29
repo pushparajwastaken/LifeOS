@@ -18,7 +18,7 @@ export function NoteConnectionsPanel({ noteId, data }: { noteId: string; data: N
         <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 0, margin: '6px 0 0', listStyle: 'none' }}>
           {data.tags.map((tag) => (
             <li key={tag.id} className={styles.statusBadge} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-              <Tag size={11} aria-hidden="true" style={{ flexShrink: 0 }} /><span style={{ overflowWrap: 'anywhere' }}>{tag.name}</span>
+              <Tag size={11} aria-hidden="true" style={{ flexShrink: 0 }} /><span className={styles.keepCase} style={{ overflowWrap: 'anywhere' }}>{tag.name}</span>
               <form action={removeNoteTagAction} style={{ display: 'inline' }}>
                 <input type="hidden" name="noteId" value={noteId} />
                 <input type="hidden" name="tagId" value={tag.id} />

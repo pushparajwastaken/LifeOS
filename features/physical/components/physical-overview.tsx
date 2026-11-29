@@ -12,6 +12,10 @@ import styles from '@/features/quests/quests.module.css'
 import { deletePhysicalEntryAction, logBodyAction, logRunAction, logSleepAction, logWorkoutAction } from '../physical-actions'
 import { MEASUREMENT_FIELDS, PHYSICAL_LIMITS, describeMeasurements, formatClock, formatNumber, formatPace } from '../physical-domain'
 import type { ActivityItem, PhysicalData } from '../physical-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
+import { plural } from '@/features/pillars/pillar-domain'
 
 type Props = { data: PhysicalData; today: string; timeZone: string; nowTime: string; notice?: string }
 
@@ -75,26 +79,16 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>PHYSICAL · WEEKS RUN MONDAY TO SUNDAY</p>
-          <h1>Movement, recovery and rest.</h1>
-          <p className={styles.heroCopy}>Log training, runs, sleep and weight. Nothing here is scored; the charts only show what you recorded.</p>
+          <h1>physical</h1>
+          <StatLine parts={[`${plural(thisWeek.workouts, 'workout')} this week`, `${formatNumber(thisWeek.km)} km run`, thisWeek.sleepAverage === null ? null : `${formatNumber(thisWeek.sleepAverage)} h sleep on average`]} />
         </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}><Link href="#log" className={styles.primaryLink}>Log something</Link></div>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
       {data.truncated ? <p className={styles.notice} role="status">You have a lot of recent history; the oldest weeks may be undercounted.</p> : null}
 
-      <section className={styles.panel} aria-labelledby="week-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>THIS WEEK SO FAR</p><h2 id="week-heading">Right now</h2></div></div>
-        <div className={a.stateGrid}>
-          <div className={a.tile}><span className={a.tileLabel}>Workouts</span><strong className={a.tileValue}>{thisWeek.workouts}</strong>{thisWeek.restDays ? <span className={a.tileLabel}>{thisWeek.restDays} rest {thisWeek.restDays === 1 ? 'day' : 'days'}</span> : null}</div>
-          <div className={a.tile}><span className={a.tileLabel}>Running</span><strong className={a.tileValue}>{formatNumber(thisWeek.km)} km</strong><span className={a.tileLabel}>{thisWeek.runs} {thisWeek.runs === 1 ? 'run' : 'runs'}</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Average sleep</span><strong className={a.tileValue}>{thisWeek.sleepAverage === null ? '—' : `${formatNumber(thisWeek.sleepAverage)} h`}</strong><span className={a.tileLabel}>{thisWeek.sleepNights ? `${thisWeek.sleepNights} ${thisWeek.sleepNights === 1 ? 'night' : 'nights'} logged` : 'No nights logged'}</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Latest weight</span><strong className={a.tileValue}>{data.latestWeight ? `${formatNumber(data.latestWeight.weight)} ${data.latestWeight.unit}` : '—'}</strong>
-            <span className={a.tileLabel}>{data.weightChange ? `${data.weightChange.change > 0 ? '+' : ''}${formatNumber(data.weightChange.change)} ${data.weightChange.unit} since ${new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(new Date(data.weightChange.sinceIso))}` : data.latestWeight ? 'Log again in a few weeks to see a change' : 'Not logged yet'}</span></div>
-        </div>
+      <section className={styles.panel} aria-label="Over time">
         {hasAny ? (
           <>
             <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
@@ -109,7 +103,7 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
       </section>
 
       <section className={styles.panel} id="log" aria-labelledby="log-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>LOG</p><h2 id="log-heading">Add an entry</h2></div></div>
+        <AddPanel label="add entry" summaryId="log-heading" open={addPanelOpen(message)}>
         <div className={a.breakdownGrid} style={{ marginTop: 0 }}>
           <details className={a.tile} open>
             <summary className={styles.itemTitle}><strong>Workout or rest day</strong></summary>
@@ -162,6 +156,7 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
             </form>
           </details>
         </div>
+        </AddPanel>
       </section>
 
       <section className={styles.panel} aria-labelledby="recent-heading">

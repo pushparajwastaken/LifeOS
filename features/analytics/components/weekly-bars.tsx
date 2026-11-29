@@ -16,7 +16,7 @@ export function WeeklyBars({ labels, values, unit, metricLabel }: { labels: stri
     <div aria-hidden="true">
       <ChartContainer config={{ value: { ...chartConfig.value, label: metricLabel } }} style={{ height: 96, width: '100%', aspectRatio: 'auto' }}>
         <BarChart data={data} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
-          <XAxis dataKey="week" tickLine={false} axisLine={false} interval="preserveStartEnd" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} />
+          <XAxis dataKey="week" tickLine={false} axisLine={false} interval="preserveStartEnd" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
           <YAxis hide domain={unit === 'percent' ? [0, 100] : [0, 'auto']} allowDecimals={false} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(value) => (typeof value === 'number' ? format(value) : 'No data')} />} />
           <Bar dataKey="value" fill="var(--color-value)" radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />

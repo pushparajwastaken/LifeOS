@@ -8,7 +8,7 @@
 .grid th {
   padding: 0 0 4px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
@@ -52,7 +52,7 @@
   max-width: 100%;
   padding: 1px 5px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -62,7 +62,7 @@
 .chip[data-kind="due"] { background: color-mix(in oklch, var(--primary) 16%, var(--card)); }
 .chip[data-kind="deadline"] { background: color-mix(in oklch, var(--chart-4, var(--primary)) 22%, var(--card)); }
 
-.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: var(--muted-foreground); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: var(--muted-foreground); font-size: 12px; }
 
 @media (max-width: 640px) {
   .grid { border-spacing: 2px; }

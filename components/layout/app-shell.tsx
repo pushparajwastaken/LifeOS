@@ -7,75 +7,56 @@ import {
   BookMarked,
   BookOpen,
   CalendarDays,
-  Compass,
+  CalendarRange,
+  ChevronRight,
   Dumbbell,
   FolderKanban,
   Goal,
   LayoutDashboard,
   Leaf,
   Library,
-  LogOut,
+  ListChecks,
   Map as MapIcon,
   MessageCircle,
   Moon,
+  NotebookPen,
+  Settings2,
   Sparkles,
   Sun,
   Timer,
-  Settings2,
-  ListChecks,
-  CalendarRange,
-  NotebookPen,
+  type LucideIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
+import { MOBILE_HREFS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
 
-const primaryLinks = [
-  { label: 'Overview', href: '/', icon: LayoutDashboard },
-  { label: 'Tasks', href: '/tasks', icon: ListChecks },
-  { label: 'Habits', href: '/habits', icon: Leaf },
-  { label: 'Daily planner', href: '/planner', icon: CalendarDays },
-  { label: 'Calendar', href: '/calendar', icon: CalendarRange },
-]
-
-function linkIsActive(pathname: string, href: string) {
-  if (href === '/') return pathname === '/'
-  return pathname === href || pathname.startsWith(`${href}/`)
+const ICONS: Record<string, LucideIcon> = {
+  '/': LayoutDashboard,
+  '/tasks': ListChecks,
+  '/habits': Leaf,
+  '/planner': CalendarDays,
+  '/calendar': CalendarRange,
+  '/physical': Dumbbell,
+  '/intellectual': BookOpen,
+  '/academic': Sparkles,
+  '/professional': FolderKanban,
+  '/communication': MessageCircle,
+  '/goals': Goal,
+  '/quests': MapIcon,
+  '/learning': Timer,
+  '/library': BookMarked,
+  '/knowledge': Library,
+  '/reviews': NotebookPen,
+  '/analytics': Activity,
+  '/settings': Settings2,
 }
 
-const pillarLinks = [
-  { label: 'Physical', href: '/physical', icon: Dumbbell },
-  { label: 'Intellectual', href: '/intellectual', icon: BookOpen },
-  { label: 'Academic', href: '/academic', icon: Sparkles },
-  { label: 'Professional', href: '/professional', icon: FolderKanban },
-  { label: 'Communication', href: '/communication', icon: MessageCircle },
+const ALL_LINKS = NAV_GROUPS.flatMap(group => group.links)
+const mobileLinks: NavLink[] = [
+  ...MOBILE_HREFS.map(href => ALL_LINKS.find(link => link.href === href)).filter((link): link is NavLink => link !== undefined),
+  SETTINGS_LINK,
 ]
-
-const growthLinks = [
-  { label: 'Goals', href: '/goals', icon: Goal },
-  { label: 'Side Quests', href: '/quests', icon: MapIcon },
-  { label: 'Learning log', href: '/learning', icon: Timer },
-  { label: 'Library', href: '/library', icon: BookMarked },
-  { label: 'Knowledge vault', href: '/knowledge', icon: Library },
-  { label: 'Weekly review', href: '/reviews', icon: NotebookPen },
-  { label: 'Analytics', href: '/analytics', icon: Activity },
-]
-
-const settingsLink = { label: 'Settings', href: '/settings', icon: Settings2 }
-
-// The mobile bar is chosen by address, not position, so adding sidebar links never changes it.
-const MOBILE_HREFS = ['/', '/habits', '/physical', '/goals', '/analytics']
-const mobileLinks = [
-  ...MOBILE_HREFS.map(href => [...primaryLinks, ...pillarLinks, ...growthLinks].find(link => link.href === href)).filter(link => link !== undefined),
-  settingsLink,
-]
-
-function breadcrumbLabel(pathname: string) {
-  if (pathname === '/') return 'Overview'
-  const section = pathname.split('/')[1] ?? ''
-  const match = [...primaryLinks, ...pillarLinks, ...growthLinks, settingsLink].find(link => link.href === `/${section}`)
-  return match?.label ?? section.replaceAll('-', ' ')
-}
 
 function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme()
@@ -85,49 +66,56 @@ function ThemeButton() {
 
   return (
     <button className="icon-button theme-button" type="button" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+      {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
     </button>
   )
 }
 
-function SidebarLink({ label, href, icon: Icon, active }: { label: string; href: string; icon: typeof Compass; active: boolean }) {
-  return <Link className={`nav-link${active ? ' nav-link-active' : ''}`} href={href} aria-label={label} aria-current={active ? 'page' : undefined}><Icon size={17} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span>{active && <span className="nav-active-indicator" aria-hidden="true" />}</Link>
+function SidebarLink({ label, href, active }: NavLink & { active: boolean }) {
+  const Icon = ICONS[href] ?? LayoutDashboard
+  return <Link className={`nav-link${active ? ' nav-link-active' : ''}`} href={href} aria-current={active ? 'page' : undefined}><Icon size={15} strokeWidth={1.6} aria-hidden="true" /><span>{label}</span></Link>
 }
 
-export function AppShell({ children, userName = 'Your space', userEmail = '' }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
+export function AppShell({ children, userName = 'Your space' }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
   const pathname = usePathname()
-  const avatar = userName.trim().charAt(0).toUpperCase() || 'Y'
   return (
     <div className="app-frame">
       <aside className="sidebar" aria-label="Main navigation">
-        <Link href="/" className="brand-lockup" aria-label="LifeOS home"><span className="brand-mark"><Compass size={19} strokeWidth={1.8} /></span><span className="brand-name">life<span>OS</span><small>PERSONAL OPERATING SYSTEM</small></span></Link>
-        <div className="workspace-switcher"><span className="workspace-avatar" aria-hidden="true">{avatar}</span><span><strong>{userName}</strong><small>Personal workspace</small></span></div>
+        <Link href="/" className="brand-lockup" aria-label="LifeOS home">lifeos</Link>
         <nav className="side-nav">
-          <p className="nav-section-label">WORKSPACE</p>
-          {primaryLinks.map(link => <SidebarLink key={link.href} {...link} icon={link.icon} active={linkIsActive(pathname, link.href)} />)}
-          <p className="nav-section-label nav-section-spaced">DEVELOPMENT PILLARS</p>
-          {pillarLinks.map(link => <SidebarLink key={link.href} {...link} icon={link.icon} active={linkIsActive(pathname, link.href)} />)}
-          <p className="nav-section-label nav-section-spaced">GROW & REFLECT</p>
-          {growthLinks.map(link => <SidebarLink key={link.href} {...link} icon={link.icon} active={linkIsActive(pathname, link.href)} />)}
+          {NAV_GROUPS.map(group => {
+            const links = group.links.map(link => <SidebarLink key={link.href} {...link} active={linkIsActive(pathname, link.href)} />)
+            if (!group.collapsible) return <div key={group.id} className="nav-group"><p className="nav-section-label">{group.label}</p>{links}</div>
+            return (
+              <details key={`${group.id}-${groupHasActive(group, pathname)}`} className="nav-group nav-group-folding" open={groupHasActive(group, pathname) || undefined}>
+                <summary className="nav-section-label">{group.label}<ChevronRight size={13} aria-hidden="true" /></summary>
+                {links}
+              </details>
+            )
+          })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-settings"><SidebarLink {...settingsLink} active={linkIsActive(pathname, settingsLink.href)} /></div>
-          <form action={signOutAction} className="sidebar-signout"><button className="nav-link sidebar-utility" type="submit"><LogOut size={17} aria-hidden="true" /><span>Sign out</span></button></form>
-          <div className="profile-card"><div className="profile-avatar" aria-hidden="true">{avatar}</div><div className="profile-copy"><strong>{userName}</strong><small title={userEmail || 'Personal workspace'}>{userEmail || 'Personal workspace'}</small></div></div>
+          <p className="sidebar-user" title={userName}>{userName}</p>
+          <div className="sidebar-utilities">
+            <Link className={`sidebar-utility${linkIsActive(pathname, SETTINGS_LINK.href) ? ' sidebar-utility-active' : ''}`} href={SETTINGS_LINK.href} aria-current={linkIsActive(pathname, SETTINGS_LINK.href) ? 'page' : undefined}>settings</Link>
+            <span aria-hidden="true">·</span>
+            <form action={signOutAction}><button className="sidebar-utility" type="submit">sign out</button></form>
+          </div>
         </div>
       </aside>
 
       <div className="main-column">
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{breadcrumbLabel(pathname)}</strong></div>
+          <p className="topbar-title">{pageLabel(pathname)}</p>
           <div className="topbar-actions"><ThemeButton /></div>
         </header>
         <main id="main-content" className="main-content">{children}</main>
         <nav className="mobile-nav" aria-label="Mobile navigation">
-          {mobileLinks.map(({ label, href, icon: Icon }) => {
+          {mobileLinks.map(({ label, href }) => {
             const active = linkIsActive(pathname, href)
-            return <Link key={href} className={`mobile-nav-item${active ? ' mobile-nav-active' : ''}`} href={href} aria-label={label} aria-current={active ? 'page' : undefined}><Icon size={19} aria-hidden="true" /><span>{label === 'Overview' ? 'Home' : label}</span></Link>
+            const Icon = ICONS[href] ?? LayoutDashboard
+            return <Link key={href} className={`mobile-nav-item${active ? ' mobile-nav-active' : ''}`} href={href} aria-label={label} aria-current={active ? 'page' : undefined}><Icon size={19} aria-hidden="true" /><span>{label === 'overview' ? 'home' : label}</span></Link>
           })}
         </nav>
       </div>

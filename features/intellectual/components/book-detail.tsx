@@ -12,6 +12,8 @@ import styles from '@/features/quests/quests.module.css'
 import { deleteBookAction, deleteReadingAction, linkNoteToBookAction, logReadingAction, setBookStatusAction, unlinkNoteFromBookAction, updateBookAction } from '../intellectual-actions'
 import { BOOK_LIMITS, BOOK_STATUSES, BOOK_STATUS_LABELS } from '../intellectual-domain'
 import type { getBookDetail } from '../intellectual-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
 
 type Detail = NonNullable<Awaited<ReturnType<typeof getBookDetail>>>
 const dateLabel = (key: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${key}T00:00:00Z`))
@@ -52,8 +54,9 @@ export function BookDetail({ data, today, notice }: { data: Detail; today: strin
         </div>
       </section>
 
-      <section className={styles.panel} aria-labelledby="log-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>READING LOG</p><h2 id="log-heading">Log a session</h2></div></div>
+      <section className={styles.panel} aria-labelledby="log-heading-list">
+        <div className={styles.sectionHeader}><h2 id="log-heading-list">reading log</h2></div>
+        <AddPanel label="log reading" summaryId="log-heading" open={addPanelOpen(message)}>
         <form action={logReadingAction} className={styles.editorForm}>
           <Hidden bookId={book.id} />
           <div className={styles.fieldGrid}>
@@ -64,6 +67,7 @@ export function BookDetail({ data, today, notice }: { data: Detail; today: strin
           </div>
           <div className={styles.editorFooter}><p>Enter pages, minutes, or both.</p><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log reading</SubmitButton></div>
         </form>
+        </AddPanel>
         {data.sessions.length ? (
           <ul className={styles.itemList}>
             {data.sessions.map((session) => (

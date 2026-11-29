@@ -1,8 +1,10 @@
 import Link from 'next/link'
-import { NotebookPen, Plus, Search } from 'lucide-react'
+import { NotebookPen, Search } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
 import styles from '@/features/quests/quests.module.css'
 import { createNoteAction } from '../note-actions'
 import { NOTE_TYPE_LABELS, excerpt, type NoteFilter } from '../note-domain'
@@ -30,11 +32,8 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>KNOWLEDGE VAULT · NOTES</p>
-          <h1>What you are learning, in your own words.</h1>
-          <p className={styles.heroCopy}>Notes you write here or inside a side quest all live in one place. Unlinking a note or deleting its quest never deletes the note.</p>
+          <h1>knowledge vault</h1>
         </div>
-        <Link href="#create-note" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> New note</Link>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
@@ -84,8 +83,9 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
       </section>
 
       <section className={styles.panel} id="create-note" aria-labelledby="create-note-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW NOTE</p><h2 id="create-note-title">Write a note</h2></div></div>
-        <NoteEditorForm action={createNoteAction} submitLabel="Save note" />
+        <AddPanel label="write a note" summaryId="create-note-title" open={addPanelOpen(message)}>
+          <NoteEditorForm action={createNoteAction} submitLabel="Save note" />
+        </AddPanel>
       </section>
     </div>
   )
