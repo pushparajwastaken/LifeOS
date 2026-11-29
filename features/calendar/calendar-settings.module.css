@@ -21,7 +21,7 @@
 .integrationHeading h2 {
   margin: 0;
   color: var(--foreground);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: inherit;
   font-size: 23px;
   font-weight: 400;
   letter-spacing: -0.35px;
@@ -37,7 +37,7 @@
 .pageHeader h1 {
   margin: 0;
   color: var(--foreground);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: inherit;
   font-size: clamp(30px, 4vw, 40px);
   font-weight: 400;
   letter-spacing: -1px;
@@ -47,7 +47,7 @@
 .eyebrow {
   margin: 0 0 9px;
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 1.2px;
 }
@@ -62,7 +62,7 @@
 .connectionCard,
 .syncCard {
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--card);
 }
 
@@ -88,7 +88,7 @@
 .calendarIcon {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .calendarIcon svg {
@@ -112,7 +112,7 @@
 .syncCard h2 {
   margin: 0;
   color: var(--foreground);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: inherit;
   font-size: 21px;
   font-weight: 400;
   letter-spacing: -0.35px;
@@ -136,7 +136,7 @@
   border-radius: 999px;
   color: var(--muted-foreground);
   background: var(--background);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -176,7 +176,7 @@
 
 .details dt {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .details dd {
@@ -201,7 +201,7 @@
   gap: 6px;
   padding: 0 8px;
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -221,7 +221,7 @@
   padding-top: 14px;
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -235,7 +235,7 @@
 .syncIcon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .syncIcon svg {
@@ -248,7 +248,7 @@
   margin: 0;
   padding: 11px 13px;
   border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--border));
-  border-radius: 9px;
+  border-radius: 6px;
   color: var(--foreground);
   background: color-mix(in oklch, var(--primary) 7%, var(--card));
   font-size: 12px;

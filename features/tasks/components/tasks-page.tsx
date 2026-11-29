@@ -29,6 +29,9 @@ import {
 } from '../task-domain'
 import { TASK_REPEATS, TASK_REPEAT_LABELS } from '../task-recurrence'
 import type { TaskView, TasksPageData } from '../task-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 type Props = { data: TasksPageData; filters: TaskFilters; today: string; timeZone: string; notice?: string }
 
@@ -153,12 +156,8 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>TASKS · {data.counts.open} OPEN · {data.counts.done} DONE</p>
-          <h1>Everything you have committed to.</h1>
-          <p className={styles.heroCopy}>Due dates use your profile timezone ({timeZone}). Completing, cancelling and reopening keep an honest record for your analytics.</p>
-        </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="#add-task" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> Add task</Link>
+          <h1>tasks</h1>
+          <StatLine parts={[`${data.counts.open} open`, `${data.counts.done} done`]} title={`Due dates use your profile timezone (${timeZone}).`} />
         </div>
       </header>
 
@@ -166,8 +165,18 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some tasks could not be loaded. Refresh to try again; nothing was changed.</p> : null}
       {data.truncated ? <p className={styles.notice} role="status">Showing the first {TASK_LIMITS.listCap} matches. Search or filter to narrow the list.</p> : null}
 
+      <section className={styles.panel} id="add-task" aria-labelledby="add-task-title">
+        <AddPanel label="add task" summaryId="add-task-title" open={addPanelOpen(message)}>
+        <form action={createTaskPageAction} className={styles.editorForm}>
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <TaskFields prefix="new-task" today={today} />
+          <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus size={15} aria-hidden="true" /> Add task</SubmitButton></div>
+        </form>
+        </AddPanel>
+      </section>
+
       <section className={styles.panel} aria-labelledby="tasks-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{data.tasks.length === 1 ? '1 TASK' : `${data.tasks.length} TASKS`}</p><h2 id="tasks-title">Your tasks</h2></div></div>
+        <h2 id="tasks-title" className="sr-only">Your tasks</h2>
         <form method="get" action="/tasks" className={styles.searchForm} role="search">
           {filters.view !== 'open' ? <input type="hidden" name="view" value={filters.view} /> : null}
           <label className="sr-only" htmlFor="task-search">Search tasks</label>
@@ -188,7 +197,7 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
 
         {data.tasks.length > 0 ? groups.map((group) => (
           <div key={group.id ?? 'all'}>
-            {group.id ? <p className={styles.kicker} style={{ marginTop: 16 }}>{DUE_GROUP_LABELS[group.id].toUpperCase()} · {group.tasks.length}</p> : null}
+            {group.id ? <p className={styles.kicker} style={{ marginTop: 16 }} data-tone={group.id === 'overdue' ? 'danger' : undefined}>{DUE_GROUP_LABELS[group.id].toUpperCase()} · {group.tasks.length}</p> : null}
             <ul className={styles.itemList} style={{ marginTop: group.id ? undefined : 14 }}>
               {group.tasks.map((task) => <TaskRow key={task.id} task={task} today={today} timeZone={timeZone} returnTo={returnTo} />)}
             </ul>
@@ -198,19 +207,10 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
             <EmptyHeader>
               <EmptyMedia variant="icon"><ListChecks aria-hidden="true" /></EmptyMedia>
               <EmptyTitle>{filtered ? 'No tasks match these filters' : filters.view === 'open' ? 'Nothing open right now' : `No ${TASK_VIEW_LABELS[filters.view].toLowerCase()} tasks`}</EmptyTitle>
-              <EmptyDescription>{filtered ? 'Try clearing the search or pillar filter.' : filters.view === 'open' ? 'Add a task below when something needs doing.' : 'Tasks appear here as you complete or cancel them.'}</EmptyDescription>
+              <EmptyDescription>{filtered ? 'Try clearing the search or pillar filter.' : filters.view === 'open' ? 'Add a task above when something needs doing.' : 'Tasks appear here as you complete or cancel them.'}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
-      </section>
-
-      <section className={styles.panel} id="add-task" aria-labelledby="add-task-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW</p><h2 id="add-task-title">Add a task</h2></div></div>
-        <form action={createTaskPageAction} className={styles.editorForm}>
-          <input type="hidden" name="returnTo" value={returnTo} />
-          <TaskFields prefix="new-task" today={today} />
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus size={15} aria-hidden="true" /> Add task</SubmitButton></div>
-        </form>
       </section>
     </div>
   )

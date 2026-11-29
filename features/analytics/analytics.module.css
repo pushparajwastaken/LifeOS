@@ -4,7 +4,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   background: color-mix(in oklch, var(--background) 45%, var(--card));
 }
 
@@ -39,7 +39,7 @@
 .zoneTitle {
   margin: 20px 0 10px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
@@ -54,3 +54,11 @@
   .stateGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eventGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Calm UI (2026-11-30): flat tiles, lowercase labels. */
+.tile { gap: 2px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.tileLabel { font-size: 12px; }
+.tile > .tileLabel:first-child { text-transform: lowercase; }
+.tileValue { font-size: 18px; font-weight: 500; }
+.stateGrid, .eventGrid, .breakdownGrid { gap: 20px 24px; }
+.zoneTitle { margin: 28px 0 10px; color: var(--text-faint); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: lowercase; }

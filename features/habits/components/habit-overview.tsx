@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, BookOpenCheck, CalendarDays, Check, CircleAlert, Leaf, Plus } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, Leaf, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -22,6 +22,8 @@ import { HabitEditorForm } from './habit-editor-form'
 import { HabitRow } from './habit-row'
 import { WeeklyConsistencyChart } from './habit-analytics'
 import styles from '../habit-management.module.css'
+import { StatLine } from '@/components/ui/stat-line'
+import { plural } from '@/features/pillars/pillar-domain'
 
 const noticeMessages: Record<string, string> = {
   'habit-created': 'Your new practice is ready. Start with a version that fits the day you have.',
@@ -50,7 +52,6 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
   const logMap = makeHabitLogMap(data.logs)
   const todayHabits = activeHabits.filter((habit) => isHabitScheduledOnDate(habit, data.today))
   const todayCompleted = todayHabits.filter((habit) => logMap.get(`${habit.id}:${data.today}`)?.status === 'completed').length
-  const todayPartial = todayHabits.filter((habit) => logMap.get(`${habit.id}:${data.today}`)?.status === 'partial').length
   const week = getWeeklySeries(activeHabits, data.logs, data.today, 1)[0]
   const needsAttention = activeHabits.filter((habit) => {
     const weekMetrics = getPeriodMetrics(habit, data.logs.filter((log) => log.habit_id === habit.id), getWeekStart(data.today), data.today, data.today)
@@ -76,11 +77,9 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>A BEHAVIORAL JOURNAL · {data.today}</p>
-          <h1>Habits, built for real life.</h1>
-          <p className={styles.heroCopy}>Notice the cues, shape the system, and keep returning without asking for perfection.</p>
+          <h1>habits</h1>
+          <StatLine parts={[todayHabits.length ? `${todayCompleted} / ${todayHabits.length} done today` : 'nothing scheduled today', week.percentage === null ? null : `${week.percentage}% this week`, plural(activeHabits.length, 'active habit')]} />
         </div>
-        <Link href="#create-habit" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> Design a habit</Link>
       </header>
 
       {noticeText ? <p className={styles.notice} role="status">{noticeText}</p> : null}
@@ -91,12 +90,6 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
         <p className={styles.notice} role="status">This workspace has a very large check-in history. The latest records are shown; long-range totals may be incomplete.</p>
       ) : null}
 
-      <section className={styles.metrics} aria-label="Habit overview">
-        <Metric label="Scheduled today" value={todayHabits.length} detail={todayHabits.length ? `${todayCompleted} full · ${todayPartial} partial` : 'No scheduled practice'} icon={<CalendarDays size={16} aria-hidden="true" />} />
-        <Metric label="This week" value={week.percentage === null ? '—' : `${week.percentage}%`} detail={`${week.completed} full of ${week.opportunities} opportunities`} icon={<Check size={16} aria-hidden="true" />} />
-        <Metric label="Active practices" value={activeHabits.length} detail="Saved in your workspace" icon={<Leaf size={16} aria-hidden="true" />} />
-        <Metric label="Needs a gentler plan" value={needsAttention.length} detail="Based on at least three scheduled opportunities" icon={<CircleAlert size={16} aria-hidden="true" />} />
-      </section>
 
       <div className={styles.overviewGrid}>
         <section className={styles.panel} aria-labelledby="today-habits-title">
@@ -201,16 +194,6 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
   )
 }
 
-function Metric({ label, value, detail, icon }: { label: string; value: number | string; detail: string; icon: React.ReactNode }) {
-  return (
-    <div className={styles.metric}>
-      <span className={styles.metricIcon}>{icon}</span>
-      <span className={styles.metricLabel}>{label}</span>
-      <strong>{value}</strong>
-      <small>{detail}</small>
-    </div>
-  )
-}
 
 function Observation({
   data,

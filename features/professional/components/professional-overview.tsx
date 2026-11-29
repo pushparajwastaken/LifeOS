@@ -15,6 +15,9 @@ import styles from '@/features/quests/quests.module.css'
 import { createProjectAction, deleteProfessionalEntryAction, logCodingAction, logDsaAction, logShippedAction } from '../professional-actions'
 import { DSA_DIFFICULTIES, DSA_OUTCOMES, DSA_OUTCOME_LABELS, PROFESSIONAL_LIMITS, PROJECT_STATUSES, PROJECT_STATUS_LABELS, type DsaOutcome, type ProjectStatus } from '../professional-domain'
 import type { getProfessionalData } from '../professional-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 type Data = Awaited<ReturnType<typeof getProfessionalData>>
 type Filter = ProjectStatus | 'all'
@@ -51,24 +54,15 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>DEVELOPMENT PILLAR · PROFESSIONAL</p>
-          <h1>Move real work forward.</h1>
-          <p className={styles.heroCopy}>Projects broken into milestones and tasks, the hours you put into building, what you actually shipped, and problem-solving practice.</p>
+          <h1>professional</h1>
+          <StatLine parts={[plural(counts.active, 'active project'), `${formatMinutes(data.thisWeek.codingMinutes)} building this week`, `${data.thisWeek.shipped} shipped`]} />
         </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}><Link href="#add-project" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> New project</Link></div>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some professional records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
-      <section className={styles.panel} aria-labelledby="week-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>THIS WEEK SO FAR</p><h2 id="week-heading">Right now</h2></div></div>
-        <div className={a.stateGrid}>
-          <div className={a.tile}><span className={a.tileLabel}>Active projects</span><strong className={a.tileValue}>{counts.active}</strong><span className={a.tileLabel}>{plural(counts.paused, 'paused project')}</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Building time</span><strong className={a.tileValue}>{formatMinutes(data.thisWeek.codingMinutes)}</strong><span className={a.tileLabel}>coding sessions</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Shipped</span><strong className={a.tileValue}>{data.thisWeek.shipped}</strong><span className={a.tileLabel}>things this week</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Problems solved</span><strong className={a.tileValue}>{data.thisWeek.solved}</strong><span className={a.tileLabel}>of {plural(data.thisWeek.practiced, 'attempt')}</span></div>
-        </div>
+      <section className={styles.panel} aria-label="Over time">
         {data.codingSeries.some(Boolean) ? (
           <>
             <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
@@ -118,8 +112,9 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
         )}
       </section>
 
-      <section className={styles.panel} id="coding" aria-labelledby="coding-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>BUILDING TIME</p><h2 id="coding-heading">Log a coding session</h2></div></div>
+      <section className={styles.panel} id="coding" aria-labelledby="coding-heading-list">
+        <div className={styles.sectionHeader}><h2 id="coding-heading-list">building time</h2></div>
+        <AddPanel label="log coding session" summaryId="coding-heading" open={addPanelOpen(message)}>
         <form action={logCodingAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="coding-minutes">Minutes</FieldLabel><Input id="coding-minutes" name="minutes" inputMode="numeric" required maxLength={4} /></Field>
@@ -130,6 +125,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log session</SubmitButton></div>
         </form>
+        </AddPanel>
         {data.recentCoding.length ? (
           <ul className={styles.itemList}>
             {data.recentCoding.map((session) => (
@@ -203,7 +199,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} id="add-project" aria-labelledby="add-project-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW</p><h2 id="add-project-heading">Start a project</h2></div></div>
+        <AddPanel label="start project" summaryId="add-project-heading" open={addPanelOpen(message)}>
         <form action={createProjectAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="project-name">Project</FieldLabel><Input id="project-name" name="name" required maxLength={PROFESSIONAL_LIMITS.name} /></Field>
@@ -214,6 +210,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Create project</SubmitButton></div>
         </form>
+        </AddPanel>
       </section>
     </div>
   )

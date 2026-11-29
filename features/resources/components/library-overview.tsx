@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookMarked, ExternalLink, Plus, Search } from 'lucide-react'
+import { BookMarked, ExternalLink, Search } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { resolveNotice } from '@/features/quests/quest-notices'
@@ -8,6 +8,9 @@ import { createResourceAction } from '../resource-actions'
 import { RESOURCE_STATUSES, RESOURCE_STATUS_LABELS, RESOURCE_TYPES, RESOURCE_TYPE_LABELS, type ResourceFilters } from '../resource-domain'
 import type { LibraryData } from '../resource-service'
 import { ResourceForm } from './resource-form'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 function href(filters: ResourceFilters, patch: Partial<ResourceFilters>): string {
   const next = { ...filters, ...patch }
@@ -33,13 +36,11 @@ export function LibraryOverview({ data, filters, notice }: { data: LibraryData; 
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>RESOURCE LIBRARY · {activeCount} TO LEARN · {data.counts.completed} COMPLETED</p>
-          <h1>Everything worth learning from, in one place.</h1>
-          <p className={styles.heroCopy}>Save articles, videos, papers and courses, and attach them to the side quests they support. Saving is collecting; log a learning session when you actually study one.</p>
+          <h1>library</h1>
+          <StatLine parts={[`${activeCount} to learn`, `${data.counts.completed} completed`]} />
         </div>
         <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="/library/import" className={styles.subtleLink}>Import bookmarks</Link>
-          <Link href="#add-resource" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> Add resource</Link>
+          <Link href="/library/import" className={styles.subtleLink}>import bookmarks</Link>
         </div>
       </header>
 
@@ -103,8 +104,9 @@ export function LibraryOverview({ data, filters, notice }: { data: LibraryData; 
       </section>
 
       <section className={styles.panel} id="add-resource" aria-labelledby="add-resource-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW RESOURCE</p><h2 id="add-resource-title">Add a resource</h2></div></div>
+        <AddPanel label="add resource" summaryId="add-resource-title" open={addPanelOpen(message)}>
         <ResourceForm action={createResourceAction} returnTo="/library" submitLabel="Save resource" />
+        </AddPanel>
       </section>
     </div>
   )

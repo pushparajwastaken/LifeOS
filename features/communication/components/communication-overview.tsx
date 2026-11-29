@@ -12,6 +12,9 @@ import styles from '@/features/quests/quests.module.css'
 import { addVideoAction, deleteSpeakingAction, deleteVideoAction, logSpeakingAction, moveVideoAction, updateVideoAction } from '../communication-actions'
 import { COMMUNICATION_LIMITS, PRACTICE_TYPES, PRACTICE_TYPE_LABELS, VIDEO_STATUSES, VIDEO_STATUS_LABELS, adjacentStage } from '../communication-domain'
 import type { VideoRow, getCommunicationData } from '../communication-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 type Data = Awaited<ReturnType<typeof getCommunicationData>>
 const weekLabel = (key: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(`${key}T00:00:00Z`))
@@ -56,22 +59,15 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>DEVELOPMENT PILLAR · COMMUNICATION</p>
-          <h1>Say it clearly, then say it better.</h1>
-          <p className={styles.heroCopy}>Log speaking practice with an honest self-rating and what you would change, and move video ideas through to publishing.</p>
+          <h1>communication</h1>
+          <StatLine parts={[`${formatMinutes(data.thisWeek.minutes)} practice this week`, data.ratingFourWeeks === null ? null : `rated ${data.ratingFourWeeks} / 5 lately`, plural(data.videos.length - published, 'video') + ' in progress']} />
         </div>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some communication records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
-      <section className={styles.panel} aria-labelledby="week-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>THIS WEEK SO FAR</p><h2 id="week-heading">Right now</h2></div></div>
-        <div className={a.stateGrid}>
-          <div className={a.tile}><span className={a.tileLabel}>Practice time</span><strong className={a.tileValue}>{formatMinutes(data.thisWeek.minutes)}</strong><span className={a.tileLabel}>{plural(data.thisWeek.count, 'session')}</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Self-rating, last 4 weeks</span><strong className={a.tileValue}>{data.ratingFourWeeks === null ? '—' : `${data.ratingFourWeeks} / 5`}</strong><span className={a.tileLabel}>sessions you rated</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Videos in progress</span><strong className={a.tileValue}>{data.videos.length - published}</strong><span className={a.tileLabel}>{plural(published, 'published video')}</span></div>
-        </div>
+      <section className={styles.panel} aria-label="Over time">
         {data.minutesSeries.some(Boolean) ? (
           <>
             <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
@@ -84,8 +80,9 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
         ) : null}
       </section>
 
-      <section className={styles.panel} id="practice" aria-labelledby="practice-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>SPEAKING PRACTICE</p><h2 id="practice-heading">Log a session</h2></div></div>
+      <section className={styles.panel} id="practice" aria-labelledby="practice-heading-list">
+        <div className={styles.sectionHeader}><h2 id="practice-heading-list">speaking practice</h2></div>
+        <AddPanel label="log practice" summaryId="practice-heading" open={addPanelOpen(message)}>
         <form action={logSpeakingAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="speaking-type">Kind of practice</FieldLabel>
@@ -102,6 +99,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Mic size={15} aria-hidden="true" /> Log practice</SubmitButton></div>
         </form>
+        </AddPanel>
         {data.sessions.length ? (
           <ul className={styles.itemList}>
             {data.sessions.map((session) => (

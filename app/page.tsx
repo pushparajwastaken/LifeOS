@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AppShell } from '@/components/layout/app-shell'
-import { DashboardOverview } from '@/features/dashboard/components/dashboard-overview'
+import { DashboardOverview, type HomeNotice } from '@/features/dashboard/components/dashboard-overview'
 import { getDashboardData } from '@/features/dashboard/dashboard-service'
 import { createClient } from '@/lib/supabase/server'
 
@@ -10,16 +10,16 @@ export const metadata: Metadata = {
   description: 'A calm daily view of your tasks, habits, goals, and five areas of growth.',
 }
 
-const noticeMessages: Record<string, string> = {
-  'task-added': 'Your task was added to the queue.',
-  'task-completed': 'Task marked complete.',
-  'task-completed-repeat': 'Task marked complete. The next one has been added.',
-  'habit-created': 'Your new habit is ready for a check-in.',
-  'habit-saved': 'Today’s habit check-in was saved.',
-  'habit-cleared': 'Today’s habit check-in was cleared.',
-  'input-required': 'Check the form details and try again.',
-  'record-not-found': 'That record could not be updated. Refresh and try again.',
-  'save-failed': 'That change could not be saved. Please try again.',
+const noticeMessages: Record<string, HomeNotice> = {
+  'task-added': { text: 'Your task was added to the queue.', tone: 'info' },
+  'task-completed': { text: 'Task marked complete.', tone: 'info' },
+  'task-completed-repeat': { text: 'Task marked complete. The next one has been added.', tone: 'info' },
+  'habit-created': { text: 'Your new habit is ready for a check-in.', tone: 'info' },
+  'habit-saved': { text: 'Today’s habit check-in was saved.', tone: 'info' },
+  'habit-cleared': { text: 'Today’s habit check-in was cleared.', tone: 'info' },
+  'input-required': { text: 'Check the form details and try again.', tone: 'error' },
+  'record-not-found': { text: 'That record could not be updated. Refresh and try again.', tone: 'error' },
+  'save-failed': { text: 'That change could not be saved. Please try again.', tone: 'error' },
 }
 
 type PageProps = {
@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: PageProps) {
 
   return (
     <AppShell userName={userName} userEmail={user.email ?? ''}>
-      <DashboardOverview data={data} notice={rawNotice ? noticeMessages[rawNotice] : undefined} />
+      <DashboardOverview data={data} userName={userName} notice={rawNotice && Object.hasOwn(noticeMessages, rawNotice) ? noticeMessages[rawNotice] : undefined} />
     </AppShell>
   )
 }

@@ -9,6 +9,9 @@ import { createGoalAction } from '../goal-actions'
 import { GOAL_PILLAR_LABELS, GOAL_STATUSES, GOAL_STATUS_LABELS, formatGoalValue, periodPosition, type GoalPillar } from '../goal-domain'
 import type { GoalSummary, GoalsFilter } from '../goal-service'
 import { GoalFields } from './goal-fields'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 type Props = {
   data: { goals: GoalSummary[]; counts: Record<string, number>; truncated: boolean; hasLoadError: boolean }
@@ -44,12 +47,8 @@ export function GoalsList({ data, filter, today, notice }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>GOALS · {data.counts.active ?? 0} ACTIVE</p>
-          <h1>Longer-term directions, measured honestly.</h1>
-          <p className={styles.heroCopy}>Each goal has a time frame and either a target you log readings against, or milestones you tick off. The period position is context, not a verdict.</p>
-        </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="#new-goal" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> New goal</Link>
+          <h1>goals</h1>
+          <StatLine parts={[`${data.counts.active ?? 0} active`]} />
         </div>
       </header>
 
@@ -97,11 +96,12 @@ export function GoalsList({ data, filter, today, notice }: Props) {
       </section>
 
       <section className={styles.panel} id="new-goal" aria-labelledby="create-goal-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW</p><h2 id="create-goal-heading">Set a goal</h2></div></div>
+        <AddPanel label="set a goal" summaryId="create-goal-heading" open={addPanelOpen(message)}>
         <form action={createGoalAction} className={styles.editorForm}>
           <GoalFields prefix="new-goal" today={today} />
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Create goal</SubmitButton></div>
         </form>
+        </AddPanel>
       </section>
     </div>
   )

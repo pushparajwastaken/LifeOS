@@ -14,6 +14,9 @@ import styles from '@/features/quests/quests.module.css'
 import { createBookAction, deleteReadingAction, logReadingAction, setBookStatusAction } from '../intellectual-actions'
 import { BOOK_LIMITS, BOOK_STATUSES, BOOK_STATUS_LABELS, type BookStatus } from '../intellectual-domain'
 import type { BookView, getIntellectualData } from '../intellectual-service'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { StatLine } from '@/components/ui/stat-line'
 
 type Data = Awaited<ReturnType<typeof getIntellectualData>>
 type Filter = BookStatus | 'all'
@@ -50,27 +53,18 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>DEVELOPMENT PILLAR · INTELLECTUAL</p>
-          <h1>Reading, ideas and what you keep from them.</h1>
-          <p className={styles.heroCopy}>Track the books you are reading and the time you put in. Your notes live in the knowledge vault and can be linked to any book.</p>
+          <h1>intellectual</h1>
+          <StatLine parts={[`${plural(data.thisWeek.pages, 'page')} this week`, `${reading.length} reading now`, `${data.finishedThisYear} finished this year`]} />
         </div>
         <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="/knowledge" className={styles.subtleLink}><Library size={15} aria-hidden="true" /> Knowledge vault · {plural(data.noteCount, 'note')}</Link>
-          <Link href="#add-book" className={styles.primaryLink}><Plus size={16} aria-hidden="true" /> Add book</Link>
+          <Link href="/knowledge" className={styles.subtleLink}><Library size={15} aria-hidden="true" /> {plural(data.noteCount, 'note')}</Link>
         </div>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some reading records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
-      <section className={styles.panel} aria-labelledby="week-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>THIS WEEK SO FAR</p><h2 id="week-heading">Right now</h2></div></div>
-        <div className={a.stateGrid}>
-          <div className={a.tile}><span className={a.tileLabel}>Pages read</span><strong className={a.tileValue}>{data.thisWeek.pages.toLocaleString('en-US')}</strong><span className={a.tileLabel}>{plural(data.thisWeek.days, 'day')} with reading</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Reading time</span><strong className={a.tileValue}>{formatMinutes(data.thisWeek.minutes)}</strong><span className={a.tileLabel}>from sessions with a duration</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Reading now</span><strong className={a.tileValue}>{reading.length}</strong><span className={a.tileLabel}>{plural(counts.to_read, 'book')} waiting</span></div>
-          <div className={a.tile}><span className={a.tileLabel}>Finished this year</span><strong className={a.tileValue}>{data.finishedThisYear}</strong><span className={a.tileLabel}>{today.slice(0, 4)}</span></div>
-        </div>
+      <section className={styles.panel} aria-label="Over time">
         {hasHistory ? (
           <>
             <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
@@ -169,7 +163,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
       ) : null}
 
       <section className={styles.panel} id="add-book" aria-labelledby="add-book-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NEW</p><h2 id="add-book-heading">Add a book</h2></div></div>
+        <AddPanel label="add book" summaryId="add-book-heading" open={addPanelOpen(message)}>
         <form action={createBookAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="book-title">Title</FieldLabel><Input id="book-title" name="title" required maxLength={BOOK_LIMITS.title} /></Field>
@@ -183,6 +177,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus size={15} aria-hidden="true" /> Add book</SubmitButton></div>
         </form>
+        </AddPanel>
       </section>
     </div>
   )

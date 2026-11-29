@@ -70,9 +70,8 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>DAILY PLANNER{relative ? ` · ${relative.toUpperCase()}` : ''}</p>
           <h1>{dayLabel(date)}</h1>
-          <p className={styles.heroCopy}>
+          <p className={styles.statLine}>
             {data.planned.length} {data.planned.length === 1 ? 'task' : 'tasks'} planned
             {load.minutes ? ` · about ${formatDuration(load.minutes)} estimated${load.unestimated ? ` (+${load.unestimated} without an estimate)` : ''}` : ''}
             {data.habits.length ? ` · ${habitsDone} of ${data.habits.length} habits done` : ''}
@@ -203,7 +202,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
             <dl className={styles.factList}>
               {data.questTargets.map((quest) => (
                 <div key={quest.id} style={{ display: 'contents' }}>
-                  <dt><Link href={`/quests/${quest.id}`} className={styles.subtleLink}>{quest.title}</Link></dt>
+                  <dt><Link href={`/quests/${quest.id}`} className={`${styles.subtleLink} ${styles.keepCase}`}>{quest.title}</Link></dt>
                   <dd>{formatDuration(quest.minutes)} of {formatDuration(quest.target)}{quest.minutes >= quest.target ? ' · met' : ` · ${formatDuration(quest.target - quest.minutes)} to go`}</dd>
                 </div>
               ))}

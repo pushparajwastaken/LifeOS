@@ -32,9 +32,7 @@ export function WeeklyReview({ data, week, today, notice }: { data: Data; week: 
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>WEEKLY REVIEW{isCurrent ? ' · THIS WEEK' : ''}</p>
           <h1>{weekRangeLabel(week)}</h1>
-          <p className={styles.heroCopy}>Look back honestly, then choose what matters next. The numbers below come from what you logged this week; the words are yours.</p>
         </div>
         <nav className={styles.inlineForm} aria-label="Change week" style={{ marginTop: 0 }}>
           <Link href={href(addDays(week, -7), current)} className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> Previous week</Link>

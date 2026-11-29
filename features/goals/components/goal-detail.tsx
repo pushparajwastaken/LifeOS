@@ -20,6 +20,8 @@ import { GOAL_LIMITS, GOAL_PERIOD_LABELS, GOAL_PILLAR_LABELS, GOAL_STATUS_LABELS
 import type { getGoalDetail } from '../goal-service'
 import { GoalFields } from './goal-fields'
 import { periodLabel, progressLabel } from './goals-list'
+import { AddPanel } from '@/components/ui/add-panel'
+import { addPanelOpen } from '@/features/pillars/add-panel-open'
 
 type Detail = NonNullable<Awaited<ReturnType<typeof getGoalDetail>>>
 
@@ -70,8 +72,9 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
       </section>
 
       {goal.target_value !== null ? (
-        <section className={styles.panel} id="log-progress" aria-labelledby="log-title">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>READINGS</p><h2 id="log-title">Log where you stand</h2></div></div>
+        <section className={styles.panel} id="log-progress" aria-labelledby="log-title-list">
+          <div className={styles.sectionHeader}><h2 id="log-title-list">readings</h2></div>
+          <AddPanel label="log where you stand" summaryId="log-title" open={addPanelOpen(message)}>
           <p className={styles.mutedNote} style={{ marginTop: 0 }}>Enter your current total{goal.unit ? ` in ${goal.unit}` : ''}, not the amount added. The latest reading is compared with the target of {formatGoalValue(goal.target_value, goal.unit)}.</p>
           <form action={addProgressAction} className={styles.editorForm}>
             <Hidden goalId={goal.id} />
@@ -91,6 +94,7 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
             </div>
             <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log reading</SubmitButton></div>
           </form>
+          </AddPanel>
           {entries.length > 0 ? (
             <ul className={styles.itemList}>
               {entries.map((entry, index) => (
