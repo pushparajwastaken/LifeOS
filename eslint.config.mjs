@@ -16,7 +16,6 @@ export default defineConfig([
     'build/**',
     'next-env.d.ts',
     'extension/dist/**',
-    '.claude/**',
     'playwright-report/**',
     'test-results/**',
     'tests/e2e/.auth/**',
