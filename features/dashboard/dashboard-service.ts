@@ -1,9 +1,12 @@
 import type { createClient } from '@/lib/supabase/server'
-import { OPEN_TASK_STATUSES, filterOpenTasks } from '@/features/tasks/task-status'
+import { fetchAllRows } from '@/lib/paging'
+import { requireProfile } from '@/lib/profile'
+import { OPEN_TASK_STATUSES } from '@/features/tasks/task-status'
 import { addDays, countByWeek, distinctDaysByWeek, localDateKey, sumByWeek, weekStartOf } from '@/features/analytics/analytics-domain'
-import { getLocalDateKey, isHabitScheduledOnDate, normalizeHabitSchedule, normalizeTimeZone, type HabitCadence, type HabitSchedule, type HabitTrackingType } from '@/features/habits/habit-domain'
+import { getLocalDateKey, isHabitScheduledOnDate, normalizeHabitSchedule, type HabitCadence, type HabitSchedule, type HabitTrackingType } from '@/features/habits/habit-domain'
+import { rankHomeTasks } from './home-tasks'
 
-export { getLocalDateKey, normalizeTimeZone } from '@/features/habits/habit-domain'
+export { getLocalDateKey } from '@/features/habits/habit-domain'
 
 type DashboardSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
@@ -89,56 +92,19 @@ export type DashboardData = {
   hasLoadError: boolean
 }
 
-type ProfileRow = {
-  display_name: string | null
-  timezone: string | null
-}
-
-type TaskRow = DashboardTask
 type HabitRow = Omit<DashboardHabit, 'schedule' | 'cadence_type'> & { cadence_type: string; schedule: unknown; created_at: string }
 type HabitLogRow = DashboardHabitLog & { created_at: string }
 type GoalRow = DashboardGoal & { created_at: string }
 
-export function getDurationUnit(unit: string | null | undefined) {
-  const normalized = unit?.trim().toLowerCase()
-  if (['hour', 'hours', 'hr', 'hrs', 'h'].includes(normalized ?? '')) {
-    return { label: unit?.trim() || 'hours', secondsPerUnit: 3600, maxPerDay: 24, step: 0.25 }
-  }
-  if (['second', 'seconds', 'sec', 'secs', 's'].includes(normalized ?? '')) {
-    return { label: unit?.trim() || 'seconds', secondsPerUnit: 1, maxPerDay: 86400, step: 1 }
-  }
-  return { label: unit?.trim() || 'minutes', secondsPerUnit: 60, maxPerDay: 1440, step: 1 }
-}
-
-export function formatPillarLabel(value: string | null | undefined): string {
-  if (!value) return 'Unassigned'
-
-  const normalized = value.trim().toLowerCase().replaceAll('_', ' ')
-  const pillar = DASHBOARD_PILLARS.find(({ id }) => id === normalized)
-  if (pillar) return pillar.label
-
-  return normalized.replace(/\b\w/g, (character) => character.toUpperCase())
-}
-
-function taskSortValue(task: TaskRow): number {
-  if (!task.due_at) return Number.POSITIVE_INFINITY
-  const timestamp = Date.parse(task.due_at)
-  return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY
-}
+const HOME_TASKS = 20
+const MAX_ROWS = 10000
 
 export async function getDashboardData(
   supabase: DashboardSupabaseClient,
   userId: string,
 ): Promise<DashboardData> {
   const now = new Date()
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('display_name,timezone')
-    .eq('id', userId)
-    .maybeSingle()
-
-  const profileRow = profile as ProfileRow | null
-  const timeZone = normalizeTimeZone(profileRow?.timezone)
+  const { displayName, timeZone } = await requireProfile(supabase, userId)
   const today = getLocalDateKey(now, timeZone)
   const dateLabel = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -150,17 +116,14 @@ export async function getDashboardData(
   const thisWeekStart = weekStartOf(today)
   const weeks = [addDays(thisWeekStart, -7), thisWeekStart]
   const since = `${addDays(weeks[0], -1)}T00:00:00Z`
-  const WEEK_ROW_CAP = 2000
 
   const [taskResult, habitResult, goalResult, doneResult, sessionResult, workoutResult] = await Promise.all([
-    supabase
+    // Every open task is read: which ones matter most depends on the local date, so the database can't pick them.
+    fetchAllRows(() => supabase
       .from('tasks')
       .select('id,title,status,priority,pillar,due_at,estimated_minutes,created_at')
       .eq('user_id', userId)
-      .in('status', [...OPEN_TASK_STATUSES])
-      .order('due_at', { ascending: true, nullsFirst: false })
-      .order('created_at', { ascending: false })
-      .limit(30),
+      .in('status', [...OPEN_TASK_STATUSES]), { max: MAX_ROWS }),
     supabase
       .from('habits')
       .select('id,name,pillar,cadence_type,tracking_type,target_value,unit,schedule,created_at')
@@ -175,26 +138,23 @@ export async function getDashboardData(
       .eq('status', 'active')
       .order('ends_on', { ascending: true })
       .limit(8),
-    supabase
+    fetchAllRows(() => supabase
       .from('tasks')
       .select('completed_at')
       .eq('user_id', userId)
       .eq('status', 'done')
-      .gte('completed_at', since)
-      .limit(WEEK_ROW_CAP),
-    supabase
+      .gte('completed_at', since), { max: MAX_ROWS }),
+    fetchAllRows(() => supabase
       .from('active_learning_sessions')
       .select('started_at,duration_minutes')
       .eq('user_id', userId)
-      .gte('started_at', since)
-      .limit(WEEK_ROW_CAP),
-    supabase
+      .gte('started_at', since), { max: MAX_ROWS }),
+    fetchAllRows(() => supabase
       .from('workouts')
       .select('performed_at')
       .eq('user_id', userId)
       .eq('rest_day', false)
-      .gte('performed_at', since)
-      .limit(WEEK_ROW_CAP),
+      .gte('performed_at', since), { max: MAX_ROWS }),
   ])
 
   const local = (iso: string) => localDateKey(iso, timeZone)
@@ -206,23 +166,10 @@ export async function getDashboardData(
     learningMinutes: pair(sumByWeek(sessionRows, weeks, today)),
     learningDays: pair(distinctDaysByWeek(sessionRows.map((row) => row.date), weeks, today)),
     workouts: pair(countByWeek(((workoutResult.data ?? []) as Array<{ performed_at: string }>).map((row) => local(row.performed_at)), weeks, today)),
-    truncated: (doneResult.data ?? []).length >= WEEK_ROW_CAP || (sessionResult.data ?? []).length >= WEEK_ROW_CAP,
+    truncated: [doneResult, sessionResult, workoutResult].some((result) => result.truncated),
   }
 
-  const taskRows = (taskResult.data ?? []) as TaskRow[]
-  const tasks = filterOpenTasks(taskRows)
-    .sort((a, b) => {
-      const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 }
-      const priorityDifference =
-        (priorityOrder[a.priority.toLowerCase()] ?? 3) -
-        (priorityOrder[b.priority.toLowerCase()] ?? 3)
-      if (priorityDifference !== 0) return priorityDifference
-
-      const dueDifference = taskSortValue(a) - taskSortValue(b)
-      if (dueDifference !== 0) return dueDifference
-      return Date.parse(b.created_at) - Date.parse(a.created_at)
-    })
-    .slice(0, 20)
+  const tasks = rankHomeTasks(taskResult.data as DashboardTask[], { now, timeZone, limit: HOME_TASKS })
 
   const habitRows = (habitResult.data ?? []) as unknown as HabitRow[]
   const habits: DashboardHabit[] = habitRows.map((row) => ({
@@ -270,7 +217,7 @@ export async function getDashboardData(
   }
 
   return {
-    profileName: profileRow?.display_name?.trim() || null,
+    profileName: displayName || null,
     timeZone,
     today,
     dateLabel,
@@ -281,7 +228,7 @@ export async function getDashboardData(
     goals,
     week,
     hasLoadError: Boolean(
-      profileError || taskResult.error || habitResult.error || goalResult.error || habitLogError || doneResult.error || sessionResult.error || workoutResult.error,
+      taskResult.error || habitResult.error || goalResult.error || habitLogError || doneResult.error || sessionResult.error || workoutResult.error,
     ),
   }
 }

@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { zonedLocalToUtcIso } from '@/features/learning/learning-domain'
 import { addDays } from '@/features/pillars/pillar-domain'
 import { REVIEW_LIMITS } from './review-domain'
@@ -16,10 +17,10 @@ export async function getWeeklyReviewData(supabase: Supabase, userId: string, we
     supabase.from('weekly_reviews').select('id,week_start,wins,failures,blockers,next_priorities,updated_at').eq('user_id', userId).eq('week_start', weekStart).maybeSingle(),
     supabase.from('weekly_reviews').select('id,week_start,wins,failures,blockers,next_priorities,updated_at').eq('user_id', userId).order('week_start', { ascending: false }).limit(REVIEW_LIMITS.history),
     supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'done').gte('completed_at', from).lt('completed_at', to),
-    supabase.from('habit_logs').select('status').eq('user_id', userId).gte('log_date', weekStart).lt('log_date', weekEnd).limit(2000),
-    supabase.from('active_learning_sessions').select('duration_minutes').eq('user_id', userId).gte('started_at', from).lt('started_at', to).limit(2000),
+    fetchAllRows(() => supabase.from('habit_logs').select('status').eq('user_id', userId).gte('log_date', weekStart).lt('log_date', weekEnd), { max: 5000 }),
+    fetchAllRows(() => supabase.from('active_learning_sessions').select('duration_minutes').eq('user_id', userId).gte('started_at', from).lt('started_at', to), { max: 5000 }),
     supabase.from('workouts').select('rest_day').eq('user_id', userId).gte('performed_at', from).lt('performed_at', to).limit(500),
-    supabase.from('reading_sessions').select('pages_read').eq('user_id', userId).gte('session_date', weekStart).lt('session_date', weekEnd).limit(2000),
+    fetchAllRows(() => supabase.from('reading_sessions').select('pages_read').eq('user_id', userId).gte('session_date', weekStart).lt('session_date', weekEnd), { max: 5000 }),
     supabase.from('shipping_logs').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('shipped_at', from).lt('shipped_at', to),
     supabase.from('goal_progress_entries').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('recorded_at', from).lt('recorded_at', to),
   ])

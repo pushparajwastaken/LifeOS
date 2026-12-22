@@ -1,11 +1,12 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { localDateKey } from '@/features/analytics/analytics-domain'
 import { zonedLocalToUtcIso } from '@/features/learning/learning-domain'
 import { addDays, monthGrid, type CalendarItem } from './calendar-view-domain'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
-const CAP = 2000
+const MAX_ROWS = 5000
 
 /** Every LifeOS record with a date in the 42-day grid of `month`, as calendar items on local dates. */
 export async function getCalendarMonth(supabase: Supabase, userId: string, month: string, timeZone: string) {
@@ -16,15 +17,15 @@ export async function getCalendarMonth(supabase: Supabase, userId: string, month
   const endIso = zonedLocalToUtcIso(addDays(last, 1), '00:00', timeZone)
 
   const [due, done, sessions, workouts, runs, goals, goalMilestones, questMilestones] = await Promise.all([
-    supabase.from('tasks').select('id,title,due_at').eq('user_id', userId).in('status', ['todo', 'in_progress']).gte('due_at', startIso).lt('due_at', endIso).limit(CAP),
-    supabase.from('tasks').select('id,title,completed_at').eq('user_id', userId).eq('status', 'done').gte('completed_at', startIso).lt('completed_at', endIso).limit(CAP),
-    supabase.from('active_learning_sessions').select('id,topic,quest_id,started_at,duration_minutes').eq('user_id', userId).gte('started_at', startIso).lt('started_at', endIso).limit(CAP),
-    supabase.from('workouts').select('id,title,performed_at,rest_day').eq('user_id', userId).gte('performed_at', startIso).lt('performed_at', endIso).limit(CAP),
-    supabase.from('running_sessions').select('id,started_at,distance,distance_unit').eq('user_id', userId).gte('started_at', startIso).lt('started_at', endIso).limit(CAP),
-    supabase.from('goals').select('id,title,ends_on').eq('user_id', userId).in('status', ['active', 'paused']).gte('ends_on', first).lte('ends_on', last).limit(CAP),
-    supabase.from('goal_milestones').select('id,goal_id,title,due_on').eq('user_id', userId).is('completed_at', null).gte('due_on', first).lte('due_on', last).limit(CAP),
-    supabase.from('quest_milestones').select('id,quest_id,title,due_on').eq('user_id', userId).is('completed_at', null).gte('due_on', first).lte('due_on', last).limit(CAP),
-  ])
+    () => supabase.from('tasks').select('id,title,due_at').eq('user_id', userId).in('status', ['todo', 'in_progress']).gte('due_at', startIso).lt('due_at', endIso),
+    () => supabase.from('tasks').select('id,title,completed_at').eq('user_id', userId).eq('status', 'done').gte('completed_at', startIso).lt('completed_at', endIso),
+    () => supabase.from('active_learning_sessions').select('id,topic,quest_id,started_at,duration_minutes').eq('user_id', userId).gte('started_at', startIso).lt('started_at', endIso),
+    () => supabase.from('workouts').select('id,title,performed_at,rest_day').eq('user_id', userId).gte('performed_at', startIso).lt('performed_at', endIso),
+    () => supabase.from('running_sessions').select('id,started_at,distance,distance_unit').eq('user_id', userId).gte('started_at', startIso).lt('started_at', endIso),
+    () => supabase.from('goals').select('id,title,ends_on').eq('user_id', userId).in('status', ['active', 'paused']).gte('ends_on', first).lte('ends_on', last),
+    () => supabase.from('goal_milestones').select('id,goal_id,title,due_on').eq('user_id', userId).is('completed_at', null).gte('due_on', first).lte('due_on', last),
+    () => supabase.from('quest_milestones').select('id,quest_id,title,due_on').eq('user_id', userId).is('completed_at', null).gte('due_on', first).lte('due_on', last),
+  ].map((query) => fetchAllRows(query, { max: MAX_ROWS })))
 
   const local = (iso: string) => localDateKey(iso, timeZone)
   const items: CalendarItem[] = [
@@ -43,7 +44,7 @@ export async function getCalendarMonth(supabase: Supabase, userId: string, month
   return {
     grid,
     items: items.filter((item) => item.date >= first && item.date <= last),
-    truncated: results.some((result) => Array.isArray(result.data) && result.data.length >= CAP),
+    truncated: results.some((result) => result.truncated),
     hasLoadError: results.some((result) => Boolean(result.error)),
   }
 }

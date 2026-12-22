@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { GOAL_LIMITS, goalProgress, type GoalProgress, type GoalStatus } from './goal-domain'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -38,14 +39,14 @@ export async function getGoalsList(supabase: Supabase, userId: string, filter: G
   if (filter !== 'all') query = query.eq('status', filter)
   const [goalsResult, countsResult] = await Promise.all([
     query.order('ends_on', { ascending: true }).order('created_at', { ascending: false }).limit(GOAL_LIMITS.listCap),
-    supabase.from('goals').select('status').eq('user_id', userId).limit(1000),
+    fetchAllRows(() => supabase.from('goals').select('status').eq('user_id', userId), { max: 10000 }),
   ])
   const goals = ((goalsResult.data ?? []) as GoalRow[]).map(normalizeGoal)
   const ids = goals.map((goal) => goal.id)
   const [progressResult, milestoneResult] = ids.length
     ? await Promise.all([
-        supabase.from('goal_progress_entries').select('id,goal_id,recorded_at,value,note').eq('user_id', userId).in('goal_id', ids).order('recorded_at', { ascending: false }).limit(5000),
-        supabase.from('goal_milestones').select('id,goal_id,completed_at').eq('user_id', userId).in('goal_id', ids).limit(5000),
+        fetchAllRows(() => supabase.from('goal_progress_entries').select('id,goal_id,recorded_at,value,note').eq('user_id', userId).in('goal_id', ids).order('recorded_at', { ascending: false }), { max: 20000 }),
+        fetchAllRows(() => supabase.from('goal_milestones').select('id,goal_id,completed_at').eq('user_id', userId).in('goal_id', ids), { max: 20000 }),
       ])
     : [{ data: [], error: null }, { data: [], error: null }]
   const latestByGoal = new Map<string, ProgressRow>()

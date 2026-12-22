@@ -1,8 +1,9 @@
+import { fetchAllRows } from '@/lib/paging'
+import { requireProfile } from '@/lib/profile'
 import type { createClient } from '@/lib/supabase/server'
 import {
   getLocalDateKey,
   normalizeHabitSchedule,
-  normalizeTimeZone,
   type Habit,
   type HabitLog,
 } from './habit-domain'
@@ -17,11 +18,6 @@ type HabitRow = Omit<Habit, 'schedule' | 'cadence_type' | 'tracking_type'> & {
 
 type HabitLogRow = Omit<HabitLog, 'status'> & { status: string }
 
-type ProfileRow = {
-  display_name: string | null
-  timezone: string | null
-}
-
 export type HabitManagementData = {
   habits: Habit[]
   logs: HabitLog[]
@@ -33,8 +29,7 @@ export type HabitManagementData = {
   historyComplete: boolean
 }
 
-const PAGE_SIZE = 1000
-const HISTORY_PAGE_LIMIT = 100
+const MAX_ROWS = 100_000
 const HABIT_SELECT = 'id,name,description,pillar,cadence_type,schedule,tracking_type,target_value,unit,active,created_at,updated_at'
 const LOG_SELECT = 'id,habit_id,log_date,status,value,duration_seconds,skipped_reason,note,created_at,updated_at'
 
@@ -63,20 +58,12 @@ function mapLog(row: HabitLogRow): HabitLog {
 }
 
 async function loadAllHabits(supabase: HabitSupabaseClient, userId: string) {
-  const habits: HabitRow[] = []
-  for (let offset = 0; offset < PAGE_SIZE * HISTORY_PAGE_LIMIT; offset += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('habits')
-      .select(HABIT_SELECT)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + PAGE_SIZE - 1)
-    if (error) return { habits, hasError: true, complete: true }
-    const page = (data ?? []) as unknown as HabitRow[]
-    habits.push(...page)
-    if (page.length < PAGE_SIZE) return { habits, hasError: false, complete: true }
-  }
-  return { habits, hasError: false, complete: false }
+  const { data, error, truncated } = await fetchAllRows(() => supabase
+    .from('habits')
+    .select(HABIT_SELECT)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false }), { max: MAX_ROWS })
+  return { habits: data as HabitRow[], hasError: Boolean(error), complete: !truncated }
 }
 
 async function loadLogsForHabits(
@@ -84,44 +71,25 @@ async function loadLogsForHabits(
   userId: string,
   habitIds: string[],
 ) {
-  const logs: HabitLogRow[] = []
-  if (habitIds.length === 0) return { logs, hasError: false, complete: true }
-
-  for (let offset = 0; offset < PAGE_SIZE * HISTORY_PAGE_LIMIT; offset += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('habit_logs')
-      .select(LOG_SELECT)
-      .eq('user_id', userId)
-      .in('habit_id', habitIds)
-      .order('log_date', { ascending: true })
-      .order('created_at', { ascending: true })
-      .range(offset, offset + PAGE_SIZE - 1)
-    if (error) return { logs, hasError: true, complete: true }
-    const page = (data ?? []) as unknown as HabitLogRow[]
-    logs.push(...page)
-    if (page.length < PAGE_SIZE) return { logs, hasError: false, complete: true }
-  }
-  return { logs, hasError: false, complete: false }
-}
-
-async function getProfile(supabase: HabitSupabaseClient, userId: string) {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('display_name,timezone')
-    .eq('id', userId)
-    .maybeSingle()
-  return { profile: data as ProfileRow | null, hasError: Boolean(error) }
+  if (habitIds.length === 0) return { logs: [], hasError: false, complete: true }
+  const { data, error, truncated } = await fetchAllRows(() => supabase
+    .from('habit_logs')
+    .select(LOG_SELECT)
+    .eq('user_id', userId)
+    .in('habit_id', habitIds)
+    .order('log_date', { ascending: true })
+    .order('created_at', { ascending: true }), { max: MAX_ROWS })
+  return { logs: data as HabitLogRow[], hasError: Boolean(error), complete: !truncated }
 }
 
 export async function getHabitManagementData(
   supabase: HabitSupabaseClient,
   userId: string,
 ): Promise<HabitManagementData> {
-  const [profileResult, habitsResult] = await Promise.all([
-    getProfile(supabase, userId),
+  const [{ displayName, timeZone }, habitsResult] = await Promise.all([
+    requireProfile(supabase, userId),
     loadAllHabits(supabase, userId),
   ])
-  const timeZone = normalizeTimeZone(profileResult.profile?.timezone)
   const today = getLocalDateKey(new Date(), timeZone)
   const habits = habitsResult.habits.map((row) => mapHabit(row, timeZone))
   const logsResult = await loadLogsForHabits(supabase, userId, habits.map(({ id }) => id))
@@ -130,10 +98,10 @@ export async function getHabitManagementData(
     habits,
     logs: logsResult.logs.map(mapLog),
     relatedHabits: habits.map(({ id, name, active }) => ({ id, name, active })),
-    profileName: profileResult.profile?.display_name?.trim() || null,
+    profileName: displayName || null,
     timeZone,
     today,
-    hasLoadError: profileResult.hasError || habitsResult.hasError || logsResult.hasError,
+    hasLoadError: habitsResult.hasError || logsResult.hasError,
     historyComplete: habitsResult.complete && logsResult.complete,
   }
 }
@@ -143,8 +111,8 @@ export async function getHabitDetailData(
   userId: string,
   habitId: string,
 ): Promise<{ data: HabitManagementData; habit: Habit } | null> {
-  const [profileResult, habitResult, relatedResult] = await Promise.all([
-    getProfile(supabase, userId),
+  const [{ displayName, timeZone }, habitResult, relatedResult] = await Promise.all([
+    requireProfile(supabase, userId),
     supabase
       .from('habits')
       .select(HABIT_SELECT)
@@ -161,7 +129,6 @@ export async function getHabitDetailData(
   ])
   if (habitResult.error || !habitResult.data) return null
 
-  const timeZone = normalizeTimeZone(profileResult.profile?.timezone)
   const today = getLocalDateKey(new Date(), timeZone)
   const habit = mapHabit(habitResult.data as unknown as HabitRow, timeZone)
   const relatedRows = (relatedResult.data ?? []) as unknown as HabitRow[]
@@ -176,10 +143,10 @@ export async function getHabitDetailData(
       habits: [habit, ...relatedRecords],
       logs: logsResult.logs.map(mapLog),
       relatedHabits,
-      profileName: profileResult.profile?.display_name?.trim() || null,
+      profileName: displayName || null,
       timeZone,
       today,
-      hasLoadError: profileResult.hasError || Boolean(relatedResult.error) || logsResult.hasError,
+      hasLoadError: Boolean(relatedResult.error) || logsResult.hasError,
       historyComplete: logsResult.complete && relatedRecords.length < 250,
     },
   }

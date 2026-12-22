@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { localDateKey, sumByWeek, weekWindow } from '@/features/analytics/analytics-domain'
 import { weekStartOf } from '@/features/pillars/pillar-domain'
 import { averageRating, type PracticeType, type VideoStatus } from './communication-domain'
@@ -12,7 +13,7 @@ export async function getCommunicationData(supabase: Supabase, userId: string, t
   const weeks = weekWindow(today, 8)
   const since = new Date(Date.parse(`${weeks[0]}T00:00:00Z`) - 86_400_000).toISOString()
   const [speakingResult, videoResult] = await Promise.all([
-    supabase.from('speaking_sessions').select('id,practiced_at,duration_minutes,practice_type,recording_url,self_evaluation,feedback').eq('user_id', userId).gte('practiced_at', since).order('practiced_at', { ascending: false }).limit(2000),
+    fetchAllRows(() => supabase.from('speaking_sessions').select('id,practiced_at,duration_minutes,practice_type,recording_url,self_evaluation,feedback').eq('user_id', userId).gte('practiced_at', since).order('practiced_at', { ascending: false }), { max: 5000 }),
     supabase.from('videos').select('id,title,topic,video_url,duration_seconds,published_at,status,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
   ])
   const sessions = (speakingResult.data ?? []) as SpeakingRow[]

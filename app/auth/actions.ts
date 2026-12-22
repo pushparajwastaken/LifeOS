@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { RECOVERY_COOKIE } from '@/lib/supabase/recovery'
+import { safeNextPath } from '@/lib/supabase/route-decision'
 
 export type AuthFormState = {
   error?: string
@@ -75,7 +76,8 @@ export async function signInAction(
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { error: loginErrorMessage(error) }
 
-  redirect('/')
+  // The page the user was sent here from (see lib/supabase/proxy.ts), or Home.
+  redirect(safeNextPath(formData.get('next')))
 }
 
 export async function signUpAction(

@@ -53,6 +53,7 @@ export const QUEST_NOTICES: Record<string, { text: string; tone: 'info' | 'error
   'import-extension-invalid': { text: 'The extension sent something LifeOS could not read. Nothing was imported. Update the extension and try again.', tone: 'error' },
   'import-extension-too-large': { text: 'Too many bookmarks for one import. Choose fewer folders in the extension and try again.', tone: 'error' },
   'import-completed': { text: 'Import complete.', tone: 'info' },
+  'import-incomplete': { text: 'The import stopped partway. Your staged links are still here: choose Import selected to finish. Nothing will be duplicated.', tone: 'error' },
   'import-cancelled': { text: 'Import cancelled. Nothing was imported.', tone: 'info' },
   'import-no-file': { text: 'Choose a bookmarks HTML file first.', tone: 'error' },
   'import-too-large': { text: 'That file is larger than 5 MB. Export a smaller folder and try again.', tone: 'error' },
@@ -190,6 +191,7 @@ export const QUEST_NOTICES: Record<string, { text: string; tone: 'info' | 'error
   'notes-unlinked': { text: 'Link removed. Both notes are unchanged.', tone: 'info' },
   'note-link-invalid': { text: 'Choose another note and a relation to link.', tone: 'error' },
   'task-complete-repeat': { text: 'Done. The next one has been added to your list.', tone: 'info' },
+  'task-complete-repeat-failed': { text: 'The task was marked done, but the next one could not be created. Add it again if you still need it.', tone: 'error' },
   'record-not-found': { text: 'That record could not be found in your workspace.', tone: 'error' },
   'save-failed': { text: 'That change could not be saved. Try again in a moment.', tone: 'error' },
 }

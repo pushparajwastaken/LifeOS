@@ -28,6 +28,21 @@ node --test tests/*.test.mjs
 | `bookmark-parser.test.mjs` | Netscape bookmark parsing: folders, entities, unsafe schemes skipped, in-file duplicates, limits, non-bookmark input |
 | `resource-imports-migration.test.mjs` | Static allowlist for M4; only change to an existing table is `resource_source_records.import_run_id`; constants vs SQL |
 | `side-quests-migration.test.mjs` | Static allowlist: every statement in the M1 migration matches an approved shape; legacy tables untouched; RLS, policies, grants, triggers present; every FK includes `user_id` |
+| `import-confirm.test.mjs` | A failing step of an import confirmation keeps the staged links, tells the user and can be retried without duplicates |
+| `paging.test.mjs` | `fetchAllRows` order, page joins, limit and `truncated`; import review shows all 5,000 links; no service asks for more rows than the API returns |
+| `profile-timezone.test.mjs` | A failed profile read is not "no timezone": date-dependent actions save nothing and show `save-failed`; pages throw |
+| `home-tasks.test.mjs` | Home task ranking (overdue, due today, then priority and due date) and that a high-priority undated task is not cut off |
+| `complete-repeating-task.test.mjs` | Completing a repeating task from Tasks and Home, with and without the migration, double submits and failures; the migration's shape |
+| `rls-initplan-migration.test.mjs` | Compares all 51 rewritten policies with the migrations that created them; later policies must keep the `(select auth.uid())` form |
+| `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
+| `actions-kit.test.mjs` | Notice URLs, allowed return paths, ids; action files don't redefine the shared helpers |
+
+Services and actions are tested through `tests/helpers/app-modules.mjs` (loads `@/` modules in plain Node with small Next.js stubs) and `tests/helpers/fake-supabase.mjs` (an in-memory client with the 1,000-row cap and injected failures). The fake does not check RLS, grants or constraints; those need the staging tests below.
+
+### To check on staging before applying `20261222100000` and `20261222110000` to production
+- Run all integration tests below again after `20261222110000`; the performance advisor should no longer list lint 0003 for these policies.
+- As user A, complete a repeating task twice quickly: one task done, one new task. As user B, call the function with A's task id: returns false, nothing changes. Signed out: refused.
+- Make the insert fail inside a transaction that is rolled back (for example with a temporary check constraint): the task stays open.
 
 ## Staging integration tests (real Supabase Auth sessions)
 `tests/integration/side-quests-rls.test.mjs`, `learning-sessions-rls.test.mjs` , `resource-library-rls.test.mjs` and `resource-imports-rls.test.mjs` are skipped unless these variables are set (never commit them):

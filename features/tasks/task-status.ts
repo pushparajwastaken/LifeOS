@@ -45,7 +45,3 @@ export function getTaskStatusUpdate(status: unknown, now: Date): TaskStatusUpdat
     updated_at: timestamp,
   }
 }
-
-export function filterOpenTasks<T extends { status: string }>(tasks: readonly T[]): T[] {
-  return tasks.filter((task) => isOpenTaskStatus(task.status))
-}

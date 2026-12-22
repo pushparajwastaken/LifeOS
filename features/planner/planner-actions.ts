@@ -1,41 +1,28 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
-import { getLocalDateKey } from '@/features/habits/habit-domain'
 import { utcToZonedParts, zonedLocalToUtcIso } from '@/features/learning/learning-domain'
-import { uuidSchema } from '@/features/quests/quest-domain'
-import { getPageSession } from '@/lib/page-session'
+import { actionSession, field, finisher, isUuid, localClock, type Finish } from '@/features/pillars/pillar-actions-kit'
 import { PLAN_INTENTS, isDateKey, parsePlannerDate, plannedDue, plannerHref, reviewInputSchema, type PlanIntent } from './planner-domain'
 
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-function finish(path: string, notice: string, anchor = ''): never {
-  revalidatePath('/planner')
-  revalidatePath('/tasks')
-  revalidatePath('/')
-  redirect(`${path}${path.includes('?') ? '&' : '?'}notice=${notice}${anchor}`)
-}
+const finish: Finish = finisher('/planner', '/tasks', '/')
 
 /** Plans an open task for a day (sets its due date), moves it to the next day, or unschedules it. */
 export async function planTaskAction(formData: FormData): Promise<void> {
-  const { supabase, userId, timeZone } = await getPageSession()
-  const today = getLocalDateKey(new Date(), timeZone)
-  const date = parsePlannerDate(text(formData, 'date'), today)
+  const session = await actionSession()
+  const { supabase, userId } = session
+  const { timeZone, today } = await localClock(session, '/planner')
+  const date = parsePlannerDate(field(formData, 'date'), today)
   const path = plannerHref(date, today)
-  const taskId = uuidSchema.safeParse(text(formData, 'taskId'))
-  const intent = text(formData, 'intent') as PlanIntent
-  if (!taskId.success || !(PLAN_INTENTS as readonly string[]).includes(intent)) finish(path, 'record-not-found')
+  const taskId = field(formData, 'taskId')
+  const intent = field(formData, 'intent') as PlanIntent
+  if (!isUuid(taskId) || !(PLAN_INTENTS as readonly string[]).includes(intent)) finish(path, 'record-not-found')
 
-  const { data: task } = await supabase.from('tasks').select('id,due_at,status').eq('id', taskId.data).eq('user_id', userId).maybeSingle()
+  const { data: task } = await supabase.from('tasks').select('id,due_at,status').eq('id', taskId).eq('user_id', userId).maybeSingle()
   if (!task) finish(path, 'record-not-found')
   if (task.status !== 'todo' && task.status !== 'in_progress') finish(path, 'task-unchanged')
   // The due date the user saw: if it changed since (another tab, or a second click that ran after the first),
   // do nothing rather than move the task again.
-  const expected = text(formData, 'expectedDue')
+  const expected = field(formData, 'expectedDue')
   const seen = expected ? Date.parse(expected) : null
   const actual = task.due_at ? Date.parse(task.due_at) : null
   if (seen !== actual) finish(path, 'planner-already')
@@ -50,17 +37,18 @@ export async function planTaskAction(formData: FormData): Promise<void> {
 
 /** Saves (creates or replaces) the daily review for one day, never for a future day. */
 export async function saveDailyReviewAction(formData: FormData): Promise<void> {
-  const { supabase, userId, timeZone } = await getPageSession()
-  const today = getLocalDateKey(new Date(), timeZone)
-  const rawDate = text(formData, 'date')
+  const session = await actionSession()
+  const { supabase, userId } = session
+  const { today } = await localClock(session, '/planner', '#reflect')
+  const rawDate = field(formData, 'date')
   const path = plannerHref(parsePlannerDate(rawDate, today), today)
   const parsed = reviewInputSchema.safeParse({
     date: rawDate,
-    accomplished: text(formData, 'accomplished'),
-    learned: text(formData, 'learned'),
-    improve: text(formData, 'improve'),
-    gratitude: text(formData, 'gratitude'),
-    tomorrow: text(formData, 'tomorrow'),
+    accomplished: field(formData, 'accomplished'),
+    learned: field(formData, 'learned'),
+    improve: field(formData, 'improve'),
+    gratitude: field(formData, 'gratitude'),
+    tomorrow: field(formData, 'tomorrow'),
   })
   if (!parsed.success || !isDateKey(rawDate) || parsed.data.date > today) finish(path, 'review-invalid', '#reflect')
   const { date, ...fields } = parsed.data

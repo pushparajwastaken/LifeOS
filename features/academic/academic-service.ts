@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { localDateKey } from '@/features/analytics/analytics-domain'
 import { weekStartOf } from '@/features/pillars/pillar-domain'
 import { averagePercent, isDue, type ErrorStatus, type SubjectColor, type TopicStatus } from './academic-domain'
@@ -21,7 +22,7 @@ async function academicMinutesThisWeek(supabase: Supabase, userId: string, today
   const monday = weekStartOf(today)
   const since = `${monday}T00:00:00Z`
   const [sessions, quests] = await Promise.all([
-    supabase.from('active_learning_sessions').select('pillar,quest_id,started_at,duration_minutes').eq('user_id', userId).gte('started_at', new Date(Date.parse(since) - 86_400_000).toISOString()).limit(2000),
+    fetchAllRows(() => supabase.from('active_learning_sessions').select('pillar,quest_id,started_at,duration_minutes').eq('user_id', userId).gte('started_at', new Date(Date.parse(since) - 86_400_000).toISOString()), { max: 2000 }),
     supabase.from('side_quests').select('id').eq('user_id', userId).eq('pillar', 'academic').limit(500),
   ])
   const academicQuests = new Set(((quests.data ?? []) as Array<{ id: string }>).map((quest) => quest.id))
@@ -37,10 +38,10 @@ export async function getAcademicOverview(supabase: Supabase, userId: string, to
   const now = new Date()
   const [subjectResult, topicResult, revisionResult, assessmentResult, errorResult, study] = await Promise.all([
     supabase.from('subjects').select('id,name,color,created_at').eq('user_id', userId).order('name', { ascending: true }).limit(200),
-    supabase.from('subject_topics').select('id,subject_id,name,status').eq('user_id', userId).limit(5000),
-    supabase.from('revision_items').select(REVISION_SELECT).eq('user_id', userId).eq('status', 'active').order('next_review_at', { ascending: true, nullsFirst: true }).limit(2000),
+    fetchAllRows(() => supabase.from('subject_topics').select('id,subject_id,name,status').eq('user_id', userId), { max: 10000 }),
+    fetchAllRows(() => supabase.from('revision_items').select(REVISION_SELECT).eq('user_id', userId).eq('status', 'active').order('next_review_at', { ascending: true, nullsFirst: true }), { max: 10000 }),
     supabase.from('assessments').select(ASSESSMENT_SELECT).eq('user_id', userId).order('assessed_on', { ascending: false }).limit(500),
-    supabase.from('error_log_items').select('id,subject_id,status').eq('user_id', userId).neq('status', 'resolved').limit(2000),
+    fetchAllRows(() => supabase.from('error_log_items').select('id,subject_id,status').eq('user_id', userId).neq('status', 'resolved'), { max: 10000 }),
     academicMinutesThisWeek(supabase, userId, today, timeZone),
   ])
   const subjects = (subjectResult.data ?? []) as SubjectRow[]
@@ -85,7 +86,7 @@ export async function getSubjectDetail(supabase: Supabase, userId: string, subje
   if (!subject) return null
   const [topicResult, revisionResult, assessmentResult, errorResult] = await Promise.all([
     supabase.from('subject_topics').select('id,subject_id,name,status').eq('user_id', userId).eq('subject_id', subjectId).order('created_at', { ascending: true }).limit(500),
-    supabase.from('revision_items').select(REVISION_SELECT).eq('user_id', userId).eq('subject_id', subjectId).order('next_review_at', { ascending: true, nullsFirst: true }).limit(1000),
+    fetchAllRows(() => supabase.from('revision_items').select(REVISION_SELECT).eq('user_id', userId).eq('subject_id', subjectId).order('next_review_at', { ascending: true, nullsFirst: true }), { max: 5000 }),
     supabase.from('assessments').select(ASSESSMENT_SELECT).eq('user_id', userId).eq('subject_id', subjectId).order('assessed_on', { ascending: false }).limit(500),
     supabase.from('error_log_items').select('id,subject_id,topic_id,assessment_id,prompt,correction,status,created_at').eq('user_id', userId).eq('subject_id', subjectId).order('created_at', { ascending: false }).limit(500),
   ])

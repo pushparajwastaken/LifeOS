@@ -1,7 +1,6 @@
 'use server'
 
-import { uuidSchema } from '@/features/quests/quest-domain'
-import { field, finish, pillarSession, requireId } from '@/features/pillars/pillar-actions-kit'
+import { actionSession, field, finish, isUuid, localClock, requireId, type ActionSession } from '@/features/pillars/pillar-actions-kit'
 import {
   ERROR_STATUSES,
   REVISION_GRADES,
@@ -22,26 +21,25 @@ const HOME = '/academic'
 
 async function ownedSubject(formData: FormData) {
   const subjectId = requireId(formData, 'subjectId', HOME)
-  const session = await pillarSession()
+  const session = await actionSession()
   const subject = await getOwnedSubject(session.supabase, session.userId, subjectId)
   if (!subject) finish(HOME, 'record-not-found')
   return { ...session, subject, path: `${HOME}/${subject.id}` }
 }
 
 /** An optional topic id from the form that must belong to the subject; undefined means "invalid". */
-async function optionalTopic(formData: FormData, supabase: Awaited<ReturnType<typeof pillarSession>>['supabase'], userId: string, subjectId: string): Promise<string | null | undefined> {
-  const raw = field(formData, 'topicId')
-  if (!raw) return null
-  const parsed = uuidSchema.safeParse(raw)
-  if (!parsed.success) return undefined
-  const { data } = await supabase.from('subject_topics').select('id').eq('id', parsed.data).eq('subject_id', subjectId).eq('user_id', userId).maybeSingle()
-  return data ? parsed.data : undefined
+async function optionalTopic(formData: FormData, supabase: ActionSession['supabase'], userId: string, subjectId: string): Promise<string | null | undefined> {
+  const topicId = field(formData, 'topicId')
+  if (!topicId) return null
+  if (!isUuid(topicId)) return undefined
+  const { data } = await supabase.from('subject_topics').select('id').eq('id', topicId).eq('subject_id', subjectId).eq('user_id', userId).maybeSingle()
+  return data ? topicId : undefined
 }
 
 export async function createSubjectAction(formData: FormData): Promise<void> {
   const parsed = subjectInputSchema.safeParse({ name: field(formData, 'name'), color: field(formData, 'color') || 'sage' })
   if (!parsed.success) finish(HOME, 'subject-invalid', '#add-subject')
-  const { supabase, userId } = await pillarSession()
+  const { supabase, userId } = await actionSession()
   const { data, error } = await supabase.from('subjects').insert({ user_id: userId, name: parsed.data.name, color: parsed.data.color }).select('id').single()
   if (error?.code === '23505') finish(HOME, 'subject-duplicate', '#add-subject')
   if (error || !data) finish(HOME, 'save-failed')
@@ -101,7 +99,7 @@ export async function reviewRevisionAction(formData: FormData): Promise<void> {
   const fromList = field(formData, 'returnTo') === 'list'
   const itemId = requireId(formData, 'itemId', HOME)
   const grade = field(formData, 'grade') as RevisionGrade
-  const { supabase, userId } = await pillarSession()
+  const { supabase, userId } = await actionSession()
   const { data: item } = await supabase.from('revision_items').select('id,subject_id,interval_days,ease_factor,next_review_at').eq('id', itemId).eq('user_id', userId).maybeSingle()
   if (!item || !(REVISION_GRADES as readonly string[]).includes(grade)) finish(HOME, 'record-not-found')
   const back = fromList ? HOME : `${HOME}/${item.subject_id}`
@@ -130,7 +128,8 @@ export async function deleteRevisionAction(formData: FormData): Promise<void> {
 }
 
 export async function addAssessmentAction(formData: FormData): Promise<void> {
-  const { supabase, userId, subject, path, today } = await ownedSubject(formData)
+  const { supabase, userId, subject, path } = await ownedSubject(formData)
+  const { today } = await localClock({ supabase, userId }, path, '#assessments')
   const parsed = assessmentInputSchema.safeParse({ title: field(formData, 'title'), date: field(formData, 'date') || today, score: field(formData, 'score'), maxScore: field(formData, 'maxScore'), questions: field(formData, 'questions'), notes: field(formData, 'notes') })
   if (!parsed.success || parsed.data.date > today) finish(path, 'assessment-invalid', '#assessments')
   const { error } = await supabase.from('assessments').insert({ user_id: userId, subject_id: subject.id, title: parsed.data.title, assessed_on: parsed.data.date, score: parsed.data.score, max_score: parsed.data.maxScore, question_count: parsed.data.questions, notes: parsed.data.notes })
