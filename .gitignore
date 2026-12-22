@@ -30,5 +30,13 @@ next-env.d.ts
 supabase/.temp
 supabase/.branches
 
+# local test users (tests/e2e/support/create-local-users.mjs)
+/.local/
+
+# playwright (the .auth folder holds a signed-in session)
+/playwright-report/
+/test-results/
+/tests/e2e/.auth/
+
 # built Chrome extension (scripts/build-extension.mjs)
 /extension/dist
