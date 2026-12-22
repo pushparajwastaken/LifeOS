@@ -40,12 +40,14 @@ node --test tests/*.test.mjs
 Services and actions are tested through `tests/helpers/app-modules.mjs` (loads `@/` modules in plain Node with small Next.js stubs) and `tests/helpers/fake-supabase.mjs` (an in-memory client with the 1,000-row cap and injected failures). The fake does not check RLS, grants or constraints; those need the staging tests below.
 
 ### To check on staging before applying `20261222100000` and `20261222110000` to production
-- Run all integration tests below again after `20261222110000`; the performance advisor should no longer list lint 0003 for these policies.
-- As user A, complete a repeating task twice quickly: one task done, one new task. As user B, call the function with A's task id: returns false, nothing changes. Signed out: refused.
-- Make the insert fail inside a transaction that is rolled back (for example with a temporary check constraint): the task stays open.
+Both were applied to a local database with all earlier migrations (2026-12-22): the integration tests below passed; a failed insert left the repeating task open; signed-out callers were refused; a second user saw none of the first user's rows in any of the 51 tables. On staging:
+- Run all integration tests below again after both migrations.
+- The performance advisor should no longer list lint 0003 for these policies.
 
 ## Staging integration tests (real Supabase Auth sessions)
-`tests/integration/side-quests-rls.test.mjs`, `learning-sessions-rls.test.mjs` , `resource-library-rls.test.mjs` and `resource-imports-rls.test.mjs` are skipped unless these variables are set (never commit them):
+`tests/integration/app-writes.test.mjs` runs the app's own actions and services: every step of an import failing before the database acts or losing its reply, a 5,000-link import, Home with 1,500 open tasks, and repeating tasks submitted twice at once or by another user. It also passes without migration `20261222100000` (the function check is then skipped). These tests can run against staging or a local Supabase database.
+
+`tests/integration/side-quests-rls.test.mjs`, `learning-sessions-rls.test.mjs` , `resource-library-rls.test.mjs`, `resource-imports-rls.test.mjs` and `app-writes.test.mjs` are skipped unless these variables are set (never commit them):
 `LIFEOS_TEST_SUPABASE_URL`, `LIFEOS_TEST_SUPABASE_ANON_KEY`, `LIFEOS_PRODUCTION_PROJECT_REF` (only used to refuse production),
 `LIFEOS_TEST_USER_A_EMAIL`, `LIFEOS_TEST_USER_A_PASSWORD`, `LIFEOS_TEST_USER_B_EMAIL`, `LIFEOS_TEST_USER_B_PASSWORD`.
 
