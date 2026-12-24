@@ -1,8 +1,9 @@
 # Implementation status
 
-Last updated: 2026-11-28 (pillar pages, weekly reviews, knowledge connections). Status values: **Complete**, **Partial**, **UI only**, **Backend only**, **Placeholder**, **Missing**, **Blocked**.
+Last updated: 2026-12-22 (lint, CI and end-to-end tests added; navigation and auth trigger rows corrected). Status values: **Complete**, **Partial**, **UI only**, **Backend only**, **Placeholder**, **Missing**, **Blocked**.
 "Verified" means exercised against the staging Supabase project (`vexgemyvefxhizavhpqc`), not production.
 Production (`qebolligppjfthobviqr`) has every migration through `20261128090000` since 2026-11-28; its schema matches staging exactly (see `PRODUCTION_MIGRATION_PLAN.md`). Signed-in pages on production still need the owner's own check.
+**On 2026-12-22 both projects were paused.** The live app cannot sign anyone in, and no staging check can run, until the owner restores them.
 
 ## Platform and infrastructure
 
@@ -11,9 +12,11 @@ Production (`qebolligppjfthobviqr`) has every migration through `20261128090000`
 | Supabase CLI config + staging project | Complete | `supabase/config.toml`, `supabase/.gitignore`, `.gitignore` | – | Staging rebuilt from repo migrations; parity audit vs production | Production migration history uses different version numbers; never run `db push` against production (see ARCHITECTURE.md) |
 | Auth (email/password, Supabase Auth) | Complete | `app/auth/*`, `app/login`, `lib/supabase/*`, `proxy.ts` | core | Real-session tests on staging | – |
 | Core table grants hardening (no `anon` access, no `TRUNCATE`/`REFERENCES`/`TRIGGER`) | **Complete** (staging and production, 2026-11-28) | `supabase/migrations/20261128090000_harden_core_table_grants.sql` | 20261128090000 | `tests/core-grants-migration.test.mjs`; staging grant audit, anon API probes on both projects, rolled-back TRUNCATE check, integration tests 4/4, browser smoke on staging | Legacy tables intentionally unchanged |
-| Auth trigger hardening (`lifeos_handle_new_user` EXECUTE) | Complete | `supabase/migrations/20261126090000_revoke_handle_new_user_execute.sql` | 20261126090000 | Staging advisor clean; sign-up still creates profile | Applied to staging only; production already in this state |
-| Navigation (sidebar incl. Side Quests, Learning log, Library; breadcrumbs; mobile bar unchanged) | Complete | `components/layout/app-shell.tsx` | – | Browser QA desktop + 375px | – |
+| Auth trigger hardening (`lifeos_handle_new_user` EXECUTE) | Complete | `supabase/migrations/20261126090000_revoke_handle_new_user_execute.sql` | 20261126090000 | Staging advisor clean; sign-up still creates profile | Applied to staging; recorded on production 2026-11-28, which was already in this state |
+| Navigation (sidebar grouped as today / pillars / more, page title in the top bar, mobile bar) | Partial | `components/layout/app-shell.tsx`, `components/layout/nav-links.ts` | – | `tests/nav-links.test.mjs`; browser QA desktop + 375px | The mobile bar has only Home, Habits, Physical, Goals, Analytics and Settings; Tasks and Planner are not in it |
 | Page session helper | Complete | `lib/page-session.ts` | – | Used by quest and notes pages | – |
+| Lint and CI (type check, lint, unit tests and build on pull requests and `lifeos-v2`) | Partial | `eslint.config.mjs`, `.github/workflows/ci.yml` | – | Same commands run locally | The workflow has not run on GitHub yet; its lint job fails until the remaining lint error in `components/` is fixed |
+| End-to-end tests (Playwright) | Complete | `playwright.config.ts`, `tests/e2e/*` | – | Signed-out: access, forms, keyboard, 375px, axe. Signed-in: task, habit, plan, goal, note, learning, link, export, on a local database | Not run against staging, and not part of CI |
 | Next.js security upgrade (16.4.3 → 16.4.5) | Blocked (owner decision) | `package.json`, `pnpm-lock.yaml` (in `stash@{0}`) | – | – | Kept as a separate commit by request. Installed `node_modules` currently has 16.4.5 while the lockfile pins 16.4.3 |
 
 ## Modules

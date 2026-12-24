@@ -1,12 +1,18 @@
 {
-  "name": "my-project",
+  "name": "lifeos",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:integration": "node --env-file-if-exists=.local/test.env --test \"tests/integration/*.test.mjs\"",
+    "test:e2e": "node --env-file-if-exists=.local/test.env node_modules/@playwright/test/cli.js test",
+    "check": "node --run typecheck && node --run lint && node --run test && node --run build"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -16,7 +22,6 @@
     "@vercel/connect": "^2.9.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cn": "^0.5.2",
     "googleapis": "^189.0.0",
     "lucide-react": "^1.16.0",
     "next": "16.4.3",
@@ -30,10 +35,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.3",
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3"
