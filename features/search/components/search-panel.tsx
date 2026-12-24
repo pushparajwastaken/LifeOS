@@ -30,10 +30,12 @@ function useSearch(query: string, search: SearchPanelProps['search']) {
   const [attempt, setAttempt] = useState(0)
   const [runner] = useState(() => createLatestRunner(search, setAnswer))
 
+  // Clearing the box drops the old results, so they cannot show under the next search.
+  if (query === '' && answer !== null) setAnswer(null)
+
   useEffect(() => {
     if (query === '') {
       runner.cancel()
-      setAnswer(null)
       return
     }
     const timer = setTimeout(() => runner.request(query), TYPING_PAUSE_MS)
