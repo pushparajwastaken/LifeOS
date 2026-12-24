@@ -3,7 +3,8 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { RECOVERY_COOKIE } from '@/lib/supabase/recovery'
+import { RECOVERY_COOKIE, RECOVERY_COOKIE_PATH } from '@/lib/supabase/recovery'
+import { classifyAuth, safeNextPath } from '@/lib/supabase/route-decision'
 
 export type AuthFormState = {
   error?: string
@@ -75,7 +76,8 @@ export async function signInAction(
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { error: loginErrorMessage(error) }
 
-  redirect('/')
+  // The page the user was sent here from (see lib/supabase/proxy.ts), or Home.
+  redirect(safeNextPath(formData.get('next')))
 }
 
 export async function signUpAction(
@@ -145,19 +147,26 @@ export async function updatePasswordAction(
 
   const supabase = await createClient()
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) {
-    cookieStore.delete(RECOVERY_COOKIE)
+  const auth = classifyAuth(user, userError)
+  if (auth === 'unavailable') {
+    return { error: 'We could not reach the sign-in service, so your password was not changed. Try again in a moment.' }
+  }
+  if (auth === 'signed-out') {
+    cookieStore.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_PATH })
     return { error: 'This recovery link is invalid or expired. Request a new link to continue.' }
   }
 
   const { error } = await supabase.auth.updateUser({ password })
   if (error) {
     if (error.code === 'weak_password') return { error: 'Please choose a stronger password.' }
+    // Also the answer to a retry when the first attempt went through but its reply was lost.
+    if (error.code === 'same_password') return { error: 'This is already your password. Sign in with it, or choose a different one.' }
+    if (classifyAuth(null, error) === 'unavailable') return { error: 'We could not confirm the change. Try again in a moment.' }
     return { error: 'Your password could not be updated. Request a new recovery link and try again.' }
   }
 
   await supabase.auth.signOut({ scope: 'local' })
-  cookieStore.delete(RECOVERY_COOKIE)
+  cookieStore.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_PATH })
   redirect('/update-password?updated=1')
 }
 

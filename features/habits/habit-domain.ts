@@ -42,7 +42,6 @@ export type HabitPillar = (typeof HABIT_PILLARS)[number]
 export type HabitTrackingType = 'boolean' | 'numeric' | 'duration'
 export type HabitCadence = 'daily' | 'weekly' | 'custom'
 export type HabitLogStatus = 'completed' | 'partial' | 'skipped' | 'rest'
-export type FailureReason = (typeof FAILURE_REASONS)[number]['value']
 
 export type BehaviorDesign = {
   identity: string
@@ -113,33 +112,11 @@ export type PeriodMetrics = {
   percentage: number | null
 }
 
-export type HabitLogMap = Map<string, HabitLog>
-
 export type HabitReflection = {
   prevented: string
   systemArea: string
   adjustment: string
   additionalNote: string
-}
-
-export const EMPTY_BEHAVIOR: BehaviorDesign = {
-  identity: '',
-  cue: '',
-  craving: '',
-  routine: '',
-  reward: '',
-  stackAfterHabitId: '',
-  twoMinuteVersion: '',
-  smallestCompletion: '',
-  environmentPrep: '',
-  friction: '',
-  environmentChange: '',
-  obvious: '',
-  attractive: '',
-  easy: '',
-  satisfying: '',
-  isKeystone: false,
-  relatedHabitIds: [],
 }
 
 const weekdayByName = new Map<string, number>([
@@ -200,10 +177,6 @@ export function getWeekdayIndex(dateKey: string): number {
 export function getWeekStart(dateKey: string): string {
   const weekday = getWeekdayIndex(dateKey)
   return addDateDays(dateKey, -((weekday + 6) % 7))
-}
-
-export function getMonthStart(dateKey: string): string {
-  return `${dateKey.slice(0, 7)}-01`
 }
 
 export function formatDateKey(dateKey: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
@@ -492,15 +465,6 @@ export function getCommonFailureInsight(logs: HabitLog[]): { label: string; coun
     other: 'Experiment with one small change, then notice whether it helps.',
   }
   return { label, count: top[1], suggestion: suggestion[top[0]] ?? suggestion.other }
-}
-
-export function getHabitWeekdayInsight(habit: Habit, logs: HabitLog[], today: string, days = 180): string | null {
-  const performances = getWeekdayPerformance(habit, logs, today, days)
-    .filter((day) => day.opportunities >= 4 && day.percentage !== null)
-    .sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0))
-  const best = performances[0]
-  if (!best || (best.percentage ?? 0) < 60) return null
-  return `Observation, not a cause: ${best.completed} of ${best.opportunities} scheduled ${best.long.toLowerCase()} sessions were completed.`
 }
 
 export function serializeHabitReflection(reflection: HabitReflection): string {

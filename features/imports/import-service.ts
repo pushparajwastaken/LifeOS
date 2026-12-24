@@ -1,4 +1,6 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
+import { BOOKMARK_LIMITS } from './bookmark-parser'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
@@ -30,6 +32,8 @@ export type ImportCandidate = {
 }
 
 const RUN_SELECT = 'id,provider,status,file_name,items_seen,items_staged,items_skipped,items_imported,items_duplicate,error_code,expires_at,completed_at,created_at'
+
+export const CANDIDATE_SELECT = 'id,position,url,canonical_url,title,folder_path,resource_type,already_in_library'
 
 /** Staged runs past their expiry are marked expired and their candidates removed (under the user's session). */
 export async function expireStaleRuns(supabase: Supabase, userId: string) {
@@ -66,13 +70,13 @@ export async function getImportRunData(supabase: Supabase, userId: string, runId
   if (!run) return null
   if (run.status !== 'staged') return { run, candidates: [], quests: [], hasLoadError: false }
   const [candidateResult, questResult] = await Promise.all([
-    supabase.from('import_candidates').select('id,position,url,canonical_url,title,folder_path,resource_type,already_in_library')
-      .eq('import_run_id', runId).eq('user_id', userId).order('position', { ascending: true }).limit(5000),
+    fetchAllRows(() => supabase.from('import_candidates').select(CANDIDATE_SELECT)
+      .eq('import_run_id', runId).eq('user_id', userId).order('position', { ascending: true }), { max: BOOKMARK_LIMITS.maxBookmarks }),
     supabase.from('side_quests').select('id,title').eq('user_id', userId).order('updated_at', { ascending: false }).limit(200),
   ])
   return {
     run,
-    candidates: (candidateResult.data ?? []) as ImportCandidate[],
+    candidates: candidateResult.data as ImportCandidate[],
     quests: (questResult.data ?? []) as Array<{ id: string; title: string }>,
     hasLoadError: Boolean(candidateResult.error || questResult.error),
   }
@@ -81,5 +85,26 @@ export async function getImportRunData(supabase: Supabase, userId: string, runId
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const chunks: T[][] = []
   for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size))
+  return chunks
+}
+
+/**
+ * Groups values for an `in (…)` filter. The filter travels in the request URL, so groups are limited by their
+ * encoded length as well as their count; a value longer than the limit gets a group of its own.
+ */
+export function chunkByLength(values: readonly string[], size = 200, maxLength = 6000): string[][] {
+  const chunks: string[][] = []
+  let length = Infinity
+  for (const value of values) {
+    const cost = encodeURIComponent(`${value},`).length
+    const current = chunks.at(-1)
+    if (!current || current.length >= size || length + cost > maxLength) {
+      chunks.push([value])
+      length = cost
+    } else {
+      current.push(value)
+      length += cost
+    }
+  }
   return chunks
 }

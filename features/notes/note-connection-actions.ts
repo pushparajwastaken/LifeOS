@@ -1,12 +1,12 @@
 'use server'
 
-import { field, finish, pillarSession, requireId } from '@/features/pillars/pillar-actions-kit'
+import { actionSession, field, finish, requireId } from '@/features/pillars/pillar-actions-kit'
 import { NOTE_RELATIONS, normalizeTagName, type NoteRelation } from './note-connections'
 import { getOwnedNote } from './note-service'
 
 async function ownedNote(formData: FormData) {
   const noteId = requireId(formData, 'noteId', '/knowledge')
-  const session = await pillarSession()
+  const session = await actionSession()
   const note = await getOwnedNote(session.supabase, session.userId, noteId)
   if (!note) finish('/knowledge', 'record-not-found')
   return { ...session, note, path: `/knowledge/${note.id}` }

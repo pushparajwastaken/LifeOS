@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { addDateDays, getLocalDateKey, getWeekStart } from '@/features/habits/habit-domain'
 import { RESTORE_WINDOW_DAYS, sumMinutesBetween, type SessionType } from './learning-domain'
 import type { ResourceOption } from '@/features/resources/resource-service'
@@ -113,9 +114,9 @@ export type QuestSessionSummary = {
 
 export async function getQuestSessionSummary(supabase: Supabase, userId: string, questId: string, questTitle: string, timeZone: string): Promise<QuestSessionSummary> {
   const week = currentWeek(timeZone)
-  const { data } = await supabase.from('active_learning_sessions').select(SESSION_COLUMNS)
-    .eq('user_id', userId).eq('quest_id', questId).order('started_at', { ascending: false }).limit(1000)
-  const sessions = ((data ?? []) as SessionRow[]).map((row) => toView(row, timeZone, new Map([[questId, questTitle]])))
+  const { data } = await fetchAllRows(() => supabase.from('active_learning_sessions').select(SESSION_COLUMNS)
+    .eq('user_id', userId).eq('quest_id', questId).order('started_at', { ascending: false }), { max: 10000 })
+  const sessions = (data as SessionRow[]).map((row) => toView(row, timeZone, new Map([[questId, questTitle]])))
   return {
     recent: sessions.slice(0, 8),
     minutesThisWeek: sumMinutesBetween(sessions, week.weekStart, week.weekEnd),

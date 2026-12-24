@@ -1,7 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-
-const publicPaths = new Set(['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password'])
+import { classifyAuth, decideRoute } from './route-decision'
 
 function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach(({ name, value, ...options }) => {
@@ -32,25 +31,20 @@ export async function updateSession(request: NextRequest) {
     },
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const { pathname } = request.nextUrl
-  const isPublicPath = publicPaths.has(pathname) || pathname.startsWith('/auth/')
-
-  if (!user && !isPublicPath) {
-    const loginUrl = request.nextUrl.clone()
-    loginUrl.pathname = '/login'
-    loginUrl.search = ''
-    return copyCookies(response, NextResponse.redirect(loginUrl))
-  }
-
-  if (user && (pathname === '/login' || pathname === '/sign-up')) {
-    const homeUrl = request.nextUrl.clone()
-    homeUrl.pathname = '/'
-    homeUrl.search = ''
-    return copyCookies(response, NextResponse.redirect(homeUrl))
-  }
-
+  const auth = await supabase.auth.getUser().then(
+    ({ data, error }) => classifyAuth(data.user, error),
+    (error: unknown) => classifyAuth(null, error ?? new Error('No answer')),
+  )
+  const decision = decideRoute(auth, request.nextUrl.pathname, request.nextUrl.search)
+  if (decision.type === 'redirect') return copyCookies(response, NextResponse.redirect(new URL(decision.location, request.nextUrl)))
+  if (decision.type === 'unavailable') return copyCookies(response, signInUnavailable())
   return response
+}
+
+/** Nobody is let in while the session can't be checked, but nobody is signed out for it either. */
+function signInUnavailable() {
+  return new NextResponse(
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LifeOS is unavailable</title><body style="font-family:monospace;max-width:32rem;margin:20vh auto;padding:0 1rem"><h1>LifeOS can’t check your sign-in right now</h1><p>You have not been signed out. Wait a moment, then <a href="">try again</a>.</p></body></html>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '10' } },
+  )
 }

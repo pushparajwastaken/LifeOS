@@ -6,17 +6,12 @@ import {
   DEFAULT_TASK_STATUS,
   OPEN_TASK_STATUSES,
   TASK_STATUSES,
-  filterOpenTasks,
   getTaskStatusUpdate,
   isOpenTaskStatus,
   isTaskStatus,
 } from '../features/tasks/task-status.ts'
 
 const NOW = new Date('2026-11-25T09:30:00.000Z')
-
-function makeTask(status, id = status) {
-  return { id, title: `Task ${id}`, status }
-}
 
 test('task statuses match the tasks.status check constraint in the core migration', () => {
   const sql = readFileSync(new URL('../supabase/migrations/202611110001_lifeos_core.sql', import.meta.url), 'utf8')
@@ -56,14 +51,7 @@ test('invalid task statuses are rejected', () => {
 
 test('open tasks include todo and in_progress only', () => {
   assert.deepEqual([...OPEN_TASK_STATUSES], ['todo', 'in_progress'])
-  const tasks = [
-    makeTask('todo'),
-    makeTask('in_progress'),
-    makeTask('done'),
-    makeTask('cancelled'),
-    makeTask('completed', 'legacy'),
-  ]
-  assert.deepEqual(filterOpenTasks(tasks).map(({ id }) => id), ['todo', 'in_progress'])
+  assert.equal(isOpenTaskStatus('completed'), false)
   assert.equal(isOpenTaskStatus('done'), false)
   assert.equal(isOpenTaskStatus('cancelled'), false)
   assert.equal(isOpenTaskStatus('todo'), true)

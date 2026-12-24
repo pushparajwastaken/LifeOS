@@ -12,12 +12,14 @@ Source of truth: `supabase/migrations/`. Applied in this order (text order of ve
 | 20261126120000 | `20261126120000_resource_library.sql` | Resource Library tables, `learning_sessions.resource_id`, guard and view updated for it |
 | 20261126130000 | `20261126130000_resource_imports.sql` | `import_runs`, `import_candidates`, `resource_source_records.import_run_id` |
 | 20261128090000 | `20261128090000_harden_core_table_grants.sql` | Grants only: revokes everything from `anon` and `authenticated` on the 37 pre-M1 tables (core and Google Calendar), then grants `select, insert, update, delete` to `authenticated`. Legacy `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` deliberately unchanged. Applied to staging and production (2026-11-28). |
+| 20261222100000 | `20261222100000_complete_repeating_task.sql` | Function `lifeos_complete_repeating_task(task id, expected due time, next due time)`: marks the caller's open repeating task as done and creates the next one, both or neither (`security invoker`, not executable by `anon`). **Not applied yet**; the app works without it. |
+| 20261222110000 | `20261222110000_rls_initplan.sql` | Rewrites all 51 owner policies from `auth.uid()` to `(select auth.uid())` with the same meaning, including the Google Calendar and the four legacy tables. **Not applied yet.** |
 
 ## Ownership pattern (every user-owned table)
 - `user_id uuid not null references auth.users on delete cascade`
 - `unique (id, user_id)` so children can reference `(parent_id, user_id)`
 - Foreign keys to user-owned parents include `user_id`: Postgres checks foreign keys without RLS, so this is what prevents linking to another user's rows.
-- RLS policy `lifeos_<table>_owner_access`: `for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)`
+- RLS policy `lifeos_<table>_owner_access`: `for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)` (the `select` lets Postgres read the id once per query; a test refuses new policies without it)
 - `updated_at` maintained by the `lifeos_updated_at` trigger (link tables have no `updated_at`).
 
 ## Side Quests (M1)
@@ -60,6 +62,8 @@ Canonical URLs (`canonicalizeUrl` in `features/resources/resource-domain.ts`): h
 `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` are preserved and unused by the app. `knowledge_notes` is reused by the Notes page.
 
 ## Rollback notes
+- 20261222110000: nothing to undo for behaviour; to restore the old text, run the same `alter policy` statements with `auth.uid()`.
+- 20261222100000: `drop function public.lifeos_complete_repeating_task(uuid, timestamptz, timestamptz);` The app falls back to two separate writes.
 - 20261126130000: drop the `resource_source_records.import_run_id` column (and its FK and index), then `import_candidates` and `import_runs`. Resources created by imports are unaffected.
 - 20261126120000: drop `quest_resources`, `resource_source_records`, the `learning_sessions.resource_id` column (after recreating the M2 view and guard), and `learning_resources`.
 - 20261126110000: drop `active_learning_sessions`, the `lifeos_preserve_session_topics` trigger on side_quests, `learning_sessions`, and both functions.

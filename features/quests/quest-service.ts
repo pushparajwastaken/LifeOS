@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { normalizeSearchQuery } from '@/features/notes/note-domain'
 import {
   getQuestProgress,
@@ -14,6 +15,9 @@ import {
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
 export const QUEST_SELECT = 'id,title,description,category,difficulty,structure,status,pillar,weekly_target_minutes,target_date,started_at,completed_at,created_at,updated_at'
+
+/** Most objectives, milestones or note links read at once. */
+const CHILD_MAX = 20000
 
 export type Quest = {
   id: string
@@ -63,11 +67,11 @@ export async function getQuestListData(supabase: Supabase, userId: string, filte
   let childError = false
   if (ids.length > 0) {
     const [objectiveResult, milestoneResult] = await Promise.all([
-      supabase.from('quest_objectives').select('quest_id,achieved_at').eq('user_id', userId).in('quest_id', ids),
-      supabase.from('quest_milestones').select('quest_id,completed_at').eq('user_id', userId).in('quest_id', ids),
+      fetchAllRows(() => supabase.from('quest_objectives').select('quest_id,achieved_at').eq('user_id', userId).in('quest_id', ids), { max: CHILD_MAX }),
+      fetchAllRows(() => supabase.from('quest_milestones').select('quest_id,completed_at').eq('user_id', userId).in('quest_id', ids), { max: CHILD_MAX }),
     ])
-    objectives = objectiveResult.data ?? []
-    milestones = milestoneResult.data ?? []
+    objectives = objectiveResult.data as typeof objectives
+    milestones = milestoneResult.data as typeof milestones
     childError = Boolean(objectiveResult.error || milestoneResult.error)
   }
 
@@ -125,12 +129,12 @@ export async function getQuestDetailData(
   if (noteQuery) optionsQuery = optionsQuery.textSearch('search_document', noteQuery, { type: 'websearch', config: 'english' })
 
   const [objectiveResult, milestoneResult, linkResult, optionResult] = await Promise.all([
-    supabase.from('quest_objectives').select('id,title,position,achieved_at').eq('quest_id', questId).eq('user_id', userId)
-      .order('position', { ascending: true }).order('created_at', { ascending: true }),
-    supabase.from('quest_milestones').select('id,title,description,due_on,position,completed_at').eq('quest_id', questId).eq('user_id', userId)
-      .order('position', { ascending: true }).order('created_at', { ascending: true }),
-    supabase.from('quest_notes').select('created_at,knowledge_notes(id,title,note_type,updated_at)').eq('quest_id', questId).eq('user_id', userId)
-      .order('created_at', { ascending: false }),
+    fetchAllRows(() => supabase.from('quest_objectives').select('id,title,position,achieved_at').eq('quest_id', questId).eq('user_id', userId)
+      .order('position', { ascending: true }).order('created_at', { ascending: true }), { max: CHILD_MAX }),
+    fetchAllRows(() => supabase.from('quest_milestones').select('id,title,description,due_on,position,completed_at').eq('quest_id', questId).eq('user_id', userId)
+      .order('position', { ascending: true }).order('created_at', { ascending: true }), { max: CHILD_MAX }),
+    fetchAllRows(() => supabase.from('quest_notes').select('created_at,knowledge_notes(id,title,note_type,updated_at)').eq('quest_id', questId).eq('user_id', userId)
+      .order('created_at', { ascending: false }), { max: CHILD_MAX, key: ['note_id'] }),
     optionsQuery,
   ])
 

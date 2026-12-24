@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { RECOVERY_COOKIE } from '@/lib/supabase/recovery'
+import { RECOVERY_COOKIE, RECOVERY_COOKIE_PATH } from '@/lib/supabase/recovery'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      path: '/update-password',
+      path: RECOVERY_COOKIE_PATH,
       maxAge: 15 * 60,
     })
   }

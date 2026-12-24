@@ -67,7 +67,7 @@ export const EXPORT_TABLES: ReadonlyArray<{ table: string; owner: 'user_id' | 'i
   { table: 'habit_calendar_events', owner: 'user_id', order: ['user_id', 'habit_id'] },
 ]
 
-export const EXPORT_LIMITS = { pageSize: 1000, maxRowsPerTable: 20000 } as const
+export const EXPORT_LIMITS = { maxRowsPerTable: 20000 } as const
 
 export function exportFileName(now: Date): string {
   return `lifeos-export-${now.toISOString().slice(0, 10)}.json`

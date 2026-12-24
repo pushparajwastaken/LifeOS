@@ -1,11 +1,13 @@
 # Security
 
 ## Access model
-- Every user-owned table has RLS enabled with an owner-only policy (`auth.uid() = user_id`).
+- Every user-owned table has RLS enabled with an owner-only policy (`(select auth.uid()) = user_id` once `20261222110000_rls_initplan.sql` is applied; `auth.uid() = user_id`, the same rule, until then).
+- The proxy (`lib/supabase/proxy.ts`, rules in `lib/supabase/route-decision.ts`) lets a private page through only when the sign-in service confirms the user. A refused or missing session goes to `/login`. When the service can't be reached the answer is a plain 503 page with no data, and the session cookies are kept. The proxy skips only static files, images and `/manifest.webmanifest`, which browsers fetch without cookies.
+- `/login?next=` carries the wanted page. `safeNextPath` accepts only paths inside LifeOS and is applied both when the link is made and when it is used.
 - Foreign keys to user-owned parents include `user_id`, so rows cannot be linked across users even by guessing ids.
 - The application uses only the anon/publishable key plus the user's session. **No service-role key in app code.**
 - Server actions validate input with zod, re-check ownership server-side, and filter every write by `user_id`.
-- Redirect targets from forms are allow-listed (`safeReturnPath` in `features/notes/note-actions.ts`) to prevent open redirects.
+- Redirect targets from forms are allow-listed (`safeReturnPath` in `features/pillars/pillar-actions-kit.ts`) to prevent open redirects.
 - User text is rendered as plain text (React escaping); no `dangerouslySetInnerHTML` outside the chart style component. Note source links accept only http(s) and open with `rel="noopener noreferrer nofollow"`.
 
 ## Database hardening
@@ -15,7 +17,8 @@
 - New tables revoke Supabase's default ALL grants and grant only what the app needs; link tables have no UPDATE.
 - Resource URLs: only http(s) accepted (domain and database checks); LifeOS never fetches user-supplied URLs (no SSRF surface); links open with `rel="noopener noreferrer nofollow"`.
 - Bookmark imports: the file is read in a server action (≤5 MB by the parser; the server-action body limit is 6 MB), must be named `.html`/`.htm` and contain the Netscape bookmark doctype or structure. Parsing is a bounded tokenizer (no HTML evaluation, no DOM); only http(s) links survive canonicalization (bookmarklets, `javascript:`, `data:`, `chrome://` and `file:` are skipped). Titles are stored as text and rendered escaped by React. LifeOS does not visit any imported link.
-- Confirming an import re-reads the selected candidates from the database (only UUIDs come from the form), checks the run is owned, staged and unexpired, verifies an optional quest's ownership, and inserts with `ignoreDuplicates` so existing resources are never overwritten.
+- Confirming an import re-reads the selected candidates from the database (only UUIDs come from the form), checks the run is owned, staged and unexpired, verifies an optional quest's ownership, and inserts with `ignoreDuplicates` so existing resources are never overwritten. The staged links are deleted only after every step has succeeded; if one fails the user is told and can confirm again without creating duplicates.
+- `lifeos_complete_repeating_task` (migration `20261222100000`, not applied yet) runs with the caller's rights, so RLS applies; `anon` may not execute it.
 - Resource origin is immutable (trigger); provenance of URL and title values is recorded for later provider purges.
 
 ## Verified on staging
@@ -43,6 +46,6 @@
 
 ## Known items
 - Production Auth: "leaked password protection" is disabled (Auth setting, owner decision).
-- Performance advisor: RLS policies call `auth.uid()` per row (lint 0003) across all tables; switching to `(select auth.uid())` should be done for every table together in a dedicated migration.
+- Performance advisor: RLS policies call `auth.uid()` per row (lint 0003) across all tables. `20261222110000_rls_initplan.sql` changes all 51 policies together; it is written and statically tested but **not applied to staging or production yet**.
 - Disposable staging test users must be deleted after tests (see TESTING.md).
 - **Older core table grants: fixed on staging and production (2026-11-28).** Migration `20261128090000_harden_core_table_grants.sql` removes all `anon` privileges and `TRUNCATE`/`REFERENCES`/`TRIGGER` from `authenticated` on the 37 pre-M1 tables, leaving `select, insert, update, delete` for signed-in users (RLS unchanged). Verified on both projects: no table except the four preserved legacy tables grants anything to `anon` or `TRUNCATE` to anyone; a not-signed-in API request to `tasks`, `profiles`, `goals`, `side_quests`, `learning_sessions` gets `42501`. The legacy tables `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` keep their broad grants by owner decision (preserved unchanged); RLS still hides their rows from other users.

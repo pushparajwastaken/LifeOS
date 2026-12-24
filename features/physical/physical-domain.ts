@@ -97,7 +97,6 @@ export const MEASUREMENT_FIELDS = [
   { key: 'hips', label: 'Hips', max: 400 },
   { key: 'body_fat', label: 'Body fat %', max: 75 },
 ] as const
-export type MeasurementKey = (typeof MEASUREMENT_FIELDS)[number]['key']
 
 /** Weight, measurements, or both; at least one value is required. */
 export const bodyInputSchema = z.object({

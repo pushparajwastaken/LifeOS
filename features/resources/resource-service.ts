@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import type { ResourceFilters, ResourceOrigin, ResourceStatus, ResourceType } from './resource-domain'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -51,20 +52,23 @@ export async function getLibraryData(supabase: Supabase, userId: string, filters
   if (filters.questId) request = request.eq('quest_resources.quest_id', filters.questId)
   if (filters.query) request = request.textSearch('search_document', filters.query, { type: 'websearch', config: 'english' })
 
-  const [listResult, questResult, countResult] = await Promise.all([
+  const count = (status: ResourceStatus) => supabase.from('learning_resources').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', status)
+  const [listResult, questResult, saved, inProgress, completed, archived] = await Promise.all([
     request,
     supabase.from('side_quests').select('id,title').eq('user_id', userId).order('updated_at', { ascending: false }).limit(200),
-    supabase.from('learning_resources').select('status').eq('user_id', userId),
+    count('saved'),
+    count('in_progress'),
+    count('completed'),
+    count('archived'),
   ])
-  const counts = { saved: 0, in_progress: 0, completed: 0, archived: 0 }
-  for (const row of (countResult.data ?? []) as Array<{ status: ResourceStatus }>) counts[row.status] += 1
+  const counts = { saved: saved.count ?? 0, in_progress: inProgress.count ?? 0, completed: completed.count ?? 0, archived: archived.count ?? 0 }
   const rows = (listResult.data ?? []) as unknown as ResourceRow[]
   return {
     resources: rows.map(withQuests),
     quests: (questResult.data ?? []) as QuestRef[],
     counts,
     truncated: rows.length >= LIST_LIMIT,
-    hasLoadError: Boolean(listResult.error || questResult.error || countResult.error),
+    hasLoadError: [listResult, questResult, saved, inProgress, completed, archived].some((result) => Boolean(result.error)),
   }
 }
 
@@ -121,8 +125,8 @@ export type QuestResourceData = { attached: ResourceOption[]; options: ResourceO
 
 export async function getQuestResources(supabase: Supabase, userId: string, questId: string): Promise<QuestResourceData> {
   const [linkResult, allResult] = await Promise.all([
-    supabase.from('quest_resources').select('position,added_at,learning_resources(id,title,resource_type,status)')
-      .eq('quest_id', questId).eq('user_id', userId).order('position', { ascending: true }).order('added_at', { ascending: true }),
+    fetchAllRows(() => supabase.from('quest_resources').select('position,added_at,learning_resources(id,title,resource_type,status)')
+      .eq('quest_id', questId).eq('user_id', userId).order('position', { ascending: true }).order('added_at', { ascending: true }), { max: 20000, key: ['resource_id'] }),
     supabase.from('learning_resources').select('id,title,resource_type,status').eq('user_id', userId)
       .neq('status', 'archived').order('created_at', { ascending: false }).limit(300),
   ])
@@ -130,11 +134,4 @@ export async function getQuestResources(supabase: Supabase, userId: string, ques
     .map((row) => row.learning_resources).filter((r): r is ResourceOption => r !== null)
   const ids = new Set(attached.map((r) => r.id))
   return { attached, options: ((allResult.data ?? []) as ResourceOption[]).filter((r) => !ids.has(r.id)) }
-}
-
-/** Resources offered in the session form: not archived, newest first. */
-export async function getResourceOptions(supabase: Supabase, userId: string): Promise<ResourceOption[]> {
-  const { data } = await supabase.from('learning_resources').select('id,title,resource_type,status').eq('user_id', userId)
-    .neq('status', 'archived').order('created_at', { ascending: false }).limit(300)
-  return (data ?? []) as ResourceOption[]
 }

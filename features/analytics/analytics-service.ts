@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { PILLAR_LABELS, getHabitStreaks, getPeriodMetrics } from '@/features/habits/habit-domain'
 import { getHabitManagementData } from '@/features/habits/habit-service'
 import { SESSION_TYPE_LABELS, type SessionType } from '@/features/learning/learning-domain'
@@ -45,11 +46,11 @@ export type AnalyticsData = {
   weeks: string[]
   groups: AnalyticsGroupData[]
   hasLoadError: boolean
-  /** True when a source hit its row cap, so older weeks may be undercounted. */
+  /** True when a source had more rows than are read, so some may be uncounted. */
   truncated: boolean
 }
 
-const ROW_CAP = 5000
+const MAX_ROWS = 20000
 
 type TaskRow = { status: string; due_at: string | null; completed_at: string | null }
 type SessionRow = { quest_id: string | null; pillar: string | null; session_type: SessionType; started_at: string; duration_minutes: number }
@@ -71,29 +72,30 @@ export async function getAnalyticsData(supabase: Supabase, userId: string): Prom
   // the timezone offset at the boundary. The domain then buckets events exactly by local date.
   const since = `${addDays(weekWindow(addDays(nowIso.slice(0, 10), -1))[0], -1)}T00:00:00Z`
 
+  const all = (query: () => unknown, key?: string[]) => fetchAllRows(query, { max: MAX_ROWS, key })
   const [habitsData, tasksDone, tasksOverdue, goalsCompleted, goalMilestones, goalProgress, sessions, quests, objectives, questMilestones, resourcesAdded, resourcesCompleted, backlog, attached, imports] = await Promise.all([
     getHabitManagementData(supabase, userId),
-    supabase.from('tasks').select('status,due_at,completed_at').eq('user_id', userId).eq('status', 'done').gte('completed_at', since).limit(ROW_CAP),
+    all(() => supabase.from('tasks').select('status,due_at,completed_at').eq('user_id', userId).eq('status', 'done').gte('completed_at', since)),
     supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('user_id', userId).in('status', ['todo', 'in_progress']).lt('due_at', nowIso),
     supabase.from('goals').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'completed'),
-    supabase.from('goal_milestones').select('completed_at').eq('user_id', userId).gte('completed_at', since).limit(ROW_CAP),
-    supabase.from('goal_progress_entries').select('recorded_at').eq('user_id', userId).gte('recorded_at', since).limit(ROW_CAP),
-    supabase.from('active_learning_sessions').select('quest_id,pillar,session_type,started_at,duration_minutes').eq('user_id', userId).gte('started_at', since).limit(ROW_CAP),
-    supabase.from('side_quests').select('id,title,pillar,structure,status,completed_at,weekly_target_minutes').eq('user_id', userId).limit(ROW_CAP),
-    supabase.from('quest_objectives').select('quest_id,achieved_at').eq('user_id', userId).limit(ROW_CAP),
-    supabase.from('quest_milestones').select('quest_id,completed_at').eq('user_id', userId).limit(ROW_CAP),
-    supabase.from('learning_resources').select('created_at,origin,status,completed_at').eq('user_id', userId).gte('created_at', since).limit(ROW_CAP),
-    supabase.from('learning_resources').select('completed_at').eq('user_id', userId).eq('status', 'completed').gte('completed_at', since).limit(ROW_CAP),
+    all(() => supabase.from('goal_milestones').select('completed_at').eq('user_id', userId).gte('completed_at', since)),
+    all(() => supabase.from('goal_progress_entries').select('recorded_at').eq('user_id', userId).gte('recorded_at', since)),
+    all(() => supabase.from('active_learning_sessions').select('quest_id,pillar,session_type,started_at,duration_minutes').eq('user_id', userId).gte('started_at', since)),
+    all(() => supabase.from('side_quests').select('id,title,pillar,structure,status,completed_at,weekly_target_minutes').eq('user_id', userId)),
+    all(() => supabase.from('quest_objectives').select('quest_id,achieved_at').eq('user_id', userId)),
+    all(() => supabase.from('quest_milestones').select('quest_id,completed_at').eq('user_id', userId)),
+    all(() => supabase.from('learning_resources').select('created_at,origin,status,completed_at').eq('user_id', userId).gte('created_at', since)),
+    all(() => supabase.from('learning_resources').select('completed_at').eq('user_id', userId).eq('status', 'completed').gte('completed_at', since)),
     supabase.from('learning_resources').select('id', { count: 'exact', head: true }).eq('user_id', userId).in('status', ['saved', 'in_progress']),
-    supabase.from('quest_resources').select('resource_id').eq('user_id', userId).limit(ROW_CAP),
-    supabase.from('import_runs').select('completed_at,items_duplicate').eq('user_id', userId).eq('status', 'completed').gte('completed_at', since).limit(ROW_CAP),
+    all(() => supabase.from('quest_resources').select('resource_id').eq('user_id', userId), ['quest_id', 'resource_id']),
+    all(() => supabase.from('import_runs').select('completed_at,items_duplicate').eq('user_id', userId).eq('status', 'completed').gte('completed_at', since)),
   ])
 
   const { today, timeZone } = habitsData
   const weeks = weekWindow(today)
   const results = [tasksDone, tasksOverdue, goalsCompleted, goalMilestones, goalProgress, sessions, quests, objectives, questMilestones, resourcesAdded, resourcesCompleted, backlog, attached, imports]
   const hasLoadError = habitsData.hasLoadError || results.some((result) => Boolean(result.error))
-  const truncated = !habitsData.historyComplete || results.some((result) => Array.isArray(result.data) && result.data.length >= ROW_CAP)
+  const truncated = !habitsData.historyComplete || results.some((result) => 'truncated' in result && result.truncated)
   const local = (iso: string) => localDateKey(iso, timeZone)
 
   // Productivity

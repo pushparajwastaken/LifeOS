@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/paging'
 import { weekWindow, countByWeek, sumByWeek } from '@/features/analytics/analytics-domain'
 import { bookProgress, type BookProgress, type BookStatus } from './intellectual-domain'
 
@@ -16,7 +17,7 @@ export async function getIntellectualData(supabase: Supabase, userId: string, to
   const weeks = weekWindow(today, INTELLECTUAL_WEEKS)
   const [bookResult, sessionResult, noteCount] = await Promise.all([
     supabase.from('books').select(BOOK_SELECT).eq('user_id', userId).order('updated_at', { ascending: false }).limit(500),
-    supabase.from('reading_sessions').select(SESSION_SELECT).eq('user_id', userId).order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(5000),
+    fetchAllRows(() => supabase.from('reading_sessions').select(SESSION_SELECT).eq('user_id', userId).order('session_date', { ascending: false }).order('created_at', { ascending: false }), { max: 20000 }),
     supabase.from('knowledge_notes').select('id', { count: 'exact', head: true }).eq('user_id', userId),
   ])
   const sessions = (sessionResult.data ?? []) as ReadingRow[]
@@ -48,7 +49,7 @@ export async function getIntellectualData(supabase: Supabase, userId: string, to
     },
     finishedThisYear: books.filter((book) => book.status === 'completed' && book.finished_on?.startsWith(year)).length,
     noteCount: noteCount.count ?? 0,
-    truncated: sessions.length >= 5000,
+    truncated: sessionResult.truncated,
     hasLoadError: Boolean(bookResult.error || sessionResult.error || noteCount.error),
   }
 }
@@ -62,7 +63,7 @@ export async function getBookDetail(supabase: Supabase, userId: string, bookId: 
   const book = await getOwnedBook(supabase, userId, bookId)
   if (!book) return null
   const [sessionResult, linkResult, noteResult] = await Promise.all([
-    supabase.from('reading_sessions').select(SESSION_SELECT).eq('user_id', userId).eq('book_id', bookId).order('session_date', { ascending: false }).limit(1000),
+    fetchAllRows(() => supabase.from('reading_sessions').select(SESSION_SELECT).eq('user_id', userId).eq('book_id', bookId).order('session_date', { ascending: false }), { max: 5000 }),
     supabase.from('knowledge_book_links').select('note_id,knowledge_notes(id,title,note_type)').eq('user_id', userId).eq('book_id', bookId).limit(200),
     supabase.from('knowledge_notes').select('id,title').eq('user_id', userId).order('updated_at', { ascending: false }).limit(300),
   ])

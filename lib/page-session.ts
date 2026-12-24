@@ -1,32 +1,34 @@
 import 'server-only'
 
 import { redirect } from 'next/navigation'
-import { normalizeTimeZone } from '@/features/habits/habit-domain'
+import { requireProfile } from '@/lib/profile'
+import { classifyAuth } from '@/lib/supabase/route-decision'
 import { createClient } from '@/lib/supabase/server'
 
-/** Signed-in context for an app page: redirects to /login when there is no session. */
-export async function getPageSession() {
+/** The signed-in user and their client. Redirects to /login without a session; throws if sign-in can't be checked. */
+export async function requireUser() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (user) return { supabase, user }
+  if (classifyAuth(user, error) === 'unavailable') throw new Error('The sign-in service could not be reached.')
+  redirect('/login')
+}
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('display_name,timezone')
-    .eq('id', user.id)
-    .maybeSingle()
+/** Signed-in context for an app page. Actions use `actionSession` and `localClock` from the actions kit instead. */
+export async function getPageSession() {
+  const { supabase, user } = await requireUser()
+  const { displayName, timeZone } = await requireProfile(supabase, user.id)
 
   const metadataName = user.user_metadata?.display_name
-  const profileName = typeof profile?.display_name === 'string' ? profile.display_name.trim() : ''
   const fallbackName = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : 'Your space'
 
   return {
     supabase,
     userId: user.id,
-    userName: profileName && profileName !== 'Your space' ? profileName : fallbackName,
+    userName: displayName && displayName !== 'Your space' ? displayName : fallbackName,
     userEmail: user.email ?? '',
     /** The stored profile name exactly as saved (may be the 'Your space' default or empty). */
-    profileDisplayName: profileName || null,
-    timeZone: normalizeTimeZone(profile?.timezone),
+    profileDisplayName: displayName || null,
+    timeZone,
   }
 }

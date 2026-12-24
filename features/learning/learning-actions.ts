@@ -1,79 +1,60 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { actionSession, field, finisher, isUuid, localClock, safeReturnPath, type ActionSession, type Finish } from '@/features/pillars/pillar-actions-kit'
 import { getOwnedQuest } from '@/features/quests/quest-service'
 import { getOwnedResource } from '@/features/resources/resource-service'
-import { getPageSession } from '@/lib/page-session'
 import { sessionInputSchema, sessionInputToRow } from './learning-domain'
 import { getOwnedSession } from './learning-service'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const finish: Finish = finisher('/learning', '/quests', '/library')
+const returnPath = (formData: FormData) => safeReturnPath(field(formData, 'returnTo'), ['quests', 'library'], '/learning')
 
-function formString(formData: FormData, name: string): string {
-  const value = formData.get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-/** Only the learning log or a quest page may be a redirect target (no open redirects). */
-function safeReturnPath(value: string): string {
-  const match = /^\/(quests|library)\/([0-9a-f-]{36})$/i.exec(value)
-  return match && UUID.test(match[2]) ? value : '/learning'
-}
-
-function redirectWithNotice(path: string, notice: string, extra?: Record<string, string>): never {
-  revalidatePath('/learning')
-  revalidatePath('/quests')
-  if (path !== '/learning') revalidatePath(path)
-  const params = new URLSearchParams({ notice, ...extra })
-  redirect(`${path}?${params.toString()}`)
-}
-
-function readSessionInput(formData: FormData) {
-  return sessionInputSchema.safeParse({
-    questId: formString(formData, 'questId'),
-    resourceId: formString(formData, 'resourceId'),
-    topic: formString(formData, 'topic'),
-    pillar: formString(formData, 'pillar'),
-    sessionType: formString(formData, 'sessionType'),
-    date: formString(formData, 'date'),
-    time: formString(formData, 'time'),
-    durationMinutes: formString(formData, 'durationMinutes'),
-    notes: formString(formData, 'notes'),
+/** The session row from the form, or a redirect when it is invalid or names a quest or resource the user does not own. */
+async function sessionRow(formData: FormData, session: ActionSession, returnTo: string) {
+  const parsed = sessionInputSchema.safeParse({
+    questId: field(formData, 'questId'),
+    resourceId: field(formData, 'resourceId'),
+    topic: field(formData, 'topic'),
+    pillar: field(formData, 'pillar'),
+    sessionType: field(formData, 'sessionType'),
+    date: field(formData, 'date'),
+    time: field(formData, 'time'),
+    durationMinutes: field(formData, 'durationMinutes'),
+    notes: field(formData, 'notes'),
   })
+  if (!parsed.success) finish(returnTo, parsed.error.issues.some((issue) => issue.path[0] === 'topic') ? 'session-needs-topic' : 'input-invalid')
+  const { questId, resourceId } = parsed.data
+  if (questId && !(await getOwnedQuest(session.supabase, session.userId, questId))) finish(returnTo, 'record-not-found')
+  if (resourceId && !(await getOwnedResource(session.supabase, session.userId, resourceId))) finish(returnTo, 'record-not-found')
+  const { timeZone } = await localClock(session, returnTo)
+  return sessionInputToRow(parsed.data, timeZone)
 }
 
 export async function logSessionAction(formData: FormData): Promise<void> {
-  const returnTo = safeReturnPath(formString(formData, 'returnTo'))
-  const parsed = readSessionInput(formData)
-  if (!parsed.success) redirectWithNotice(returnTo, parsed.error.issues.some((i) => i.path[0] === 'topic') ? 'session-needs-topic' : 'input-invalid')
-  const { supabase, userId, timeZone } = await getPageSession()
-  if (parsed.data.questId && !(await getOwnedQuest(supabase, userId, parsed.data.questId))) redirectWithNotice(returnTo, 'record-not-found')
-  if (parsed.data.resourceId && !(await getOwnedResource(supabase, userId, parsed.data.resourceId))) redirectWithNotice(returnTo, 'record-not-found')
-  const { error } = await supabase.from('learning_sessions').insert({ user_id: userId, ...sessionInputToRow(parsed.data, timeZone) })
-  redirectWithNotice(returnTo, error ? 'save-failed' : 'session-logged')
+  const returnTo = returnPath(formData)
+  const session = await actionSession()
+  const row = await sessionRow(formData, session, returnTo)
+  const { error } = await session.supabase.from('learning_sessions').insert({ user_id: session.userId, ...row })
+  finish(returnTo, error ? 'save-failed' : 'session-logged')
 }
 
 async function requireOwnedSession(formData: FormData) {
-  const sessionId = formString(formData, 'sessionId')
-  const returnTo = safeReturnPath(formString(formData, 'returnTo'))
-  if (!UUID.test(sessionId)) redirectWithNotice(returnTo, 'record-not-found')
-  const context = await getPageSession()
+  const sessionId = field(formData, 'sessionId')
+  const returnTo = returnPath(formData)
+  if (!isUuid(sessionId)) finish(returnTo, 'record-not-found')
+  const context = await actionSession()
   const session = await getOwnedSession(context.supabase, context.userId, sessionId)
-  if (!session) redirectWithNotice(returnTo, 'record-not-found')
+  if (!session) finish(returnTo, 'record-not-found')
   return { ...context, session, returnTo }
 }
 
 export async function updateSessionAction(formData: FormData): Promise<void> {
-  const { supabase, userId, timeZone, session, returnTo } = await requireOwnedSession(formData)
-  if (session.deleted_at) redirectWithNotice(returnTo, 'record-not-found')
-  const parsed = readSessionInput(formData)
-  if (!parsed.success) redirectWithNotice(returnTo, parsed.error.issues.some((i) => i.path[0] === 'topic') ? 'session-needs-topic' : 'input-invalid')
-  if (parsed.data.questId && !(await getOwnedQuest(supabase, userId, parsed.data.questId))) redirectWithNotice(returnTo, 'record-not-found')
-  if (parsed.data.resourceId && !(await getOwnedResource(supabase, userId, parsed.data.resourceId))) redirectWithNotice(returnTo, 'record-not-found')
-  const { data, error } = await supabase.from('learning_sessions').update(sessionInputToRow(parsed.data, timeZone))
+  const { supabase, userId, session, returnTo } = await requireOwnedSession(formData)
+  if (session.deleted_at) finish(returnTo, 'record-not-found')
+  const row = await sessionRow(formData, { supabase, userId }, returnTo)
+  const { data, error } = await supabase.from('learning_sessions').update(row)
     .eq('id', session.id).eq('user_id', userId).is('deleted_at', null).select('id').maybeSingle()
-  redirectWithNotice(returnTo, error || !data ? 'save-failed' : 'session-updated')
+  finish(returnTo, error || !data ? 'save-failed' : 'session-updated')
 }
 
 /** Soft delete: the database stamps deleted_at with its own clock. */
@@ -81,23 +62,23 @@ export async function deleteSessionAction(formData: FormData): Promise<void> {
   const { supabase, userId, session, returnTo } = await requireOwnedSession(formData)
   const { data, error } = await supabase.from('learning_sessions').update({ deleted_at: new Date().toISOString() })
     .eq('id', session.id).eq('user_id', userId).is('deleted_at', null).select('id').maybeSingle()
-  if (error || !data) redirectWithNotice(returnTo, 'save-failed')
-  redirectWithNotice(returnTo, 'session-deleted', { undo: session.id })
+  if (error || !data) finish(returnTo, 'save-failed')
+  finish(`${returnTo}?undo=${session.id}`, 'session-deleted')
 }
 
 export async function restoreSessionAction(formData: FormData): Promise<void> {
   const { supabase, userId, session, returnTo } = await requireOwnedSession(formData)
   const { data, error } = await supabase.from('learning_sessions').update({ deleted_at: null })
     .eq('id', session.id).eq('user_id', userId).not('deleted_at', 'is', null).select('id').maybeSingle()
-  if (error?.code === 'P0001') redirectWithNotice(returnTo, 'restore-expired')
-  redirectWithNotice(returnTo, error || !data ? 'save-failed' : 'session-restored')
+  if (error?.code === 'P0001') finish(returnTo, 'restore-expired')
+  finish(returnTo, error || !data ? 'save-failed' : 'session-restored')
 }
 
 /** Permanent delete, only for sessions that are already in Recently deleted. */
 export async function purgeSessionAction(formData: FormData): Promise<void> {
   const { supabase, userId, session, returnTo } = await requireOwnedSession(formData)
-  if (formString(formData, 'confirm') !== 'purge') redirectWithNotice(returnTo, 'delete-unconfirmed')
+  if (field(formData, 'confirm') !== 'purge') finish(returnTo, 'delete-unconfirmed')
   const { data, error } = await supabase.from('learning_sessions').delete()
     .eq('id', session.id).eq('user_id', userId).not('deleted_at', 'is', null).select('id').maybeSingle()
-  redirectWithNotice(returnTo, error || !data ? 'save-failed' : 'session-purged')
+  finish(returnTo, error || !data ? 'save-failed' : 'session-purged')
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { EXPORT_LIMITS, EXPORT_TABLES, exportFileName } from '@/features/settings/settings-domain'
+import { fetchAllRows } from '@/lib/paging'
 import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -15,20 +16,8 @@ export async function GET() {
 
   const tables: Record<string, { rows: unknown[]; truncated: boolean; error?: string }> = {}
   for (const { table, owner, order } of EXPORT_TABLES) {
-    const rows: unknown[] = []
-    let failed: string | undefined
-    for (let from = 0; from < EXPORT_LIMITS.maxRowsPerTable; from += EXPORT_LIMITS.pageSize) {
-      let query = supabase.from(table).select('*').eq(owner, user.id)
-      for (const column of order) query = query.order(column, { ascending: true })
-      const { data, error } = await query.range(from, from + EXPORT_LIMITS.pageSize - 1)
-      if (error) {
-        failed = 'could_not_read'
-        break
-      }
-      rows.push(...(data ?? []))
-      if (!data || data.length < EXPORT_LIMITS.pageSize) break
-    }
-    tables[table] = { rows, truncated: rows.length >= EXPORT_LIMITS.maxRowsPerTable, ...(failed ? { error: failed } : {}) }
+    const { data, error, truncated } = await fetchAllRows(() => supabase.from(table).select('*').eq(owner, user.id), { max: EXPORT_LIMITS.maxRowsPerTable, key: order })
+    tables[table] = { rows: data, truncated, ...(error ? { error: 'could_not_read' } : {}) }
   }
 
   const now = new Date()
