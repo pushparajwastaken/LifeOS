@@ -20,22 +20,20 @@ import {
   Map as MapIcon,
   Menu,
   MessageCircle,
-  Moon,
   NotebookPen,
   Repeat,
   Settings2,
-  Sun,
   Timer,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Dialog } from '@base-ui/react/dialog'
-import { useTheme } from 'next-themes'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
 import { CommandButton } from '@/features/quick-add/components/command-button'
 import styles from './app-shell.module.css'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
+import { ThemeButton } from './theme-button'
 
 const ICONS: Record<string, LucideIcon> = {
   '/': House,
@@ -61,21 +59,6 @@ const ICONS: Record<string, LucideIcon> = {
 function NavIcon({ href, size }: { href: string; size: number }) {
   const Icon = ICONS[href] ?? House
   return <Icon size={size} strokeWidth={2} aria-hidden="true" />
-}
-
-const subscribeToNothing = () => () => {}
-
-/** The server cannot know the theme, so the first render matches the server and the real theme follows. */
-function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false)
-  const isDark = mounted && resolvedTheme === 'dark'
-
-  return (
-    <button className={styles.themeButton} type="button" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-    </button>
-  )
 }
 
 function PageLink({ label, href, pathname, onNavigate }: NavLink & { pathname: string; onNavigate?: () => void }) {

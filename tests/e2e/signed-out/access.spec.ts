@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const PRIVATE_PATHS = [
-  '/', '/tasks', '/habits', '/planner', '/calendar', '/physical', '/intellectual', '/academic', '/professional',
+  '/tasks', '/habits', '/planner', '/calendar', '/physical', '/intellectual', '/academic', '/professional',
   '/communication', '/goals', '/quests', '/learning', '/library', '/library/import', '/knowledge', '/reviews',
   '/analytics', '/settings', '/settings/calendar', '/settings/export',
 ]

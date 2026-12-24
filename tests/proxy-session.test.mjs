@@ -43,11 +43,36 @@ test('an unreachable sign-in service answers 503: not let in, not sent to login,
   }
 })
 
-test('the proxy skips the web app manifest (browsers fetch it without cookies) but not look-alike paths', async () => {
+const shown = (response) => response.headers.get('x-middleware-rewrite')
+
+test('a visitor without a session gets the landing page at /, even when the sign-in service is down', async (t) => {
+  const response = await visit(t, '/')
+  assert.equal(shown(response), 'https://lifeos.test/welcome')
+  assert.equal(response.headers.get('location'), null)
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/, 'a kept copy would come back at / after signing in')
+  assert.equal(globalThis.fetch.mock.callCount(), 0, 'no session, so nothing to ask the sign-in service')
+})
+
+test('a refused session gets the landing page at /; a confirmed one gets Home', async (t) => {
+  assert.equal(shown(await visit(t, '/', json(403, { code: 'bad_jwt', message: 'invalid' }))), 'https://lifeos.test/welcome')
+  t.mock.restoreAll()
+  const home = await visit(t, '/', json(200, { id: 'user-1' }))
+  assert.ok(passed(home))
+  assert.equal(shown(home), null)
+})
+
+test('someone with a session never sees the landing page because the sign-in service is down', async (t) => {
+  const response = await visit(t, '/', json(503, {}))
+  assert.equal(response.status, 503)
+  assert.equal(shown(response), null)
+  assert.equal(response.headers.get('set-cookie'), null)
+})
+
+test('the proxy skips the manifest and the two search engine files but not look-alike paths', async () => {
   const { config } = await load('proxy.ts')
   const covered = (path) => config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path))
-  assert.equal(covered('/manifest.webmanifest'), false)
-  for (const path of ['/', '/tasks', '/settings/export', '/manifest.webmanifest/tasks', '/manifestXwebmanifest', '/tasks/manifest.webmanifest']) assert.equal(covered(path), true, path)
+  for (const path of ['/manifest.webmanifest', '/robots.txt', '/sitemap.xml', '/opengraph-image.png']) assert.equal(covered(path), false, path)
+  for (const path of ['/', '/tasks', '/robots.txt/tasks', '/robotsXtxt', '/tasks/robots.txt', '/sitemap.xml/tasks', '/tasks/sitemap.xml', '/settings/export', '/manifest.webmanifest/tasks', '/manifestXwebmanifest', '/tasks/manifest.webmanifest']) assert.equal(covered(path), true, path)
 })
 
 test('signing in returns to the wanted page, never to another site', async () => {

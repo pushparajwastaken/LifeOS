@@ -4,25 +4,20 @@ import { fontVariables } from './fonts'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { CommandCenter } from '@/features/quick-add/components/command-center'
+import { siteUrl } from '@/lib/site-url'
 
 export const metadata: Metadata = {
   title: { default: 'LifeOS', template: '%s | LifeOS' },
   description: 'Tasks, habits, plans, goals and notes in one private place.',
   applicationName: 'LifeOS',
+  metadataBase: new URL(siteUrl()),
+  // The share image is app/opengraph-image.png. Its title and description come from each page.
+  openGraph: { type: 'website', siteName: 'LifeOS' },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
+      { url: '/icon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
     ],
     apple: '/apple-icon.png',
   },
