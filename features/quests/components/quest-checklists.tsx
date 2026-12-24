@@ -15,14 +15,14 @@ import {
 import { QUEST_LIMITS } from '../quest-domain'
 import { formatDateKey, formatTimestamp } from '../quest-notices'
 import type { QuestMilestone, QuestObjective } from '../quest-service'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { SubmitButton } from './submit-button'
 
 export function ObjectivesPanel({ questId, objectives, timeZone }: { questId: string; objectives: QuestObjective[]; timeZone: string }) {
   return (
     <section className={styles.panel} aria-labelledby="objectives-title">
       <div className={styles.sectionHeader}>
-        <div><p className={styles.kicker}>WHAT “CAPABLE” MEANS</p><h2 id="objectives-title">Objectives</h2></div>
+        <h2 id="objectives-title">Objectives <span className={styles.count}>{objectives.length}</span></h2>
       </div>
       {objectives.length > 0 ? (
         <ul className={styles.itemList}>
@@ -77,7 +77,7 @@ export function MilestonesPanel({ questId, milestones, timeZone, structured }: {
   return (
     <section className={styles.panel} aria-labelledby="milestones-title">
       <div className={styles.sectionHeader}>
-        <div><p className={styles.kicker}>{structured ? 'YOUR LEARNING PATH' : 'OPTIONAL WAYPOINTS'}</p><h2 id="milestones-title">Milestones</h2></div>
+        <h2 id="milestones-title">{structured ? 'Milestones' : 'Optional milestones'} <span className={styles.count}>{milestones.length}</span></h2>
       </div>
       {milestones.length > 0 ? (
         <ol className={styles.itemList}>

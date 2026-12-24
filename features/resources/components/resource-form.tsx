@@ -2,7 +2,7 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { SubmitButton } from '@/features/quests/components/submit-button'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { RESOURCE_LIMITS, RESOURCE_TYPES, RESOURCE_TYPE_LABELS } from '../resource-domain'
 import type { Resource } from '../resource-service'
 

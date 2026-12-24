@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { SubmitButton } from '@/features/quests/components/submit-button'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { attachResourceToQuestAction, createResourceAction, detachResourceFromQuestAction } from '../resource-actions'
 import { RESOURCE_STATUS_LABELS, RESOURCE_TYPE_LABELS } from '../resource-domain'
 import type { QuestResourceData } from '../resource-service'
@@ -12,7 +12,7 @@ export function QuestResourcesPanel({ questId, data }: { questId: string; data: 
   return (
     <section className={styles.panel} aria-labelledby="quest-resources-title">
       <div className={styles.sectionHeader}>
-        <div><p className={styles.kicker}>FROM YOUR LIBRARY</p><h2 id="quest-resources-title">Resources</h2></div>
+        <h2 id="quest-resources-title">Resources</h2>
         <Link href={`/library?quest=${questId}&status=all`} className={styles.subtleLink}>In library</Link>
       </div>
       {data.attached.length > 0 ? (

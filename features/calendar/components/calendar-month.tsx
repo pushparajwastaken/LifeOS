@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatDuration } from '@/features/learning/learning-domain'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import c from '../calendar-view.module.css'
 import { KIND_LABELS, calendarHref, describeDay, shiftMonth, summarizeDays, type CalendarItem } from '../calendar-view-domain'
 
@@ -31,11 +31,11 @@ export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>CALENDAR · {timeZone.replaceAll('_', ' ').toUpperCase()}</p>
+          <p className={styles.kicker}>Calendar · {timeZone.replaceAll('_', ' ')}</p>
           <h1>{monthLabel(month)}</h1>
           <p className={styles.heroCopy}>Everything in LifeOS that has a date: tasks due and done, learning, training, goal and milestone dates. Choose a day to see it in full or plan it.</p>
         </div>
-        <nav className={styles.inlineForm} aria-label="Change month" style={{ marginTop: 0 }}>
+        <nav className={styles.inlineForm} aria-label="Change month">
           <Link href={calendarHref(shiftMonth(month, -1), null, todayMonth)} className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> {monthLabel(shiftMonth(month, -1)).split(' ')[0]}</Link>
           {month !== todayMonth ? <Link href="/calendar" className={styles.subtleLink}>This month</Link> : null}
           <Link href={calendarHref(shiftMonth(month, 1), null, todayMonth)} className={styles.subtleLink}>{monthLabel(shiftMonth(month, 1)).split(' ')[0]} <ChevronRight size={16} aria-hidden="true" /></Link>
@@ -90,7 +90,7 @@ export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
 
       <section className={styles.panel} aria-labelledby="day-heading">
         <div className={styles.sectionHeader}>
-          <div><p className={styles.kicker}>{day === today ? 'TODAY' : 'SELECTED DAY'}</p><h2 id="day-heading">{dayLabel(day)}</h2></div>
+          <h2 id="day-heading">{dayLabel(day)}{day === today ? ' (today)' : ''}</h2>
           <Link href={day === today ? '/planner' : `/planner?date=${day}`} className={styles.subtleLink}><CalendarDays size={14} aria-hidden="true" /> Open in planner</Link>
         </div>
         {dayItems.length ? (

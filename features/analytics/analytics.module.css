@@ -1,64 +1,58 @@
 .tile {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: color-mix(in oklch, var(--background) 45%, var(--card));
 }
 
 .tileLabel {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .tileValue {
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .comparison {
   color: var(--foreground);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .stateGrid,
 .eventGrid,
 .breakdownGrid {
   display: grid;
-  gap: 12px;
+  gap: 20px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .stateGrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .eventGrid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.breakdownGrid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 18px; }
+.breakdownGrid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.eventGrid + .breakdownGrid { margin-top: 24px; }
 
 .zoneTitle {
-  margin: 20px 0 10px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  margin: 28px 0 10px;
+  font-size: 16px;
+  font-weight: 700;
 }
+
+.zoneTitle:first-child { margin-top: 0; }
+
+.chart { width: 100%; height: 96px; aspect-ratio: auto; }
 
 .footnote {
   margin-top: 14px;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 @media (max-width: 520px) {
   .stateGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eventGrid { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Calm UI (2026-11-30): flat tiles, lowercase labels. */
-.tile { gap: 2px; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.tileLabel { font-size: 12px; }
-.tile > .tileLabel:first-child { text-transform: lowercase; }
-.tileValue { font-size: 18px; font-weight: 500; }
-.stateGrid, .eventGrid, .breakdownGrid { gap: 20px 24px; }
-.zoneTitle { margin: 28px 0 10px; color: var(--text-faint); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: lowercase; }

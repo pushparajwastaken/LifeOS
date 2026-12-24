@@ -2,7 +2,7 @@ import { Timer } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { logSessionAction, purgeSessionAction, restoreSessionAction } from '../learning-actions'
 import { SESSION_TYPE_LABELS, formatDuration, restoreDeadline } from '../learning-domain'
 import type { LearningLogData } from '../learning-service'
@@ -22,7 +22,7 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>learning log</h1>
+          <h1>Learning log</h1>
           <StatLine parts={[`${formatDuration(data.week.minutes)} this week`, plural(data.week.sessions, 'session'), `${data.week.activeDays} / 7 active days`]} />
         </div>
       </header>
@@ -37,13 +37,13 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
 
 
       <section className={styles.panel} aria-labelledby="log-session-title">
-        <AddPanel label="log learning session" summaryId="log-session-title" open={addPanelOpen(message)}>
+        <AddPanel label="Log learning session" summaryId="log-session-title" open={addPanelOpen(message)}>
         <SessionForm action={logSessionAction} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} submitLabel="Log session" />
         </AddPanel>
       </section>
 
       <section className={styles.panel} aria-labelledby="history-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>HISTORY</p><h2 id="history-title">Your sessions</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="history-title">Your sessions</h2></div>
         {data.sessions.length > 0 ? (
           <SessionList sessions={data.sessions} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} showQuest />
         ) : (
@@ -58,7 +58,7 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
       </section>
 
       <section className={styles.panel} aria-labelledby="deleted-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>KEPT FOR 30 DAYS</p><h2 id="deleted-title">Recently deleted</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="deleted-title">Recently deleted</h2></div>
         {data.deleted.length > 0 ? (
           <ul className={styles.itemList}>
             {data.deleted.map((session) => (
@@ -69,7 +69,7 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
                 </span>
                 <span className={styles.statusActions}>
                   <UndoDeleteForm sessionId={session.id} returnTo="/learning" action={restoreSessionAction} />
-                  <form action={purgeSessionAction} className={styles.confirmRow} style={{ marginTop: 0 }}>
+                  <form action={purgeSessionAction}>
                     <input type="hidden" name="sessionId" value={session.id} />
                     <input type="hidden" name="returnTo" value="/learning" />
                     <input type="hidden" name="confirm" value="purge" />

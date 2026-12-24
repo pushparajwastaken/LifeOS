@@ -1,0 +1,202 @@
+/* Sidebar, top bar, phone bar and the phone "More" sheet. */
+
+.frame { min-height: 100vh; }
+
+.skipLink {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 50;
+  padding: 10px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skipLink:focus { transform: none; }
+
+/* ---- Sidebar ---- */
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  width: 232px;
+  flex-direction: column;
+  padding: 18px 14px 14px;
+  border-right: 2px solid var(--foreground);
+  background: var(--background);
+}
+
+.brand, .topbarBrand {
+  font-size: 26px;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.brand { align-self: flex-start; margin: 0 10px 20px; }
+
+/* The padding leaves room for the focus ring, which a scrolling box would otherwise cut off. */
+.sideNav { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 16px; margin: 0 -6px; padding: 6px; overflow-y: auto; scrollbar-width: thin; }
+.navGroup { display: flex; flex-direction: column; gap: 2px; }
+
+.groupLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 2px;
+  padding: 0 10px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-stretch: 100%;
+  font-weight: 600;
+}
+
+summary.groupLabel { min-height: 36px; border-radius: var(--radius); cursor: pointer; list-style: none; }
+summary.groupLabel::-webkit-details-marker { display: none; }
+summary.groupLabel:hover { color: var(--foreground); background: var(--accent); }
+.navGroup[open] > summary svg { transform: rotate(90deg); }
+
+.navLink {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.navLink svg { flex: none; }
+.navLink:hover { background: var(--accent); }
+.navLink[aria-current='page'] { color: var(--background); background: var(--foreground); }
+
+.sidebarBottom { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--foreground); }
+.userName { overflow: hidden; margin: 0 0 4px; padding: 0 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Top bar ---- */
+
+.column { min-height: 100vh; margin-left: 232px; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 32px;
+  border-bottom: 2px solid var(--foreground);
+  background: var(--background);
+}
+
+.topbarBrand { display: none; }
+.topbarTitle { margin: 0; font-weight: 700; }
+.topbarActions { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.commandSlot:empty, .commandSlotPhone { display: none; }
+
+.themeButton {
+  composes: press from global;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  margin: 0 4px 4px 0;
+  padding: 0;
+  color: var(--foreground);
+  background: var(--card);
+}
+
+.themeButton:hover { background: var(--accent); }
+
+.main { max-width: 1144px; margin: 0 auto; padding: 40px 32px 72px; }
+.main:focus { outline: none; }
+
+/* ---- Phone bar and "More" sheet ---- */
+
+.phoneBar { display: none; }
+
+.sheetBackdrop { position: fixed; inset: 0; z-index: 40; background: rgb(17 17 17 / 60%); }
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 41;
+  overflow-y: auto;
+  max-height: 88dvh;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid var(--foreground);
+  background: var(--background);
+  overscroll-behavior: contain;
+}
+
+.sheet:focus { outline: none; }
+.sheetHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sheetTitle { margin: 0; font-size: 28px; font-weight: 850; font-stretch: 125%; letter-spacing: -0.02em; }
+.sheetGroup { margin-bottom: 14px; padding-top: 12px; border-top: 2px solid var(--foreground); }
+.sheetLinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+.sheet .navLink { min-height: 48px; font-size: 16px; }
+
+@media (max-width: 640px) {
+  .sidebar { display: none; }
+  .column { margin-left: 0; padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .topbar { height: calc(60px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0; }
+  .topbarBrand { display: inline-flex; min-height: 44px; align-items: center; font-size: 22px; }
+  .topbarTitle, .commandSlot { display: none; }
+  .themeButton { width: 44px; height: 44px; }
+  .main { padding: 24px 16px 40px; }
+
+  .commandSlotPhone:not(:empty) {
+    position: fixed;
+    right: 16px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    display: block;
+  }
+
+  .phoneBar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 2px solid var(--foreground);
+    background: var(--card);
+  }
+
+  .phoneItem {
+    display: flex;
+    height: 64px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    color: var(--foreground);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .phoneItem[aria-current='page'], .phoneItem[data-active] { color: var(--background); background: var(--foreground); }
+  .phoneItem:focus-visible { outline-offset: -6px; }
+  .phoneItem[aria-current='page']:focus-visible, .phoneItem[data-active]:focus-visible { outline-color: var(--background); }
+}

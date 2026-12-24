@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import a from '../analytics.module.css'
 import {
   APPROXIMATION_NOTES,
@@ -13,7 +13,7 @@ import type { AnalyticsData, AnalyticsGroupData, EventMetric, StateMetric } from
 import { WeeklyBars } from './weekly-bars'
 
 const EMPTY_LINKS: Record<AnalyticsGroupData['group'], { href: string; label: string }> = {
-  productivity: { href: '/', label: 'Add a task on the overview' },
+  productivity: { href: '/', label: 'Add a task on Home' },
   habits: { href: '/habits', label: 'Set up a habit' },
   learning_effort: { href: '/learning', label: 'Log a learning session' },
   collection: { href: '/library', label: 'Save a resource' },
@@ -88,17 +88,17 @@ function GroupSection({ data, weeks }: { data: AnalyticsGroupData; weeks: string
   const headingId = `group-${data.group}`
   return (
     <section className={styles.panel} aria-labelledby={headingId}>
-      <div className={styles.sectionHeader}><div><p className={styles.kicker}>{title.toUpperCase()}</p><h2 id={headingId}>{title}</h2></div></div>
-      <p className={styles.mutedNote} style={{ marginTop: 0 }}>{summary}</p>
+      <div className={styles.sectionHeader}><h2 id={headingId}>{title}</h2></div>
+      <p className={styles.mutedNote}>{summary}</p>
       {!data.hasData ? (
         <p className={styles.mutedNote}>Nothing recorded here yet. <Link href={EMPTY_LINKS[data.group].href} className={styles.subtleLink}>{EMPTY_LINKS[data.group].label}</Link></p>
       ) : (
         <>
-          <h3 className={a.zoneTitle}>RIGHT NOW · AS OF TODAY</h3>
+          <h3 className={a.zoneTitle}>Right now</h3>
           <div className={a.stateGrid}>
             {data.state.map((metric) => <StateCard key={metric.id} metric={metric} />)}
           </div>
-          <h3 className={a.zoneTitle}>OVER TIME · LAST 12 WEEKS</h3>
+          <h3 className={a.zoneTitle}>Last 12 weeks</h3>
           <div className={a.eventGrid}>
             {data.events.map((metric) => <EventCard key={metric.id} metric={metric} labels={weeks} />)}
           </div>
@@ -106,9 +106,9 @@ function GroupSection({ data, weeks }: { data: AnalyticsGroupData; weeks: string
             <div className={a.breakdownGrid}>
               {data.breakdowns.filter((item) => item.rows.length > 0).map((item) => (
                 <div key={item.title}>
-                  <h3 className={a.zoneTitle} style={{ marginTop: 0 }}>{item.title.toUpperCase()} · 12 WEEKS</h3>
+                  <h3 className={a.zoneTitle}>{item.title}, last 12 weeks</h3>
                   <dl className={styles.factList}>
-                    {item.rows.map((row) => <div key={row.key} style={{ display: 'contents' }}><dt>{row.key}</dt><dd>{item.unit === 'minutes' ? formatMinutes(row.value) : row.value}</dd></div>)}
+                    {item.rows.map((row) => <div key={row.key}><dt>{row.key}</dt><dd>{item.unit === 'minutes' ? formatMinutes(row.value) : row.value}</dd></div>)}
                   </dl>
                 </div>
               ))}
@@ -128,9 +128,9 @@ export function AnalyticsOverview({ data }: { data: AnalyticsData }) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>LIFE ANALYTICS · WEEKS RUN MONDAY TO SUNDAY · {data.timeZone.toUpperCase()}</p>
-          <h1>Patterns, not a score.</h1>
-          <p className={styles.heroCopy}>Five separate views of the last 12 weeks. They are never combined into one number. &ldquo;Right now&rdquo; figures describe today only; &ldquo;Over time&rdquo; charts count events. A blank week means there was nothing to measure, not zero. Where there is enough history, the last full week is compared with the four weeks before it.</p>
+          <h1>Analytics</h1>
+          <p className={styles.heroCopy}>Five separate views of the last 12 weeks. They are never combined into one number. &ldquo;Right now&rdquo; figures describe today only; the charts count events. A blank week means there was nothing to measure, not zero. Where there is enough history, the last full week is compared with the four weeks before it.</p>
+          <p className={styles.itemMeta}>Weeks run Monday to Sunday, {data.timeZone.replaceAll('_', ' ')} time.</p>
         </div>
       </header>
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some figures could not be loaded and may be incomplete. Refresh to try again.</p> : null}

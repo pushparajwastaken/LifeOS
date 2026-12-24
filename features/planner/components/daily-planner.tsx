@@ -8,7 +8,7 @@ import { formatDuration } from '@/features/learning/learning-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createTaskPageAction, setTaskStatusAction } from '@/features/tasks/task-actions'
 import { TASK_LIMITS, TASK_PRIORITY_LABELS, type TaskPriority } from '@/features/tasks/task-domain'
 import { planTaskAction, saveDailyReviewAction } from '../planner-actions'
@@ -25,7 +25,7 @@ function dayLabel(date: string, options: Intl.DateTimeFormatOptions = { weekday:
 
 function PlanButton({ task, intent, date, label, children }: { task: PlannerTask; intent: PlanIntent; date: string; label: string; children: React.ReactNode }) {
   return (
-    <form action={planTaskAction} style={{ display: 'inline' }}>
+    <form action={planTaskAction}>
       <input type="hidden" name="taskId" value={task.id} />
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="date" value={date} />
@@ -78,7 +78,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
             {learned ? ` · ${formatDuration(learned)} learning` : ''}
           </p>
         </div>
-        <nav className={styles.inlineForm} aria-label="Change day" style={{ marginTop: 0 }}>
+        <nav className={styles.inlineForm} aria-label="Change day">
           <Link href={plannerHref(addDays(date, -1), today)} className={styles.subtleLink} aria-label="Previous day"><ChevronLeft size={16} aria-hidden="true" /> {dayLabel(addDays(date, -1), { weekday: 'short' })}</Link>
           {!isToday ? <Link href="/planner" className={styles.subtleLink}>Today</Link> : null}
           <Link href={plannerHref(addDays(date, 1), today)} className={styles.subtleLink} aria-label="Next day">{dayLabel(addDays(date, 1), { weekday: 'short' })} <ChevronRight size={16} aria-hidden="true" /></Link>
@@ -90,16 +90,16 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
       {data.previousIntention ? <p className={styles.notice}><strong>Yesterday you intended:</strong> {data.previousIntention}</p> : null}
 
       <section className={styles.panel} aria-labelledby="plan-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>PLAN</p><h2 id="plan-heading">{isToday ? 'On today’s list' : 'Planned for this day'}</h2></div><Link href="/tasks" className={styles.subtleLink}>All tasks</Link></div>
+        <div className={styles.sectionHeader}><h2 id="plan-heading">{isToday ? 'On today’s list' : 'Planned for this day'}</h2><Link href="/tasks" className={styles.subtleLink}>All tasks</Link></div>
         {data.overdue.length > 0 ? (
           <>
-            <p className={styles.kicker} style={{ marginTop: 4 }}>CARRIED OVER · {data.overdue.length}</p>
+            <h3 className={styles.subheading}>Carried over <span className={styles.count}>{data.overdue.length}</span></h3>
             <ul className={styles.itemList}>
               {data.overdue.map((task) => (
                 <li key={task.id} className={styles.checkItem}>
                   <CompleteButton task={task} returnTo={returnTo} />
                   <span className={styles.itemTitle}>{task.title}<span className={styles.itemMeta}>{taskMeta(task, timeZone, true)}</span></span>
-                  <span style={{ display: 'flex', gap: 6 }}>
+                  <span className={styles.actions}>
                     <PlanButton task={task} intent="plan" date={date} label={`Plan “${task.title}” for today`}><CalendarCheck size={14} aria-hidden="true" /></PlanButton>
                     <PlanButton task={task} intent="unplan" date={date} label={`Unschedule “${task.title}”`}><Undo2 size={14} aria-hidden="true" /></PlanButton>
                   </span>
@@ -108,13 +108,14 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
             </ul>
           </>
         ) : null}
+        {data.overdue.length > 0 && data.planned.length > 0 ? <h3 className={styles.subheading}>Planned <span className={styles.count}>{data.planned.length}</span></h3> : null}
         {data.planned.length > 0 ? (
-          <ul className={styles.itemList} style={{ marginTop: 10 }}>
+          <ul className={styles.itemList}>
             {data.planned.map((task) => (
               <li key={task.id} className={styles.checkItem}>
                 <CompleteButton task={task} returnTo={returnTo} />
                 <span className={styles.itemTitle}>{task.title}<span className={styles.itemMeta}>{taskMeta(task, timeZone)}</span></span>
-                <span style={{ display: 'flex', gap: 6 }}>
+                <span className={styles.actions}>
                   <PlanButton task={task} intent="next_day" date={date} label={`Move “${task.title}” to the next day`}><ArrowRight size={14} aria-hidden="true" /></PlanButton>
                   <PlanButton task={task} intent="unplan" date={date} label={`Unschedule “${task.title}”`}><Undo2 size={14} aria-hidden="true" /></PlanButton>
                 </span>
@@ -124,21 +125,21 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
         ) : <p className={styles.mutedNote}>Nothing planned{isPast ? ' for this day.' : ' yet. Pick a few tasks from your backlog below, or add one.'}</p>}
 
         {!isPast ? (
-          <form action={createTaskPageAction} className={styles.searchForm} style={{ marginTop: 14 }}>
+          <form action={createTaskPageAction} className={styles.searchForm}>
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="dueDate" value={date} />
             <input type="hidden" name="priority" value="medium" />
             <label className="sr-only" htmlFor="planner-new-task">New task for this day</label>
             <Input id="planner-new-task" name="title" required maxLength={TASK_LIMITS.title} placeholder="Add a task for this day" />
             <label className="sr-only" htmlFor="planner-new-estimate">Estimate in minutes</label>
-            <Input id="planner-new-estimate" name="estimatedMinutes" type="number" inputMode="numeric" min={1} max={TASK_LIMITS.maxEstimate} placeholder="Minutes" style={{ width: 110 }} />
+            <Input id="planner-new-estimate" name="estimatedMinutes" type="number" inputMode="numeric" min={1} max={TASK_LIMITS.maxEstimate} placeholder="Minutes" className={styles.shortInput} />
             <SubmitButton variant="outline" size="sm" pendingLabel="Adding…"><Plus size={14} aria-hidden="true" /> Add</SubmitButton>
           </form>
         ) : null}
 
         {!isPast && data.backlog.length > 0 ? (
           <>
-            <p className={styles.kicker} style={{ marginTop: 18 }}>FROM YOUR BACKLOG · {data.backlogTotal > data.backlog.length ? `${data.backlog.length} OF ${data.backlogTotal}` : data.backlog.length}</p>
+            <h3 className={styles.subheading}>From your backlog <span className={styles.count}>{data.backlogTotal > data.backlog.length ? `${data.backlog.length} of ${data.backlogTotal}` : data.backlog.length}</span></h3>
             <ul className={styles.itemList}>
               {data.backlog.map((task) => (
                 <li key={task.id} className={styles.checkItem}>
@@ -154,7 +155,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
 
         {data.completed.length > 0 ? (
           <>
-            <p className={styles.kicker} style={{ marginTop: 18 }}>DONE THIS DAY · {data.completed.length}</p>
+            <h3 className={styles.subheading}>Done this day <span className={styles.count}>{data.completed.length}</span></h3>
             <ul className={styles.itemList}>
               {data.completed.map((task) => (
                 <li key={task.id} className={styles.checkItem} data-done="true">
@@ -169,7 +170,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
       </section>
 
       <section className={styles.panel} aria-labelledby="habits-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>HABITS</p><h2 id="habits-heading">Scheduled this day</h2></div><Link href="/habits" className={styles.subtleLink}>Check in on Habits</Link></div>
+        <div className={styles.sectionHeader}><h2 id="habits-heading">Habits this day</h2><Link href="/habits" className={styles.subtleLink}>Check in on Habits</Link></div>
         {data.habits.length > 0 ? (
           <ul className={styles.itemList}>
             {data.habits.map((habit) => (
@@ -184,7 +185,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
       </section>
 
       <section className={styles.panel} aria-labelledby="learning-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>LEARNING</p><h2 id="learning-heading">{learned ? `${formatDuration(learned)} this day` : 'No learning logged this day'}</h2></div><Link href="/learning" className={styles.subtleLink}>Log a session</Link></div>
+        <div className={styles.sectionHeader}><h2 id="learning-heading">{learned ? `${formatDuration(learned)} of learning this day` : 'No learning logged this day'}</h2><Link href="/learning" className={styles.subtleLink}>Log a session</Link></div>
         {data.sessions.length > 0 ? (
           <ul className={styles.itemList}>
             {data.sessions.map((session) => (
@@ -198,11 +199,11 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
         ) : null}
         {data.questTargets.length > 0 ? (
           <>
-            <p className={styles.kicker} style={{ marginTop: 14 }}>WEEKLY QUEST TARGETS · THIS WEEK</p>
+            <h3 className={styles.subheading}>Quest targets this week</h3>
             <dl className={styles.factList}>
               {data.questTargets.map((quest) => (
-                <div key={quest.id} style={{ display: 'contents' }}>
-                  <dt><Link href={`/quests/${quest.id}`} className={`${styles.subtleLink} ${styles.keepCase}`}>{quest.title}</Link></dt>
+                <div key={quest.id}>
+                  <dt><Link href={`/quests/${quest.id}`} className={styles.subtleLink}>{quest.title}</Link></dt>
                   <dd>{formatDuration(quest.minutes)} of {formatDuration(quest.target)}{quest.minutes >= quest.target ? ' · met' : ` · ${formatDuration(quest.target - quest.minutes)} to go`}</dd>
                 </div>
               ))}
@@ -212,7 +213,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
       </section>
 
       <section className={styles.panel} id="reflect" aria-labelledby="reflect-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>REFLECT</p><h2 id="reflect-heading">Daily review</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="reflect-heading">Daily review</h2></div>
         {date > today ? (
           <p className={styles.mutedNote}>You can write the review for this day when it arrives.</p>
         ) : (
@@ -220,7 +221,7 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
             <input type="hidden" name="date" value={date} />
             <div className={styles.fieldGrid}>
               {REVIEW_PROMPTS.map(({ field, label }) => (
-                <Field key={field} style={field === 'tomorrow' ? { gridColumn: '1 / -1' } : undefined}>
+                <Field key={field} className={field === 'tomorrow' ? styles.fieldWide : undefined}>
                   <FieldLabel htmlFor={`review-${field}`}>{label}</FieldLabel>
                   <Textarea id={`review-${field}`} name={field} maxLength={PLANNER_LIMITS.reviewField} defaultValue={data.review?.[field] ?? ''} rows={field === 'tomorrow' ? 2 : 3} />
                 </Field>

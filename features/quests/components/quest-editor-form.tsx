@@ -11,7 +11,7 @@ import {
   QUEST_STRUCTURE_LABELS,
 } from '../quest-domain'
 import type { Quest } from '../quest-service'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { SubmitButton } from './submit-button'
 
 type QuestEditorFormProps = {

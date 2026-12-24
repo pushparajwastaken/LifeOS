@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarDays, ExternalLink, RefreshCw, ShieldCheck, Unplug } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   disconnectGoogleCalendarAction,
@@ -10,13 +11,11 @@ import {
   testGoogleCalendarConnectionAction,
 } from '@/features/calendar/calendar-actions'
 import type { CalendarConnectionView } from '@/features/calendar/calendar-types'
-import styles from '@/features/calendar/calendar-settings.module.css'
+import styles from '@/components/layout/page.module.css'
 
 type Props = {
   connection: CalendarConnectionView
   authorizationNotice?: string
-  /** Inside the Settings page, which provides its own page header. */
-  embedded?: boolean
 }
 
 function formatDate(value: string | null): string {
@@ -60,7 +59,7 @@ function noticeText(notice: string | undefined): string | null {
   }
 }
 
-export function CalendarSettings({ connection, authorizationNotice, embedded = false }: Props) {
+export function CalendarSettings({ connection, authorizationNotice }: Props) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const authorizationFeedback = noticeText(authorizationNotice)
@@ -157,58 +156,32 @@ export function CalendarSettings({ connection, authorizationNotice, embedded = f
         : 'No habit events synced yet'
 
   return (
-    <div className={styles.page}>
-      {embedded ? null : (
-        <header className={styles.pageHeader}>
-          <div>
-            <p className={styles.eyebrow}>LIFEOS PREFERENCES</p>
-            <h1>Settings</h1>
-            <p className={styles.intro}>Manage your connected services and synchronization preferences.</p>
-          </div>
-        </header>
-      )}
-
+    <>
       {feedback && (
-        <p className={feedbackIsError ? styles.feedbackError : styles.feedback} role={feedbackIsError ? 'alert' : 'status'}>
+        <p className={feedbackIsError ? styles.errorNotice : styles.notice} role={feedbackIsError ? 'alert' : 'status'}>
           {feedback}
         </p>
       )}
 
-      <section className={styles.integrationsSection} aria-labelledby="integrations-title">
-        <div className={styles.integrationHeading}>
-          <h2 id="integrations-title">Integrations</h2>
-          <p>Connect the services that support your LifeOS routines.</p>
+      <section className={styles.panel} aria-labelledby="calendar-connection-title">
+        <div className={styles.sectionHeader}>
+          <h2 id="calendar-connection-title">Google Calendar</h2>
+          <Badge variant={connected ? 'done' : needsReconnect || connection.status === 'unavailable' ? 'destructive' : 'outline'}>{statusLabel}</Badge>
         </div>
-      <section className={styles.connectionCard} aria-labelledby="calendar-connection-title">
-        <div className={styles.cardHeader}>
-          <div className={styles.calendarIcon} aria-hidden="true"><CalendarDays /></div>
-          <div className={styles.cardHeading}>
-            <div className={styles.titleRow}>
-              <h3 id="calendar-connection-title">Google Calendar</h3>
-              <span className={`${styles.statusPill} ${connected ? styles.statusConnected : needsReconnect || connection.status === 'unavailable' ? styles.statusAttention : ''}`}>
-                <span className={styles.statusDot} aria-hidden="true" />
-                {statusLabel}
-              </span>
-            </div>
-            <p>{connection.statusMessage}</p>
-          </div>
-        </div>
+        <p className={styles.mutedNote}>{connection.statusMessage}</p>
 
-        <dl className={styles.details}>
-          <div>
-            <dt>Calendar</dt>
-            <dd>{connection.calendarName}</dd>
-          </div>
-          <div>
-            <dt>Last synchronization status</dt>
-            <dd>{lastSyncLabel}</dd>
-          </div>
+        <dl className={styles.factList}>
+          <dt>Calendar</dt><dd>{connection.calendarName}</dd>
+          <dt>Last sync</dt><dd>{lastSyncLabel}</dd>
         </dl>
 
+        {connection.lastSyncError && (
+          <p className={styles.errorNotice} role="alert">{connection.lastSyncError}</p>
+        )}
         <div className={styles.actions}>
           {connected ? (
             <>
-              <Button type="button" onClick={testConnection} disabled={busy}>
+              <Button type="button" variant="outline" onClick={testConnection} disabled={busy}>
                 <ShieldCheck data-icon="inline-start" />
                 {busy ? 'Checking…' : 'Test connection'}
               </Button>
@@ -223,7 +196,7 @@ export function CalendarSettings({ connection, authorizationNotice, embedded = f
             </>
           ) : (
             <>
-              <Button type="button" onClick={() => beginAuthorization(needsReconnect || connection.status === 'unavailable')} disabled={busy}>
+              <Button type="button" variant="outline" onClick={() => beginAuthorization(needsReconnect || connection.status === 'unavailable')} disabled={busy}>
                 <CalendarDays data-icon="inline-start" />
                 {busy ? 'Opening Google…' : needsReconnect || connection.status === 'unavailable' ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
               </Button>
@@ -235,30 +208,18 @@ export function CalendarSettings({ connection, authorizationNotice, embedded = f
               )}
             </>
           )}
-          {connection.lastSyncError && (
-            <p className={styles.feedbackError} role="alert">{connection.lastSyncError}</p>
-          )}
           {connection.calendarUrl && (
-            <a className={styles.calendarLink} href={connection.calendarUrl} target="_blank" rel="noreferrer">
+            <a className={styles.subtleLink} href={connection.calendarUrl} target="_blank" rel="noreferrer">
               Open in Google Calendar
-              <ExternalLink aria-hidden="true" />
+              <ExternalLink size={16} aria-hidden="true" />
             </a>
           )}
         </div>
 
-        <p className={styles.note}>
-          LifeOS requests access only to calendars created by this app. Habit completion, streaks, reflections, and analytics stay in LifeOS; connecting does not import or read your personal calendars.
+        <p className={styles.description}>
+          LifeOS can only use the calendar it creates. It does not read or import your personal calendars, and your check-ins, streaks and reflections stay in LifeOS. Habits are not copied to the calendar yet.
         </p>
       </section>
-
-      <section className={styles.syncCard} aria-labelledby="sync-status-title">
-        <div className={styles.syncIcon} aria-hidden="true"><RefreshCw /></div>
-        <div>
-          <h2 id="sync-status-title">Habit event synchronization</h2>
-          <p>Calendar access is verified separately before any habit events are created. Event synchronization has not started yet.</p>
-        </div>
-      </section>
-      </section>
-    </div>
+    </>
   )
 }

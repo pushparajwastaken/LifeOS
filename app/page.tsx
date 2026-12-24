@@ -6,8 +6,9 @@ import { getDashboardData } from '@/features/dashboard/dashboard-service'
 import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = {
-  title: 'Overview',
-  description: 'A calm daily view of your tasks, habits, goals, and five areas of growth.',
+  // The root layout's "%s | LifeOS" template does not reach the page beside it.
+  title: { absolute: 'Home | LifeOS' },
+  description: 'What to do now, what comes next, and today’s habits.',
 }
 
 const noticeMessages: Record<string, HomeNotice> = {

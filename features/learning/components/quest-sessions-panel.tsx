@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Progress } from '@/components/ui/progress'
 import { restoreSessionAction } from '@/features/learning/learning-actions'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { logSessionAction } from '../learning-actions'
 import { formatDuration, weeklyTargetAttainment } from '../learning-domain'
 import type { ResourceOption } from '@/features/resources/resource-service'
@@ -23,7 +23,7 @@ export function QuestSessionsPanel({ quest, summary, timeZone, resources, undoId
   return (
     <section className={styles.panel} aria-labelledby="quest-sessions-title">
       <div className={styles.sectionHeader}>
-        <div><p className={styles.kicker}>LEARNING EFFORT</p><h2 id="quest-sessions-title">Learning sessions</h2></div>
+        <h2 id="quest-sessions-title">Learning sessions</h2>
         <Link href="/learning" className={styles.subtleLink}>Learning log</Link>
       </div>
       {undoId ? <div className={styles.notice} role="status">Session deleted. <UndoDeleteForm sessionId={undoId} returnTo={returnTo} action={restoreSessionAction} /></div> : null}

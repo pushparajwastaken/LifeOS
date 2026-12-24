@@ -12,34 +12,39 @@ import {
   Dumbbell,
   FolderKanban,
   Goal,
-  LayoutDashboard,
-  Leaf,
+  GraduationCap,
+  House,
   Library,
   ListChecks,
+  LogOut,
   Map as MapIcon,
+  Menu,
   MessageCircle,
   Moon,
   NotebookPen,
+  Repeat,
   Settings2,
-  Sparkles,
   Sun,
   Timer,
+  X,
   type LucideIcon,
 } from 'lucide-react'
+import { Dialog } from '@base-ui/react/dialog'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { signOutAction } from '@/app/auth/actions'
-import { MOBILE_HREFS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
+import styles from './app-shell.module.css'
+import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
 
 const ICONS: Record<string, LucideIcon> = {
-  '/': LayoutDashboard,
+  '/': House,
   '/tasks': ListChecks,
-  '/habits': Leaf,
+  '/habits': Repeat,
   '/planner': CalendarDays,
   '/calendar': CalendarRange,
   '/physical': Dumbbell,
   '/intellectual': BookOpen,
-  '/academic': Sparkles,
+  '/academic': GraduationCap,
   '/professional': FolderKanban,
   '/communication': MessageCircle,
   '/goals': Goal,
@@ -52,71 +57,125 @@ const ICONS: Record<string, LucideIcon> = {
   '/settings': Settings2,
 }
 
-const ALL_LINKS = NAV_GROUPS.flatMap(group => group.links)
-const mobileLinks: NavLink[] = [
-  ...MOBILE_HREFS.map(href => ALL_LINKS.find(link => link.href === href)).filter((link): link is NavLink => link !== undefined),
-  SETTINGS_LINK,
-]
+function NavIcon({ href, size }: { href: string; size: number }) {
+  const Icon = ICONS[href] ?? House
+  return <Icon size={size} strokeWidth={2} aria-hidden="true" />
+}
 
+const subscribeToNothing = () => () => {}
+
+/** The server cannot know the theme, so the first render matches the server and the real theme follows. */
 function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false)
   const isDark = mounted && resolvedTheme === 'dark'
 
   return (
-    <button className="icon-button theme-button" type="button" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+    <button className={styles.themeButton} type="button" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>
   )
 }
 
-function SidebarLink({ label, href, active }: NavLink & { active: boolean }) {
-  const Icon = ICONS[href] ?? LayoutDashboard
-  return <Link className={`nav-link${active ? ' nav-link-active' : ''}`} href={href} aria-current={active ? 'page' : undefined}><Icon size={15} strokeWidth={1.6} aria-hidden="true" /><span>{label}</span></Link>
+function PageLink({ label, href, pathname, onNavigate }: NavLink & { pathname: string; onNavigate?: () => void }) {
+  return (
+    <Link className={styles.navLink} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined} onClick={onNavigate}>
+      <NavIcon href={href} size={18} />
+      <span>{label}</span>
+    </Link>
+  )
 }
 
-export function AppShell({ children, userName = 'Your space' }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
+function SignOutButton() {
+  return (
+    <form action={signOutAction}>
+      <button className={styles.navLink} type="submit"><LogOut size={18} aria-hidden="true" /><span>Sign out</span></button>
+    </form>
+  )
+}
+
+/** The last item of the phone bar: a sheet that reaches every page the bar has no room for. */
+function MoreSheet({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false)
+  const active = MOBILE_MORE_GROUPS.some((group) => groupHasActive(group, pathname))
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger className={styles.phoneItem} data-active={active || undefined}>
+        <Menu size={22} aria-hidden="true" />
+        <span>More</span>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.sheetBackdrop} />
+        <Dialog.Popup className={styles.sheet}>
+          <div className={styles.sheetHeader}>
+            <Dialog.Title className={styles.sheetTitle}>More</Dialog.Title>
+            <Dialog.Close className={styles.themeButton} aria-label="Close"><X size={20} aria-hidden="true" /></Dialog.Close>
+          </div>
+          <nav aria-label="More pages">
+            {MOBILE_MORE_GROUPS.map((group) => (
+              <div key={group.id} className={styles.sheetGroup}>
+                <h3 className={styles.groupLabel}>{group.id === 'more' ? 'Everything else' : group.label}</h3>
+                <div className={styles.sheetLinks}>
+                  {group.links.map((link) => <PageLink key={link.href} {...link} pathname={pathname} onNavigate={() => setOpen(false)} />)}
+                </div>
+              </div>
+            ))}
+          </nav>
+          <SignOutButton />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+export function AppShell({ children, userName }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
   const pathname = usePathname()
   return (
-    <div className="app-frame">
-      <aside className="sidebar" aria-label="Main navigation">
-        <Link href="/" className="brand-lockup" aria-label="LifeOS home">lifeos</Link>
-        <nav className="side-nav">
-          {NAV_GROUPS.map(group => {
-            const links = group.links.map(link => <SidebarLink key={link.href} {...link} active={linkIsActive(pathname, link.href)} />)
-            if (!group.collapsible) return <div key={group.id} className="nav-group"><p className="nav-section-label">{group.label}</p>{links}</div>
+    <div className={styles.frame}>
+      <a className={styles.skipLink} href="#main-content">Skip to main content</a>
+      <aside className={styles.sidebar} aria-label="Main navigation">
+        <Link href="/" className={styles.brand} aria-label="LifeOS home">LifeOS</Link>
+        <nav className={styles.sideNav} aria-label="Pages">
+          {NAV_GROUPS.map((group) => {
+            const links = group.links.map((link) => <PageLink key={link.href} {...link} pathname={pathname} />)
+            if (!group.collapsible) return <div key={group.id} className={styles.navGroup}><p className={styles.groupLabel}>{group.label}</p>{links}</div>
             return (
-              <details key={`${group.id}-${groupHasActive(group, pathname)}`} className="nav-group nav-group-folding" open={groupHasActive(group, pathname) || undefined}>
-                <summary className="nav-section-label">{group.label}<ChevronRight size={13} aria-hidden="true" /></summary>
+              <details key={`${group.id}-${groupHasActive(group, pathname)}`} className={styles.navGroup} open={groupHasActive(group, pathname) || undefined}>
+                <summary className={styles.groupLabel}>{group.label}<ChevronRight size={16} aria-hidden="true" /></summary>
                 {links}
               </details>
             )
           })}
         </nav>
-        <div className="sidebar-bottom">
-          <p className="sidebar-user" title={userName}>{userName}</p>
-          <div className="sidebar-utilities">
-            <Link className={`sidebar-utility${linkIsActive(pathname, SETTINGS_LINK.href) ? ' sidebar-utility-active' : ''}`} href={SETTINGS_LINK.href} aria-current={linkIsActive(pathname, SETTINGS_LINK.href) ? 'page' : undefined}>settings</Link>
-            <span aria-hidden="true">·</span>
-            <form action={signOutAction}><button className="sidebar-utility" type="submit">sign out</button></form>
-          </div>
+        <div className={styles.sidebarBottom}>
+          {userName ? <p className={styles.userName} title={userName}>{userName}</p> : null}
+          <PageLink {...SETTINGS_LINK} pathname={pathname} />
+          <SignOutButton />
         </div>
       </aside>
 
-      <div className="main-column">
-        <a className="skip-link" href="#main-content">Skip to main content</a>
-        <header className="topbar">
-          <p className="topbar-title">{pageLabel(pathname)}</p>
-          <div className="topbar-actions"><ThemeButton /></div>
+      <div className={styles.column}>
+        <header className={styles.topbar}>
+          <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home">LifeOS</Link>
+          <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
+          <div className={styles.topbarActions}>
+            {/* Slot 1 of 2 for <CommandCenter />: wide screens. Empty slots take no space. */}
+            <div className={styles.commandSlot} />
+            <ThemeButton />
+          </div>
         </header>
-        <main id="main-content" className="main-content">{children}</main>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          {mobileLinks.map(({ label, href }) => {
-            const active = linkIsActive(pathname, href)
-            const Icon = ICONS[href] ?? LayoutDashboard
-            return <Link key={href} className={`mobile-nav-item${active ? ' mobile-nav-active' : ''}`} href={href} aria-label={label} aria-current={active ? 'page' : undefined}><Icon size={19} aria-hidden="true" /><span>{label === 'overview' ? 'home' : label}</span></Link>
-          })}
+        <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
+        {/* Slot 2 of 2 for <CommandCenter />: phones, within thumb reach above the bar. */}
+        <div className={styles.commandSlotPhone} />
+        <nav className={styles.phoneBar} aria-label="Phone navigation">
+          {MOBILE_LINKS.map(({ label, href }) => (
+            <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>
+              <NavIcon href={href} size={22} />
+              <span>{label}</span>
+            </Link>
+          ))}
+          <MoreSheet pathname={pathname} />
         </nav>
       </div>
     </div>

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import {
   addGoalMilestoneAction,
   addProgressAction,
@@ -47,7 +47,7 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
       <Link href="/goals" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Goals</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>{GOAL_PILLAR_LABELS[goal.pillar as GoalPillar] ?? goal.pillar} · {GOAL_PERIOD_LABELS[goal.period as GoalPeriod] ?? goal.period} · {GOAL_STATUS_LABELS[goal.status].toUpperCase()}</p>
+          <p className={styles.kicker}>{GOAL_PILLAR_LABELS[goal.pillar as GoalPillar] ?? goal.pillar} · {GOAL_PERIOD_LABELS[goal.period as GoalPeriod] ?? goal.period} · {GOAL_STATUS_LABELS[goal.status]}</p>
           <h1>{goal.title}</h1>
           {goal.description ? <p className={styles.heroCopy}>{goal.description}</p> : null}
           <p className={styles.itemMeta}>{periodLabel(goal.starts_on, goal.ends_on, today)}</p>
@@ -58,11 +58,11 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some progress or milestones could not be loaded. Refresh to try again.</p> : null}
 
       <section className={styles.panel} aria-labelledby="progress-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>PROGRESS</p><h2 id="progress-title">{progressLabel(summary)}</h2></div></div>
-        {progress.kind !== 'none' ? <Progress value={progress.percent} aria-label="Goal progress" style={{ maxWidth: 480 }} /> : null}
-        <div className={styles.inlineForm} style={{ marginTop: 14 }}>
+        <div className={styles.sectionHeader}><h2 id="progress-title">{progressLabel(summary)}</h2></div>
+        {progress.kind !== 'none' ? <Progress value={progress.percent} aria-label="Goal progress" /> : null}
+        <div className={styles.inlineForm}>
           {STATUS_ACTIONS[goal.status].map(({ intent, label }) => (
-            <form key={intent} action={setGoalStatusAction} style={{ display: 'inline' }}>
+            <form key={intent} action={setGoalStatusAction}>
               <Hidden goalId={goal.id} />
               <input type="hidden" name="intent" value={intent} />
               <SubmitButton variant="outline" size="sm" pendingLabel="Saving…">{label}</SubmitButton>
@@ -73,9 +73,9 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
 
       {goal.target_value !== null ? (
         <section className={styles.panel} id="log-progress" aria-labelledby="log-title-list">
-          <div className={styles.sectionHeader}><h2 id="log-title-list">readings</h2></div>
-          <AddPanel label="log where you stand" summaryId="log-title" open={addPanelOpen(message)}>
-          <p className={styles.mutedNote} style={{ marginTop: 0 }}>Enter your current total{goal.unit ? ` in ${goal.unit}` : ''}, not the amount added. The latest reading is compared with the target of {formatGoalValue(goal.target_value, goal.unit)}.</p>
+          <div className={styles.sectionHeader}><h2 id="log-title-list">Readings</h2></div>
+          <AddPanel label="Log where you stand" summaryId="log-title" open={addPanelOpen(message)}>
+          <p className={styles.mutedNote}>Enter your current total{goal.unit ? ` in ${goal.unit}` : ''}, not the amount added. The latest reading is compared with the target of {formatGoalValue(goal.target_value, goal.unit)}.</p>
           <form action={addProgressAction} className={styles.editorForm}>
             <Hidden goalId={goal.id} />
             <div className={styles.fieldGrid}>
@@ -87,7 +87,7 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
                 <FieldLabel htmlFor="progress-date">Date</FieldLabel>
                 <Input id="progress-date" name="date" type="date" required max={today} defaultValue={today} />
               </Field>
-              <Field style={{ gridColumn: '1 / -1' }}>
+              <Field className={styles.fieldWide}>
                 <FieldLabel htmlFor="progress-note">Note (optional)</FieldLabel>
                 <Input id="progress-note" name="note" maxLength={GOAL_LIMITS.note} />
               </Field>
@@ -114,7 +114,7 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
       ) : null}
 
       <section className={styles.panel} id="milestones" aria-labelledby="milestones-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>MILESTONES</p><h2 id="milestones-title">Steps along the way</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="milestones-title">Milestones <span className={styles.count}>{milestones.length}</span></h2></div>
         {milestones.length > 0 ? (
           <ul className={styles.itemList}>
             {milestones.map((milestone) => (
@@ -137,19 +137,19 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
             ))}
           </ul>
         ) : <p className={styles.mutedNote}>No milestones yet. Break the goal into a few checkpoints if that helps.</p>}
-        <form action={addGoalMilestoneAction} className={styles.searchForm} style={{ marginTop: 12 }}>
+        <form action={addGoalMilestoneAction} className={styles.searchForm}>
           <Hidden goalId={goal.id} />
           <label className="sr-only" htmlFor="milestone-title">Milestone</label>
           <Input id="milestone-title" name="title" required maxLength={GOAL_LIMITS.title} placeholder="Add a milestone" />
           <label className="sr-only" htmlFor="milestone-due">Target date</label>
-          <Input id="milestone-due" name="dueOn" type="date" style={{ width: 'auto' }} />
+          <Input id="milestone-due" name="dueOn" type="date" />
           <SubmitButton variant="outline" size="sm" pendingLabel="Adding…"><Plus size={14} aria-hidden="true" /> Add</SubmitButton>
         </form>
       </section>
 
       <section className={styles.panel} id="edit-goal" aria-labelledby="edit-goal-heading">
         <details>
-          <summary className={styles.sectionHeader}><div><p className={styles.kicker}>DETAILS</p><h2 id="edit-goal-heading">Edit goal</h2></div></summary>
+          <summary className={styles.sectionHeader}><h2 id="edit-goal-heading">Edit goal</h2></summary>
           <form action={updateGoalAction} className={styles.editorForm}>
             <Hidden goalId={goal.id} />
             <GoalFields prefix="edit-goal" goal={goal} today={today} />
@@ -159,11 +159,11 @@ export function GoalDetail({ data, today, timeZone, notice }: { data: Detail; to
       </section>
 
       <section className={styles.panel} id="delete-goal" aria-labelledby="delete-goal-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>DANGER ZONE</p><h2 id="delete-goal-title">Delete goal</h2></div></div>
-        <p className={styles.mutedNote} style={{ marginTop: 0 }}>Deleting removes the goal with all its readings and milestones. To stop working on it but keep the history, choose “Let it go” instead.</p>
+        <div className={styles.sectionHeader}><h2 id="delete-goal-title">Delete goal</h2></div>
+        <p className={styles.mutedNote}>Deleting removes the goal with all its readings and milestones. To stop working on it but keep the history, choose “Let it go” instead.</p>
         <form action={deleteGoalAction} className={styles.inlineForm}>
           <Hidden goalId={goal.id} />
-          <label className={styles.itemMeta} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 0 }}>
+          <label className={styles.checkLabel}>
             <input type="checkbox" name="confirm" value="delete" required /> Delete permanently (cannot be undone)
           </label>
           <SubmitButton variant="outline" size="sm" pendingLabel="Deleting…"><Trash2 size={13} aria-hidden="true" /> Delete goal</SubmitButton>

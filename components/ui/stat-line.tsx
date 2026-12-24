@@ -1,7 +1,8 @@
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
+import { Figures } from '@/components/ui/figures'
 
-/** One quiet line of key numbers, joined with " · ". Empty parts are skipped. */
+/** One line of key numbers, joined with " · ". Empty parts are skipped. */
 export function StatLine({ parts, title }: { parts: (string | null | false | undefined)[]; title?: string }) {
   const text = parts.filter((part): part is string => Boolean(part)).join(' · ')
-  return text ? <p className={styles.statLine} title={title}>{text}</p> : null
+  return text ? <p className={styles.statLine} title={title}><Figures>{text}</Figures></p> : null
 }

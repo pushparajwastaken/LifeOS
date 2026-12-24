@@ -5,7 +5,7 @@ import { logSessionAction } from '@/features/learning/learning-actions'
 import { SESSION_TYPE_LABELS, formatDuration, type SessionType } from '@/features/learning/learning-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import {
   attachResourceToQuestAction,
   deleteResourceAction,
@@ -35,7 +35,7 @@ export function ResourceDetail({ data, timeZone, today, notice }: { data: Resour
       <Link href="/library" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Library</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>{RESOURCE_TYPE_LABELS[resource.resource_type].toUpperCase()}{resource.category ? ` · ${resource.category.toUpperCase()}` : ''}</p>
+          <p className={styles.kicker}>{RESOURCE_TYPE_LABELS[resource.resource_type]}{resource.category ? ` · ${resource.category}` : ''}</p>
           <h1>{resource.title}</h1>
           <a href={resource.url} target="_blank" rel="noopener noreferrer nofollow" className={styles.subtleLink}>{resource.url.length > 80 ? `${resource.url.slice(0, 80)}…` : resource.url} <ExternalLink size={13} aria-hidden="true" /></a>
         </div>
@@ -48,7 +48,7 @@ export function ResourceDetail({ data, timeZone, today, notice }: { data: Resour
       <div className={styles.detailGrid}>
         <div className={styles.stack}>
           <section className={styles.panel} aria-labelledby="resource-status-title">
-            <div className={styles.sectionHeader}><div><p className={styles.kicker}>STATUS</p><h2 id="resource-status-title">{RESOURCE_STATUS_LABELS[resource.status]}</h2></div></div>
+            <div className={styles.sectionHeader}><h2 id="resource-status-title">Status: {RESOURCE_STATUS_LABELS[resource.status].toLowerCase()}</h2></div>
             <div className={styles.statusActions}>
               {RESOURCE_STATUSES.filter((status) => status !== resource.status).map((status) => (
                 <form key={status} action={setResourceStatusAction}>
@@ -69,7 +69,7 @@ export function ResourceDetail({ data, timeZone, today, notice }: { data: Resour
           </section>
 
           <section className={styles.panel} aria-labelledby="resource-sessions-title">
-            <div className={styles.sectionHeader}><div><p className={styles.kicker}>LEARNING EFFORT</p><h2 id="resource-sessions-title">Sessions with this resource</h2></div></div>
+            <div className={styles.sectionHeader}><h2 id="resource-sessions-title">Sessions with this resource</h2></div>
             {data.sessions.length > 0 ? (
               <ul className={styles.itemList}>
                 {data.sessions.slice(0, 10).map((session) => (
@@ -96,7 +96,7 @@ export function ResourceDetail({ data, timeZone, today, notice }: { data: Resour
 
         <div className={styles.stack}>
           <section className={styles.panel} aria-labelledby="resource-quests-title">
-            <div className={styles.sectionHeader}><div><p className={styles.kicker}>SIDE QUESTS</p><h2 id="resource-quests-title">Attached to</h2></div></div>
+            <div className={styles.sectionHeader}><h2 id="resource-quests-title">Side quests</h2></div>
             {data.quests.length > 0 ? (
               <ul className={styles.itemList}>
                 {data.quests.map((quest) => (
@@ -128,7 +128,7 @@ export function ResourceDetail({ data, timeZone, today, notice }: { data: Resour
 
           {data.sources.length > 0 ? (
             <section className={styles.panel} aria-labelledby="resource-sources-title">
-              <div className={styles.sectionHeader}><div><p className={styles.kicker}>PROVENANCE</p><h2 id="resource-sources-title">Imported from</h2></div></div>
+              <div className={styles.sectionHeader}><h2 id="resource-sources-title">Imported from</h2></div>
               <ul className={styles.itemList}>
                 {data.sources.map((source) => (
                   <li key={`${source.provider}-${source.first_seen_at}`} className={styles.linkRow}>

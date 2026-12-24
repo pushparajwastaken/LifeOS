@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, CalendarDays, Leaf, Pause, RotateCcw } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { HabitAnalytics } from './habit-analytics'
 import { HabitCheckInForm } from './habit-check-in-form'
 import { HabitEditorForm } from './habit-editor-form'
@@ -15,7 +14,6 @@ import {
   getCommonFailureInsight,
   getFailureReasonLabel,
   getHabitStreaks,
-  getLocalDateKey,
   getRelatedHabitObservation,
   isHabitEnded,
   isHabitScheduledOnDate,
@@ -84,7 +82,7 @@ export function HabitDetail({
 
       <header className={styles.detailHero}>
         <div>
-          <p className={styles.kicker}>{PILLAR_LABELS[habit.pillar as keyof typeof PILLAR_LABELS] ?? 'Personal'} · {!habit.active ? 'ARCHIVED PRACTICE' : isHabitEnded(habit, data.today) ? 'ENDED PRACTICE' : 'ACTIVE PRACTICE'}</p>
+          <p className={styles.kicker}>{PILLAR_LABELS[habit.pillar as keyof typeof PILLAR_LABELS] ?? 'Personal'} · {!habit.active ? 'Archived' : isHabitEnded(habit, data.today) ? 'Ended' : 'Active'}</p>
           <h1>{habit.name}</h1>
           {displayDescription ? <p>{displayDescription}</p> : null}
           {habit.schedule.behavior.identity ? <p><strong>Becoming:</strong> {habit.schedule.behavior.identity}</p> : null}
@@ -126,14 +124,14 @@ export function HabitDetail({
       {canCheckInToday ? (
         <section className={styles.detailPanel} aria-labelledby="today-checkin-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>A CHECK-IN, NOT A TEST</p><h2 id="today-checkin-title">Today&apos;s practice</h2></div>
+            <h2 id="today-checkin-title">Today&apos;s check-in</h2>
             {todayLog ? <Badge variant={todayLog.status === 'completed' ? 'secondary' : 'outline'}>{todayLog.status === 'completed' ? 'Full target' : todayLog.status === 'partial' ? 'Partial' : todayLog.status === 'skipped' ? 'Reflected' : 'Rest'}</Badge> : null}
           </div>
           <HabitCheckInForm habit={habit} date={data.today} log={todayLog} origin="detail" />
         </section>
       ) : (
         <section className={styles.detailPanel} aria-labelledby="today-checkin-title">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>NO CHECK-IN REQUIRED</p><h2 id="today-checkin-title">Today is not a scheduled opportunity</h2></div><CalendarDays size={18} aria-hidden="true" /></div>
+          <div className={styles.sectionHeader}><h2 id="today-checkin-title">Not scheduled today</h2><CalendarDays size={18} aria-hidden="true" /></div>
           <p>Your schedule stays intact on unscheduled days. Check-ins are available only on the days you chose.</p>
         </section>
       )}
@@ -142,7 +140,7 @@ export function HabitDetail({
 
       <div className={styles.detailGrid}>
         <section className={styles.detailPanel} aria-labelledby="loop-title">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>CUE → ROUTINE → REWARD</p><h2 id="loop-title">The habit loop</h2></div><Leaf size={17} aria-hidden="true" /></div>
+          <div className={styles.sectionHeader}><h2 id="loop-title">Habit loop</h2><Leaf size={17} aria-hidden="true" /></div>
           <p>Use the current routine to understand the reward you seek. If you want to change a behavior, keep its useful cue and reward while experimenting with a different routine.</p>
           <dl className={styles.loopTable}>
             <LoopItem label="Cue" value={habit.schedule.behavior.cue || habit.schedule.timeOfDay || 'Not recorded yet'} />
@@ -155,7 +153,7 @@ export function HabitDetail({
         </section>
 
         <section className={styles.detailPanel} aria-labelledby="laws-title">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>SMALL SYSTEM ADJUSTMENTS</p><h2 id="laws-title">Four useful levers</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="laws-title">Ways to make it easier</h2></div>
           <ul className={styles.lawList}>
             {laws.map((law) => (
               <li key={law.key}><strong>{law.title}</strong><span>{habit.schedule.behavior[law.key] || law.prompt}</span></li>
@@ -174,7 +172,7 @@ export function HabitDetail({
       </div>
 
       <section className={styles.detailPanel} aria-labelledby="relationship-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>USER-DEFINED CONNECTIONS</p><h2 id="relationship-title">Related practices</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="relationship-title">Related habits</h2></div>
         {related.length ? (
           <ul className={styles.relationshipList}>
             {related.map((item) => {
@@ -194,7 +192,7 @@ export function HabitDetail({
       </section>
 
       <section className={styles.detailPanel} aria-labelledby="reflections-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>MISSED DAYS ARE INFORMATION</p><h2 id="reflections-title">Failure analysis and recovery</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="reflections-title">Missed days</h2></div>
         {failureInsight ? (
           <div className={styles.observation}>
             <Badge variant="outline">Recorded observation</Badge>
@@ -229,7 +227,7 @@ export function HabitDetail({
       </details>
 
       <section className={styles.detailPanel} aria-labelledby="history-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>NO FABRICATED ACTIVITY</p><h2 id="history-title">Saved check-in history</h2></div><Badge variant="outline">{habitLogs.length} records</Badge></div>
+        <div className={styles.sectionHeader}><h2 id="history-title">Check-in history</h2><Badge variant="outline">{habitLogs.length} records</Badge></div>
         {habitLogs.length ? (
           <details className={styles.fullHistory}>
             <summary>View all check-ins</summary>
@@ -256,14 +254,12 @@ export function HabitDetail({
           </details>
         ) : <p className={styles.mutedText}>There are no saved check-ins yet. A scheduled day without a record is never added to history automatically.</p>}
       </section>
-
-      <footer className={styles.pageFooter}>A practice, not a finish line. Your saved history remains yours when you pause this habit.</footer>
     </div>
   )
 }
 
 function DetailMetric({ label, value, note }: { label: string; value: number | string; note: string }) {
-  return <div className={styles.detailMetric}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>
+  return <div className={styles.detailMetric}><span>{label}</span><strong className={typeof value === 'number' ? 'num' : undefined}>{value}</strong><small>{note}</small></div>
 }
 
 function LoopItem({ label, value }: { label: string; value: string }) {

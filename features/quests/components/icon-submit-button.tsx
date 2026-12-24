@@ -1,7 +1,7 @@
 'use client'
 
 import { useFormStatus } from 'react-dom'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 
 /** Square icon button for row actions; disabled while its form is submitting, so a double click sends once. */
 export function IconSubmitButton({ label, children, done }: { label: string; children: React.ReactNode; done?: boolean }) {

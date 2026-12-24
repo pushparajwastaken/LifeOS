@@ -2,7 +2,7 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { SubmitButton } from '@/features/quests/components/submit-button'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { NOTE_LIMITS, NOTE_TYPES, NOTE_TYPE_LABELS, type NoteType } from '../note-domain'
 
 type NoteEditorFormProps = {

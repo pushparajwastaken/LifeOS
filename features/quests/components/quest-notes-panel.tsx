@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { createNoteAction, linkNoteToQuestAction, unlinkNoteFromQuestAction } from '@/features/notes/note-actions'
 import { NOTE_LIMITS, NOTE_TYPE_LABELS, type NoteType } from '@/features/notes/note-domain'
 import type { LinkedNote, NoteOption } from '../quest-service'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { SubmitButton } from './submit-button'
 
 type QuestNotesPanelProps = {
@@ -20,7 +20,7 @@ export function QuestNotesPanel({ questId, notes, noteOptions, noteQuery }: Ques
   return (
     <section className={styles.panel} aria-labelledby="quest-notes-title">
       <div className={styles.sectionHeader}>
-        <div><p className={styles.kicker}>FROM YOUR KNOWLEDGE VAULT</p><h2 id="quest-notes-title">Notes</h2></div>
+        <h2 id="quest-notes-title">Notes</h2>
         <Link href="/knowledge" className={styles.subtleLink}>All notes</Link>
       </div>
 

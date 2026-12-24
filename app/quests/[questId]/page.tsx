@@ -9,7 +9,7 @@ import { getQuestResources } from '@/features/resources/resource-service'
 import { getPageSession } from '@/lib/page-session'
 
 export const metadata: Metadata = {
-  title: 'Side Quest',
+  title: 'Side quest',
   description: 'Objectives, milestones and notes for one side quest.',
 }
 

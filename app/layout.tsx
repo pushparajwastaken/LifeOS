@@ -1,16 +1,13 @@
 import { Analytics } from '@vercel/analytics/next'
-import { Geist_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
+import { fontVariables } from './fonts'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 
-const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' })
-
 export const metadata: Metadata = {
-  title: { default: 'LifeOS — A practice, not a finish line', template: '%s | LifeOS' },
-  description: 'A thoughtful personal operating system for building consistency, measuring progress and reflecting on what matters.',
+  title: { default: 'LifeOS', template: '%s | LifeOS' },
+  description: 'Tasks, habits, plans, goals and notes in one private place.',
   applicationName: 'LifeOS',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
@@ -34,8 +31,8 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f0f0f' },
+    { media: '(prefers-color-scheme: light)', color: '#eef1ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#141512' },
   ],
 }
 
@@ -45,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={mono.variable} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body className="antialiased">
         <ThemeProvider>{children}</ThemeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}

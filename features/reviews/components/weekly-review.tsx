@@ -3,10 +3,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import a from '@/features/analytics/analytics.module.css'
-import { addDays, formatMinutes, plural, weekStartOf } from '@/features/pillars/pillar-domain'
+import { addDays, formatMinutes, weekStartOf } from '@/features/pillars/pillar-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { saveWeeklyReviewAction } from '../review-actions'
 import { REVIEW_FIELDS, REVIEW_LIMITS, weekRangeLabel } from '../review-domain'
 import type { getWeeklyReviewData } from '../review-service'
@@ -32,9 +32,10 @@ export function WeeklyReview({ data, week, today, notice }: { data: Data; week: 
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
+          <p className={styles.kicker}>Weekly review</p>
           <h1>{weekRangeLabel(week)}</h1>
         </div>
-        <nav className={styles.inlineForm} aria-label="Change week" style={{ marginTop: 0 }}>
+        <nav className={styles.inlineForm} aria-label="Change week">
           <Link href={href(addDays(week, -7), current)} className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> Previous week</Link>
           {!isCurrent ? <Link href="/reviews" className={styles.subtleLink}>This week</Link> : null}
           {!isCurrent ? <Link href={href(addDays(week, 7), current)} className={styles.subtleLink}>Next week <ChevronRight size={16} aria-hidden="true" /></Link> : null}
@@ -45,14 +46,14 @@ export function WeeklyReview({ data, week, today, notice }: { data: Data; week: 
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some of this week could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
       <section className={styles.panel} aria-labelledby="facts-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>THE WEEK IN RECORDS</p><h2 id="facts-heading">What you logged</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="facts-heading">What you logged</h2></div>
         <div className={a.stateGrid}>
           {facts.map((fact) => <div key={fact.label} className={a.tile}><span className={a.tileLabel}>{fact.label}</span><strong className={a.tileValue}>{fact.value}</strong></div>)}
         </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="review-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{data.review ? 'SAVED' : 'NOT WRITTEN YET'}</p><h2 id="review-heading">Reflection</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="review-heading">Reflection</h2><span className={styles.itemMeta}>{data.review ? 'Saved' : 'Not written yet'}</span></div>
         <form action={saveWeeklyReviewAction} className={styles.editorForm}>
           <input type="hidden" name="week" value={week} />
           <div className={styles.fieldGrid}>
@@ -70,12 +71,12 @@ export function WeeklyReview({ data, week, today, notice }: { data: Data; week: 
 
       {data.history.length ? (
         <section className={styles.panel} aria-labelledby="history-heading">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>{plural(data.history.length, 'REVIEW').toUpperCase()}</p><h2 id="history-heading">Past reviews</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="history-heading">Past reviews <span className={styles.count}>{data.history.length}</span></h2></div>
           <ul className={styles.itemList}>
             {data.history.map((item) => (
-              <li key={item.id} className={styles.checkItem} style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+              <li key={item.id} className={styles.checkItem}>
                 <Link href={href(item.week_start, current)} className={styles.itemTitle}>{weekRangeLabel(item.week_start)}
-                  <span className={styles.itemMeta} style={{ overflowWrap: 'anywhere' }}>{item.next_priorities ? `Next: ${item.next_priorities.slice(0, 160)}${item.next_priorities.length > 160 ? '…' : ''}` : item.wins ? `Wins: ${item.wins.slice(0, 160)}${item.wins.length > 160 ? '…' : ''}` : 'Saved without notes'}</span>
+                  <span className={styles.itemMeta}>{item.next_priorities ? `Next: ${item.next_priorities.slice(0, 160)}${item.next_priorities.length > 160 ? '…' : ''}` : item.wins ? `Wins: ${item.wins.slice(0, 160)}${item.wins.length > 160 ? '…' : ''}` : 'Saved without notes'}</span>
                 </Link>
               </li>
             ))}

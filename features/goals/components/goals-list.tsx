@@ -4,7 +4,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Progress } from '@/components/ui/progress'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createGoalAction } from '../goal-actions'
 import { GOAL_PILLAR_LABELS, GOAL_STATUSES, GOAL_STATUS_LABELS, formatGoalValue, periodPosition, type GoalPillar } from '../goal-domain'
 import type { GoalSummary, GoalsFilter } from '../goal-service'
@@ -47,7 +47,7 @@ export function GoalsList({ data, filter, today, notice }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>goals</h1>
+          <h1>Goals</h1>
           <StatLine parts={[`${data.counts.active ?? 0} active`]} />
         </div>
       </header>
@@ -57,7 +57,7 @@ export function GoalsList({ data, filter, today, notice }: Props) {
       {data.truncated ? <p className={styles.notice} role="status">Showing the first 200 goals in this view.</p> : null}
 
       <section className={styles.panel} aria-labelledby="goals-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{filter === 'all' ? 'ALL GOALS' : GOAL_STATUS_LABELS[filter].toUpperCase()}</p><h2 id="goals-title">Your goals</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="goals-title">Your goals</h2></div>
         <nav className={styles.filterTabs} aria-label="Filter by status">
           {TABS.map((tab) => (
             <Link key={tab} href={tab === 'active' ? '/goals' : `/goals?status=${tab}`} className={styles.filterTab} aria-current={filter === tab ? 'page' : undefined}>
@@ -69,13 +69,13 @@ export function GoalsList({ data, filter, today, notice }: Props) {
           <ul className={styles.questList}>
             {data.goals.map((goal) => (
               <li key={goal.id} className={styles.questRow}>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div>
                   <Link href={`/goals/${goal.id}`}><h3>{goal.title}</h3></Link>
                   <div className={styles.questMeta}>
                     <span>{GOAL_PILLAR_LABELS[goal.pillar as GoalPillar] ?? goal.pillar}</span>
                     <span>{periodLabel(goal.starts_on, goal.ends_on, today)}</span>
                   </div>
-                  {goal.progress.kind !== 'none' ? <Progress value={goal.progress.percent} aria-label={`${goal.title} progress`} style={{ marginTop: 10, maxWidth: 360 }} /> : null}
+                  {goal.progress.kind !== 'none' ? <Progress value={goal.progress.percent} aria-label={`${goal.title} progress`} /> : null}
                   <p className={styles.itemMeta}>{progressLabel(goal)}</p>
                 </div>
                 <div className={styles.questAside}>
@@ -96,7 +96,7 @@ export function GoalsList({ data, filter, today, notice }: Props) {
       </section>
 
       <section className={styles.panel} id="new-goal" aria-labelledby="create-goal-heading">
-        <AddPanel label="set a goal" summaryId="create-goal-heading" open={addPanelOpen(message)}>
+        <AddPanel label="Set a goal" summaryId="create-goal-heading" open={addPanelOpen(message)}>
         <form action={createGoalAction} className={styles.editorForm}>
           <GoalFields prefix="new-goal" today={today} />
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Create goal</SubmitButton></div>

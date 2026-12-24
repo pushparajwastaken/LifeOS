@@ -1,0 +1,12 @@
+'use client'
+
+import { AppShell } from '@/components/layout/app-shell'
+import { PageError } from '@/components/layout/page-error'
+
+export default function SettingsError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return (
+    <AppShell>
+      <PageError page="Settings" title="Settings could not be loaded" message="Your settings were not changed. Try again, or go back to Home." error={error} reset={reset} />
+    </AppShell>
+  )
+}
