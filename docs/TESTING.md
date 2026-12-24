@@ -35,6 +35,7 @@ node --test tests/*.test.mjs
 | `complete-repeating-task.test.mjs` | Completing a repeating task from Tasks and Home, with and without the migration, double submits and failures; the migration's shape |
 | `rls-initplan-migration.test.mjs` | Compares all 51 rewritten policies with the migrations that created them; later policies must keep the `(select auth.uid())` form |
 | `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
+| `password-update.test.mjs` | Setting a new password from a recovery link: an unreachable sign-in service asks to try again and keeps the link; a saved password or a refused session ends it and really clears the browser's recovery cookie |
 | `actions-kit.test.mjs` | Notice URLs, allowed return paths, ids; action files don't redefine the shared helpers |
 
 Services and actions are tested through `tests/helpers/app-modules.mjs` (loads `@/` modules in plain Node with small Next.js stubs) and `tests/helpers/fake-supabase.mjs` (an in-memory client with the 1,000-row cap and injected failures). The fake does not check RLS, grants or constraints; those need the staging tests below.

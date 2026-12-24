@@ -10,7 +10,7 @@ const stub = (source) => `data:text/javascript,${encodeURIComponent(source)}`
 const STUBS = {
   'server-only': stub(''),
   'next/cache': stub('export function revalidatePath() {}'),
-  'next/headers': stub('export async function cookies() { throw new Error("cookies are not available in unit tests") }'),
+  'next/headers': stub('export async function cookies() { if (!globalThis.__fakeCookies) throw new Error("set globalThis.__fakeCookies to use cookies in a unit test"); return globalThis.__fakeCookies }'),
   'next/navigation': stub(`
     export class RedirectSignal extends Error { constructor(url) { super('redirect to ' + url); this.url = url } }
     export function redirect(url) { throw new RedirectSignal(url) }
