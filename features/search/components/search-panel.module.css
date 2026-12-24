@@ -1,0 +1,81 @@
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  color: var(--foreground);
+  background: var(--background);
+  font: inherit;
+  /* Below 16px, iOS zooms the page when the field gets focus. */
+  font-size: 16px;
+}
+.input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.status { min-height: 20px; flex-shrink: 0; margin: 8px 0 0; color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+
+.problem {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border: 2px solid var(--destructive);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.problem a, .problem button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list {
+  min-height: 0;
+  flex: 1;
+  margin: 8px -16px -16px;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.group + .group { margin-top: 12px; }
+.label { margin: 0 0 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+
+.option {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: var(--foreground);
+  background: none;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+}
+.option[aria-selected='true'] { border-color: var(--border); color: var(--primary-foreground); background: var(--primary); }
+.title { min-width: 0; overflow-wrap: anywhere; }
+.detail { flex: none; max-width: 40%; overflow: hidden; color: var(--muted-foreground); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.option[aria-selected='true'] .detail { color: inherit; }
+
+/* Forced colours drop backgrounds, so the active option needs its own mark. */
+@media (forced-colors: active) {
+  .option[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

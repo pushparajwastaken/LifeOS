@@ -1,0 +1,107 @@
+/* Values come from the app's own variables. A hard shadow marks things that can be pressed; the dialog itself has none. */
+.hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
+
+.trigger, .submit {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--border);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trigger { padding: 0 12px; color: var(--foreground); background: var(--card); }
+.submit { padding: 0 20px; color: var(--primary-foreground); background: var(--primary); }
+.trigger:active, .submit:active { box-shadow: none; transform: translate(4px, 4px); }
+.submit[aria-disabled='true'] { box-shadow: none; cursor: progress; opacity: 0.7; }
+.submit[aria-disabled='true']:active { transform: none; }
+.keys { color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 400; }
+
+.backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.5); }
+.popup {
+  position: fixed;
+  top: max(12vh, calc(env(safe-area-inset-top) + 8px));
+  left: 50%;
+  z-index: 61;
+  display: flex;
+  width: min(600px, calc(100vw - 32px));
+  max-height: 76dvh;
+  flex-direction: column;
+  padding: 16px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  color: var(--popover-foreground);
+  background: var(--popover);
+  transform: translateX(-50%);
+}
+.popup:focus { outline: none; }
+
+.header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.heading { flex: 1; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.iconButton {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: -6px;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.iconButton:hover { background: var(--accent); }
+.iconButton:focus-visible { outline-offset: -4px; }
+
+.form { display: flex; min-height: 0; flex-direction: column; gap: 14px; margin: 0 -16px -16px; padding: 4px 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
+
+.kinds { position: relative; display: grid; min-width: 0; grid-template-columns: repeat(4, auto); gap: 8px; margin: 0; padding: 0; border: 0; }
+.kind { cursor: pointer; }
+.kind span { display: flex; min-height: 44px; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 4px; font-size: 14px; }
+.kind input:checked + span { color: var(--primary-foreground); background: var(--primary); font-weight: 600; }
+.kind input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  color: var(--foreground);
+  background: var(--background);
+  font: inherit;
+  /* Below 16px, iOS zooms the page when the field gets focus. */
+  font-size: 16px;
+}
+textarea.control { resize: vertical; }
+.control::placeholder { color: var(--muted-foreground); opacity: 1; }
+.control[aria-invalid='true'] { border-color: var(--destructive); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+
+.hint { margin: 0; color: var(--muted-foreground); font-size: 13px; }
+.textButton { padding: 0; border: 0; color: var(--foreground); background: none; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.due { display: flex; min-height: 44px; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.due input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; accent-color: var(--foreground); }
+.dueTitle { display: block; color: var(--muted-foreground); font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
+
+.added { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 12px; border: 2px solid var(--border); border-radius: 4px; background: var(--muted); font-size: 14px; }
+.added p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.addedDetail { display: block; color: var(--muted-foreground); font-size: 13px; }
+.added a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.error { margin: 0; color: var(--destructive); font-size: 14px; font-weight: 600; }
+
+@media (max-width: 639px) {
+  .triggerText, .keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trigger { width: 44px; padding: 0; }
+  .popup { top: calc(env(safe-area-inset-top) + 8px); width: calc(100vw - 16px); max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
