@@ -33,6 +33,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useTheme } from 'next-themes'
 import { useState, useSyncExternalStore } from 'react'
 import { signOutAction } from '@/app/auth/actions'
+import { CommandButton } from '@/features/quick-add/components/command-button'
 import styles from './app-shell.module.css'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
 
@@ -160,14 +161,14 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
           <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home">LifeOS</Link>
           <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
-            {/* Slot 1 of 2 for <CommandCenter />: wide screens. Empty slots take no space. */}
-            <div className={styles.commandSlot} />
+            {/* Wide screens. CSS shows only one of the two buttons at a time. */}
+            <div className={styles.commandSlot}><CommandButton /></div>
             <ThemeButton />
           </div>
         </header>
         <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
-        {/* Slot 2 of 2 for <CommandCenter />: phones, within thumb reach above the bar. */}
-        <div className={styles.commandSlotPhone} />
+        {/* Phones, within thumb reach above the bar. */}
+        <div className={styles.commandSlotPhone}><CommandButton /></div>
         <nav className={styles.phoneBar} aria-label="Phone navigation">
           {MOBILE_LINKS.map(({ label, href }) => (
             <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>

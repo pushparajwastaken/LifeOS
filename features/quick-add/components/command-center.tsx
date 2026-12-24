@@ -6,7 +6,7 @@ import { CommandDialog, type CommandActions } from './command-dialog'
 
 const ACTIONS: CommandActions = { search: searchEverythingAction, add: quickAddAction, readTimeZone: getQuickAddTimeZoneAction }
 
-/** Search and quick add for the app shell: a button plus Ctrl+K (Cmd+K on a Mac). Two copies on one page share the shortcut. */
-export function CommandCenter({ className }: { className?: string }) {
-  return <CommandDialog actions={ACTIONS} className={className} />
+/** Search and quick add: Ctrl+K (Cmd+K on a Mac) or a CommandButton. Mounted once, in the root layout. */
+export function CommandCenter() {
+  return <CommandDialog actions={ACTIONS} />
 }

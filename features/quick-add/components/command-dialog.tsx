@@ -1,13 +1,14 @@
 'use client'
 
 import { Dialog } from '@base-ui/react/dialog'
-import { ArrowLeft, Search, X } from 'lucide-react'
-import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowLeft, X } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { SearchPanel } from '@/features/search/components/search-panel'
 import type { SearchOutcome } from '@/features/search/search-actions'
 import type { AddKind } from '@/features/search/search-domain'
 import type { QuickAddResult } from '../quick-add-actions'
 import { isOpenShortcut, readQuickAdd, type QuickAddInput } from '../quick-add-domain'
+import { connectCommandDialog, hasCommandButton, useIsMac, visibleCommandButton } from './command-button'
 import styles from './command-center.module.css'
 import { EMPTY_DRAFTS, QuickAddForm, type Added, type Drafts, type FormProblem, type TimeZoneState } from './quick-add-form'
 
@@ -28,16 +29,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
 }
 
-/** The id of the copy whose dialog is open. The shell mounts one copy for wide screens and one for phones. */
-let openCopy: string | null = null
-
-const noSubscription = () => () => {}
-const readIsMac = () => /mac|iphone|ipad/i.test(navigator.platform)
-
 /** The dialog with its server calls passed in, so it can be tried without a database. The app uses CommandCenter. */
-export function CommandDialog({ actions, className }: { actions: CommandActions; className?: string }) {
-  const copyId = useId()
-  const isMac = useSyncExternalStore(noSubscription, readIsMac, () => false)
+export function CommandDialog({ actions }: { actions: CommandActions }) {
+  const isMac = useIsMac()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<'search' | 'add'>('search')
   /** False until the view changes, because the dialog places the first focus itself and remembers where it came from. */
@@ -51,7 +45,7 @@ export function CommandDialog({ actions, className }: { actions: CommandActions;
   const [problem, setProblem] = useState<FormProblem | null>(null)
   const [added, setAdded] = useState<Added | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  /** What had focus when the shortcut was used, to go back to on closing. Null when the button was used. */
+  /** What had focus before opening, to go back to on closing. */
   const returnTo = useRef<HTMLElement | null>(null)
 
   function changeOpen(next: boolean, from: HTMLElement | null = null) {
@@ -65,7 +59,6 @@ export function CommandDialog({ actions, className }: { actions: CommandActions;
       setProblem(null)
       setAdded(null)
     }
-    openCopy = next ? copyId : null
     setOpen(next)
   }
 
@@ -78,9 +71,8 @@ export function CommandDialog({ actions, className }: { actions: CommandActions;
   }
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!isOpenShortcut(event, isMac)) return
-    // One key press, one dialog: the copy that is open answers, otherwise the first one to get the event.
-    if (openCopy ? openCopy !== copyId : event.defaultPrevented) return
+    if (!isOpenShortcut(event, isMac) || event.defaultPrevented) return
+    if (!open && !hasCommandButton()) return
     event.preventDefault()
     const focused = document.activeElement
     if (!open) changeOpen(true, focused instanceof HTMLElement && focused !== document.body ? focused : null)
@@ -92,9 +84,8 @@ export function CommandDialog({ actions, className }: { actions: CommandActions;
     window.addEventListener('keydown', listener)
     return () => window.removeEventListener('keydown', listener)
   }, [])
-  useEffect(() => () => {
-    if (openCopy === copyId) openCopy = null
-  }, [copyId])
+  const onButton = useEffectEvent((button: HTMLElement) => changeOpen(true, button))
+  useEffect(() => connectCommandDialog((button) => onButton(button)), [])
 
   async function loadTimeZone() {
     setTimeZone({ status: 'loading' })
@@ -144,17 +135,11 @@ export function CommandDialog({ actions, className }: { actions: CommandActions;
     setAdded({ kind: input.kind, title: result.title, detail, href: result.href, existed: result.existed })
   }
 
-  const keys = isMac ? '⌘ K' : 'Ctrl K'
   return (
     <Dialog.Root open={open} onOpenChange={(next) => changeOpen(next)}>
-      <Dialog.Trigger className={`${styles.trigger}${className ? ` ${className}` : ''}`} aria-label="Search or add" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
-        <Search size={18} aria-hidden="true" />
-        <span className={styles.triggerText}>Search or add</span>
-        <kbd className={styles.keys}>{keys}</kbd>
-      </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles.popup} initialFocus={inputRef} finalFocus={() => (returnTo.current?.isConnected ? returnTo.current : true)}>
+        <Dialog.Popup className={styles.popup} initialFocus={inputRef} finalFocus={() => (returnTo.current?.isConnected ? returnTo.current : visibleCommandButton() ?? true)}>
           <div className={styles.header}>
             {view === 'add' ? <button type="button" className={styles.iconButton} onClick={showSearch} aria-label="Back to search"><ArrowLeft size={18} aria-hidden="true" /></button> : null}
             <Dialog.Title className={styles.heading}>{view === 'add' ? 'Add' : 'Search or add'}</Dialog.Title>

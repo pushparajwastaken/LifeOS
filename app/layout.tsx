@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { fontVariables } from './fonts'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
+import { CommandCenter } from '@/features/quick-add/components/command-center'
 
 export const metadata: Metadata = {
   title: { default: 'LifeOS', template: '%s | LifeOS' },
@@ -44,7 +45,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body className="antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <CommandCenter />
+        </ThemeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

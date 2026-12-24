@@ -15,6 +15,8 @@ const noticeMessages: Record<string, HomeNotice> = {
   'task-added': { text: 'Your task was added to the queue.', tone: 'info' },
   'task-completed': { text: 'Task marked complete.', tone: 'info' },
   'task-completed-repeat': { text: 'Task marked complete. The next one has been added.', tone: 'info' },
+  'task-complete-repeat-failed': { text: 'Task marked complete, but the next one could not be created. Add it again if you still need it.', tone: 'error' },
+  'task-unchanged': { text: 'That task had already changed, so nothing was updated. Refresh to see its current state.', tone: 'error' },
   'habit-created': { text: 'Your new habit is ready for a check-in.', tone: 'info' },
   'habit-saved': { text: 'Today’s habit check-in was saved.', tone: 'info' },
   'habit-cleared': { text: 'Today’s habit check-in was cleared.', tone: 'info' },
