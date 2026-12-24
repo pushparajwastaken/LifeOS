@@ -1,0 +1,6 @@
+/* Academic. Page, panel, row and form styles come from components/layout/page.module.css. */
+
+.subjectLink { display: flex; min-height: 44px; align-items: center; gap: 10px; }
+
+/* The colour the user picked for a subject. It always sits next to the subject's name. */
+.subjectDot { display: inline-block; width: 14px; height: 14px; flex: none; border: 2px solid var(--foreground); border-radius: 2px; }

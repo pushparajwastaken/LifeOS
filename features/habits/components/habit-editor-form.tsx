@@ -60,7 +60,6 @@ export function HabitEditorForm({
       {habit ? <input type="hidden" name="habitId" value={habit.id} /> : null}
       <section className={styles.editorSection} aria-labelledby="habit-basics-title">
         <div className={styles.sectionHeading}>
-          <p className={styles.kicker}>START WITH THE PRACTICE</p>
           <h2 id="habit-basics-title">A habit that fits your life</h2>
           <p>Keep the first version small. You can refine the system as you learn what works.</p>
         </div>
@@ -127,7 +126,6 @@ export function HabitEditorForm({
 
       <section className={styles.editorSection} aria-labelledby="habit-schedule-title">
         <div className={styles.sectionHeading}>
-          <p className={styles.kicker}>MAKE THE CUE PREDICTABLE</p>
           <h2 id="habit-schedule-title">When it belongs in your week</h2>
         </div>
         <FieldSet className={styles.weekdaySet}>
@@ -178,7 +176,6 @@ export function HabitEditorForm({
         <div className={styles.advancedBody}>
           <section className={styles.editorSection} aria-labelledby="identity-title">
             <div className={styles.sectionHeading}>
-              <p className={styles.kicker}>IDENTITY BEFORE INTENSITY</p>
               <h3 id="identity-title">The person you are becoming</h3>
             </div>
             <FieldGroup className={styles.fieldGrid}>
@@ -225,7 +222,6 @@ export function HabitEditorForm({
 
           <section className={styles.editorSection} aria-labelledby="make-easy-title">
             <div className={styles.sectionHeading}>
-              <p className={styles.kicker}>REDUCE THE STARTING COST</p>
               <h3 id="make-easy-title">Make the next attempt easier</h3>
             </div>
             <FieldGroup className={styles.fieldGrid}>
@@ -255,7 +251,6 @@ export function HabitEditorForm({
 
           <section className={styles.editorSection} aria-labelledby="four-laws-title">
             <div className={styles.sectionHeading}>
-              <p className={styles.kicker}>A PRACTICAL CHECK, NOT A SCORE</p>
               <h3 id="four-laws-title">Four ways to improve the system</h3>
               <p>Each prompt is optional. Add one useful adjustment rather than trying to optimize everything at once.</p>
             </div>
@@ -281,7 +276,6 @@ export function HabitEditorForm({
 
           <section className={styles.editorSection} aria-labelledby="relationships-title">
             <div className={styles.sectionHeading}>
-              <p className={styles.kicker}>SYSTEMS CAN SUPPORT EACH OTHER</p>
               <h3 id="relationships-title">Relationships and keystone potential</h3>
               <p>These are your chosen connections, not claims that one habit causes another.</p>
             </div>

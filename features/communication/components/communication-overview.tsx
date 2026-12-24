@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Mic, Plus, Trash2, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Mic, Trash2, Video } from 'lucide-react'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,7 +8,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { addVideoAction, deleteSpeakingAction, deleteVideoAction, logSpeakingAction, moveVideoAction, updateVideoAction } from '../communication-actions'
 import { COMMUNICATION_LIMITS, PRACTICE_TYPES, PRACTICE_TYPE_LABELS, VIDEO_STATUSES, VIDEO_STATUS_LABELS, adjacentStage } from '../communication-domain'
 import type { VideoRow, getCommunicationData } from '../communication-service'
@@ -23,11 +23,11 @@ function VideoCard({ video }: { video: VideoRow }) {
   const back = adjacentStage(video.status, -1)
   const forward = adjacentStage(video.status, 1)
   return (
-    <li className={a.tile} style={{ listStyle: 'none' }}>
-      <span className={styles.itemTitle} style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{video.title}</span>
+    <li className={a.tile}>
+      <span className={styles.itemTitle}>{video.title}</span>
       <span className={a.tileLabel}>{[video.topic, video.duration_seconds ? formatMinutes(Math.round(video.duration_seconds / 60)) : null].filter(Boolean).join(' · ') || 'No topic yet'}</span>
-      {video.video_url ? <a href={video.video_url} target="_blank" rel="noopener noreferrer nofollow" className={styles.subtleLink} style={{ overflowWrap: 'anywhere' }}>Open <ExternalLink size={12} aria-hidden="true" /></a> : null}
-      <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+      {video.video_url ? <a href={video.video_url} target="_blank" rel="noopener noreferrer nofollow" className={styles.subtleLink}>Open <ExternalLink size={12} aria-hidden="true" /></a> : null}
+      <span className={styles.actions}>
         {back ? (
           <form action={moveVideoAction}><input type="hidden" name="videoId" value={video.id} /><input type="hidden" name="direction" value="back" /><IconSubmitButton label={`Move “${video.title}” back to ${VIDEO_STATUS_LABELS[back]}`}><ChevronLeft size={14} aria-hidden="true" /></IconSubmitButton></form>
         ) : null}
@@ -59,7 +59,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>communication</h1>
+          <h1>Communication</h1>
           <StatLine parts={[`${formatMinutes(data.thisWeek.minutes)} practice this week`, data.ratingFourWeeks === null ? null : `rated ${data.ratingFourWeeks} / 5 lately`, plural(data.videos.length - published, 'video') + ' in progress']} />
         </div>
       </header>
@@ -70,7 +70,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
       <section className={styles.panel} aria-label="Over time">
         {data.minutesSeries.some(Boolean) ? (
           <>
-            <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
+            <h2 className={a.zoneTitle}>Last 8 weeks</h2>
             <div className={a.tile}>
               <span className={a.tileLabel}>Speaking practice per week</span>
               <WeeklyBars labels={data.weeks.map(weekLabel)} values={data.minutesSeries} unit="minutes" metricLabel="Practice" />
@@ -81,8 +81,8 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
       </section>
 
       <section className={styles.panel} id="practice" aria-labelledby="practice-heading-list">
-        <div className={styles.sectionHeader}><h2 id="practice-heading-list">speaking practice</h2></div>
-        <AddPanel label="log practice" summaryId="practice-heading" open={addPanelOpen(message)}>
+        <div className={styles.sectionHeader}><h2 id="practice-heading-list">Speaking practice</h2></div>
+        <AddPanel label="Log practice" summaryId="practice-heading" open={addPanelOpen(message)}>
         <form action={logSpeakingAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="speaking-type">Kind of practice</FieldLabel>
@@ -95,7 +95,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
               <select id="speaking-rating" name="rating" className={styles.nativeSelect} defaultValue=""><option value="">Skip</option>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select>
             </Field>
             <Field><FieldLabel htmlFor="speaking-recording">Recording link (optional)</FieldLabel><Input id="speaking-recording" name="recordingUrl" type="url" maxLength={2048} placeholder="https://" /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="speaking-feedback">What would you change next time?</FieldLabel><Textarea id="speaking-feedback" name="feedback" maxLength={COMMUNICATION_LIMITS.feedback} rows={2} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="speaking-feedback">What would you change next time?</FieldLabel><Textarea id="speaking-feedback" name="feedback" maxLength={COMMUNICATION_LIMITS.feedback} rows={2} /></Field>
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Mic size={15} aria-hidden="true" /> Log practice</SubmitButton></div>
         </form>
@@ -105,7 +105,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
             {data.sessions.map((session) => (
               <li key={session.id} className={styles.checkItem}>
                 <span className={styles.statusBadge}>{formatMinutes(session.duration_minutes)}</span>
-                <span className={styles.itemTitle} style={{ overflowWrap: 'anywhere' }}>
+                <span className={styles.itemTitle}>
                   {PRACTICE_TYPE_LABELS[session.practice_type]}{session.self_evaluation ? ` · ${session.self_evaluation}/5` : ''}
                   <span className={styles.itemMeta}>{[time.format(new Date(session.practiced_at)), session.feedback].filter(Boolean).join(' · ')}</span>
                   {session.recording_url ? <a href={session.recording_url} target="_blank" rel="noopener noreferrer nofollow" className={styles.subtleLink}>Recording <ExternalLink size={12} aria-hidden="true" /></a> : null}
@@ -121,25 +121,25 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
       </section>
 
       <section className={styles.panel} id="videos" aria-labelledby="videos-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>VIDEO PIPELINE · {data.videos.length}</p><h2 id="videos-heading">From idea to published</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="videos-heading">Videos <span className={styles.count}>{data.videos.length}</span></h2></div>
         {data.videos.length ? (
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div className={styles.stack}>
             {VIDEO_STATUSES.map((status) => {
               const inStage = data.videos.filter((video) => video.status === status)
               return (
                 <div key={status}>
-                  <h3 className={a.zoneTitle} style={{ marginTop: 0 }}>{VIDEO_STATUS_LABELS[status].toUpperCase()} · {inStage.length}</h3>
-                  {inStage.length ? <ul className={a.eventGrid} style={{ padding: 0, margin: 0 }}>{inStage.map((video) => <VideoCard key={video.id} video={video} />)}</ul> : <p className={styles.mutedNote} style={{ margin: 0 }}>Nothing here.</p>}
+                  <h3 className={a.zoneTitle}>{VIDEO_STATUS_LABELS[status]} <span className={styles.count}>{inStage.length}</span></h3>
+                  {inStage.length ? <ul className={a.eventGrid}>{inStage.map((video) => <VideoCard key={video.id} video={video} />)}</ul> : <p className={styles.mutedNote}>Nothing here.</p>}
                 </div>
               )
             })}
           </div>
-        ) : <p className={styles.mutedNote} style={{ marginTop: 0 }}>No video ideas yet.</p>}
-        <form action={addVideoAction} className={styles.searchForm} style={{ marginTop: 14 }}>
+        ) : <p className={styles.mutedNote}>No video ideas yet.</p>}
+        <form action={addVideoAction} className={styles.searchForm}>
           <label className="sr-only" htmlFor="video-title">Video idea</label>
           <Input id="video-title" name="title" required maxLength={COMMUNICATION_LIMITS.title} placeholder="A video idea" />
           <label className="sr-only" htmlFor="video-topic">Topic</label>
-          <Input id="video-topic" name="topic" maxLength={COMMUNICATION_LIMITS.topic} placeholder="Topic (optional)" style={{ maxWidth: 200 }} />
+          <Input id="video-topic" name="topic" maxLength={COMMUNICATION_LIMITS.topic} placeholder="Topic (optional)" />
           <SubmitButton variant="outline" size="sm" pendingLabel="Adding…"><Video size={14} aria-hidden="true" /> Add idea</SubmitButton>
         </form>
       </section>

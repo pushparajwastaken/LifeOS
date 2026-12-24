@@ -1,0 +1,134 @@
+/* Home: one heavy "now" block, everything else clearly smaller. */
+
+.home { display: flex; width: 100%; max-width: 1080px; min-width: 0; flex-direction: column; gap: 32px; margin: 0 auto; }
+
+.header h1 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+.header p { margin: 6px 0 0; }
+
+/* ---- Now ---- */
+
+/* The one heavy element. It swaps ink and surface, so every token used inside is swapped too. */
+.now {
+  --foreground: #f2f3ee;
+  --card: #111111;
+  --muted-foreground: #b4b8ac;
+  --danger-text: #ff7a6e;
+  --ring: #f2f3ee;
+  --accent: #2b2e27;
+  --shadow-hard: 4px 4px 0 #f2f3ee;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(20px, 4vw, 44px);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: var(--card);
+}
+
+:global(.dark) .now {
+  --foreground: #111111;
+  --card: #f2f3ee;
+  --muted-foreground: #4f544a;
+  --danger-text: #c4261a;
+  --ring: #111111;
+  --accent: #dfe4d8;
+  --shadow-hard: 4px 4px 0 #111111;
+}
+
+.nowLabel { margin: 0; font-size: 17px; font-stretch: 100%; font-weight: 700; }
+
+.nowTitle {
+  max-width: 22ch;
+  margin: 14px 0 0;
+  font-size: clamp(2.25rem, 5.6vw, 4.25rem);
+  font-weight: 850;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+/* A task title can be 200 characters long, so longer ones step down instead of filling the screen. */
+.nowTitle[data-length='medium'] { max-width: 28ch; font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.08; }
+.nowTitle[data-length='long'] { max-width: 60ch; font-size: clamp(1.25rem, 2vw, 1.625rem); font-stretch: 110%; letter-spacing: -0.01em; line-height: 1.25; }
+
+.nowMeta { margin: 16px 0 0; font-size: 17px; }
+.nowActions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 28px; }
+
+/* ---- Next, habits, goals ---- */
+
+.columns {
+  display: grid;
+  grid-template-areas: 'next habits' 'goals habits';
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 40px 48px;
+}
+
+.next { grid-area: next; }
+.habits { grid-area: habits; }
+.goals { grid-area: goals; }
+
+.section { min-width: 0; padding-top: 12px; border-top: 2px solid var(--foreground); }
+.sectionHeader { display: flex; min-height: 36px; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.sectionHeader h2 { margin: 0; font-size: 20px; }
+
+.link { display: inline-flex; min-height: 36px; align-items: center; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.link:hover { text-decoration-thickness: 3px; }
+
+.list { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; min-width: 0; align-items: flex-start; gap: 16px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.row:first-child { border-top: 0; }
+.rowText { min-width: 0; flex: 1; }
+.rowTitle { display: block; font-weight: 600; overflow-wrap: anywhere; }
+a.rowTitle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rowTitleDone { color: var(--muted-foreground); text-decoration: line-through; }
+
+.meta { color: var(--muted-foreground); font-size: 15px; }
+.metaOverdue { color: var(--danger-text); font-weight: 700; }
+.metaOverdue svg { display: inline-block; margin-right: 5px; vertical-align: -2px; }
+
+.habitRow { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.habitRow .rowText { flex: 1 1 130px; }
+.habitForm { flex: 0 1 auto; }
+
+.check {
+  composes: press from global;
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  margin: 0 4px 4px 0;
+  padding: 0;
+  color: transparent;
+  background: var(--card);
+}
+
+/* 44px touch area around a 24px box. */
+.check::after { position: absolute; inset: -12px; content: ''; }
+.check:hover, .check:focus-visible { color: var(--foreground); }
+
+.empty { margin: 8px 0 0; color: var(--muted-foreground); }
+.empty a { color: var(--foreground); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.add { margin-top: 16px; }
+
+.addForm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 12px; }
+.addForm label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
+
+.footer { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+
+@media (max-width: 900px) {
+  .columns { grid-template-areas: 'next' 'habits' 'goals'; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 36px; }
+}
+
+@media (max-width: 640px) {
+  .home { gap: 28px; }
+  .link { min-height: 44px; }
+  .nowActions { width: 100%; }
+  .addForm { grid-template-columns: minmax(0, 1fr) auto; }
+  .addForm > :first-child { grid-column: 1 / -1; }
+  a.rowTitle, .empty a { display: flex; min-height: 44px; align-items: center; }
+}

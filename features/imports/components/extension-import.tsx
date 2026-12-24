@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Puzzle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { stageExtensionImportAction } from '../import-actions'
 
 // Protocol shared with extension/src/lib.js (content script). Messages are accepted only from this window
@@ -83,7 +83,7 @@ export function ExtensionImport() {
   const busy = status === 'waiting' || status === 'sending'
   return (
     <section className={styles.panel} aria-labelledby="extension-title">
-      <div className={styles.sectionHeader}><div><p className={styles.kicker}>OR USE THE EXTENSION</p><h2 id="extension-title">Choose folders straight from Chrome</h2></div></div>
+      <div className={styles.sectionHeader}><h2 id="extension-title">Or choose folders straight from Chrome</h2></div>
       {status === 'checking' ? <p className={styles.mutedNote} role="status">Looking for the LifeOS Bookmarks extension…</p> : null}
       {status === 'missing' ? (
         <p className={styles.mutedNote}>The LifeOS Bookmarks extension is not installed in this browser. It is optional: the file upload above works without it. To try it, build it with <code>node scripts/build-extension.mjs</code> and load <code>extension/dist</code> as an unpacked extension (chrome://extensions → Developer mode).</p>

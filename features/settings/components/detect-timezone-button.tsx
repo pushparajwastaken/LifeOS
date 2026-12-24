@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import styles from '@/components/layout/page.module.css'
 import { Button } from '@/components/ui/button'
 
 /** Selects this device's timezone in the picker (the user still saves the form). */
@@ -21,9 +22,9 @@ export function DetectTimeZoneButton({ selectId }: { selectId: string }) {
     setMessage(`Selected ${zone}. Save to apply it.`)
   }
   return (
-    <span style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+    <span className={styles.actions}>
       <Button type="button" variant="outline" size="sm" onClick={detect}>Use this device’s timezone</Button>
-      {message ? <span role="status" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{message}</span> : null}
+      {message ? <span role="status" className={styles.itemMeta}>{message}</span> : null}
     </span>
   )
 }

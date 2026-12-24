@@ -3,7 +3,7 @@ import { BookMarked, ExternalLink, Search } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createResourceAction } from '../resource-actions'
 import { RESOURCE_STATUSES, RESOURCE_STATUS_LABELS, RESOURCE_TYPES, RESOURCE_TYPE_LABELS, type ResourceFilters } from '../resource-domain'
 import type { LibraryData } from '../resource-service'
@@ -36,12 +36,10 @@ export function LibraryOverview({ data, filters, notice }: { data: LibraryData; 
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>library</h1>
+          <h1>Library</h1>
           <StatLine parts={[`${activeCount} to learn`, `${data.counts.completed} completed`]} />
         </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="/library/import" className={styles.subtleLink}>import bookmarks</Link>
-        </div>
+        <Link href="/library/import" className={styles.subtleLink}>Import bookmarks</Link>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
@@ -49,24 +47,24 @@ export function LibraryOverview({ data, filters, notice }: { data: LibraryData; 
       {data.truncated ? <p className={styles.notice} role="status">Showing the 300 most recent matches. Search or filter to narrow the list.</p> : null}
 
       <section className={styles.panel} aria-labelledby="library-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{data.resources.length === 1 ? '1 RESOURCE' : `${data.resources.length} RESOURCES`}</p><h2 id="library-title">Your library</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="library-title">Your library <span className={styles.count}>{data.resources.length}</span></h2></div>
         <form method="get" action="/library" className={styles.searchForm} role="search">
           {filters.status !== 'active' ? <input type="hidden" name="status" value={filters.status} /> : null}
           <label className="sr-only" htmlFor="library-search">Search resources</label>
           <Input id="library-search" name="q" defaultValue={filters.query ?? ''} placeholder="Search titles, categories and notes" />
           <label className="sr-only" htmlFor="library-type">Type</label>
-          <select id="library-type" name="type" className={styles.nativeSelect} style={{ width: 'auto' }} defaultValue={filters.type}>
+          <select id="library-type" name="type" className={styles.nativeSelect} defaultValue={filters.type}>
             <option value="all">All types</option>
             {RESOURCE_TYPES.map((type) => <option key={type} value={type}>{RESOURCE_TYPE_LABELS[type]}</option>)}
           </select>
           <label className="sr-only" htmlFor="library-quest">Quest</label>
-          <select id="library-quest" name="quest" className={styles.nativeSelect} style={{ width: 'auto' }} defaultValue={filters.questId ?? ''}>
+          <select id="library-quest" name="quest" className={styles.nativeSelect} defaultValue={filters.questId ?? ''}>
             <option value="">Any quest</option>
             {data.quests.map((quest) => <option key={quest.id} value={quest.id}>{quest.title}</option>)}
           </select>
           <button type="submit" className={styles.subtleLink}><Search size={14} aria-hidden="true" /> Apply</button>
         </form>
-        <nav className={styles.filterTabs} aria-label="Filter by status" style={{ marginTop: 12 }}>
+        <nav className={styles.filterTabs} aria-label="Filter by status">
           {STATUS_TABS.map(({ value, label }) => (
             <Link key={value} href={href(filters, { status: value })} className={styles.filterTab} aria-current={filters.status === value ? 'page' : undefined}>{label}</Link>
           ))}
@@ -104,7 +102,7 @@ export function LibraryOverview({ data, filters, notice }: { data: LibraryData; 
       </section>
 
       <section className={styles.panel} id="add-resource" aria-labelledby="add-resource-title">
-        <AddPanel label="add resource" summaryId="add-resource-title" open={addPanelOpen(message)}>
+        <AddPanel label="Add resource" summaryId="add-resource-title" open={addPanelOpen(message)}>
         <ResourceForm action={createResourceAction} returnTo="/library" submitLabel="Save resource" />
         </AddPanel>
       </section>

@@ -1,24 +1,12 @@
 'use client'
 
-import Link from 'next/link'
-import { useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import styles from '@/features/quests/quests.module.css'
+import { AppShell } from '@/components/layout/app-shell'
+import { PageError } from '@/components/layout/page-error'
 
 export default function PhysicalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => {
-    console.error('[LifeOS] Physical page failed to render:', error.digest ?? 'unknown error')
-  }, [error])
-
   return (
-    <main className={styles.errorPage}>
-      <p className={styles.kicker}>PHYSICAL</p>
-      <h1>This page could not be loaded.</h1>
-      <p className={styles.mutedNote}>Your entries were not changed. You can retry or return to the overview.</p>
-      <div className={styles.errorActions}>
-        <Button type="button" onClick={() => reset()}>Try again</Button>
-        <Link href="/" className={styles.subtleLink}>Return to overview</Link>
-      </div>
-    </main>
+    <AppShell>
+      <PageError page="Physical" title="Physical could not be loaded" message="Your entries were not changed. Try again, or go back to Home." error={error} reset={reset} />
+    </AppShell>
   )
 }

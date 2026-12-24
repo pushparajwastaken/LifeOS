@@ -10,7 +10,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createBookAction, deleteReadingAction, logReadingAction, setBookStatusAction } from '../intellectual-actions'
 import { BOOK_LIMITS, BOOK_STATUSES, BOOK_STATUS_LABELS, type BookStatus } from '../intellectual-domain'
 import type { BookView, getIntellectualData } from '../intellectual-service'
@@ -32,12 +32,12 @@ export function progressText(book: BookView): string {
 
 function QuickLog({ book, today }: { book: BookView; today: string }) {
   return (
-    <form action={logReadingAction} className={styles.searchForm} style={{ marginTop: 10 }}>
+    <form action={logReadingAction} className={styles.searchForm}>
       <input type="hidden" name="bookId" value={book.id} />
       <input type="hidden" name="returnTo" value="list" />
       <input type="hidden" name="date" value={today} />
-      <Input name="pages" inputMode="numeric" maxLength={4} placeholder="Pages" aria-label={`Pages read today in ${book.title}`} style={{ width: 90 }} />
-      <Input name="minutes" inputMode="numeric" maxLength={4} placeholder="Minutes" aria-label={`Minutes read today in ${book.title}`} style={{ width: 100 }} />
+      <Input name="pages" inputMode="numeric" maxLength={4} placeholder="Pages" aria-label={`Pages read today in ${book.title}`} className={styles.shortInput} />
+      <Input name="minutes" inputMode="numeric" maxLength={4} placeholder="Minutes" aria-label={`Minutes read today in ${book.title}`} className={styles.shortInput} />
       <SubmitButton variant="outline" size="sm" pendingLabel="Saving…"><Plus size={14} aria-hidden="true" /> Log today</SubmitButton>
     </form>
   )
@@ -53,10 +53,10 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>intellectual</h1>
+          <h1>Intellectual</h1>
           <StatLine parts={[`${plural(data.thisWeek.pages, 'page')} this week`, `${reading.length} reading now`, `${data.finishedThisYear} finished this year`]} />
         </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}>
+        <div className={styles.inlineForm}>
           <Link href="/knowledge" className={styles.subtleLink}><Library size={15} aria-hidden="true" /> {plural(data.noteCount, 'note')}</Link>
         </div>
       </header>
@@ -67,7 +67,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
       <section className={styles.panel} aria-label="Over time">
         {hasHistory ? (
           <>
-            <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
+            <h2 className={a.zoneTitle}>Last 8 weeks</h2>
             <div className={a.eventGrid}>
               <div className={a.tile}>
                 <span className={a.tileLabel}>Pages read per week</span>
@@ -86,11 +86,11 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
 
       {reading.length ? (
         <section className={styles.panel} aria-labelledby="reading-heading">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>CURRENTLY READING · {reading.length}</p><h2 id="reading-heading">On the nightstand</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="reading-heading">Reading now <span className={styles.count}>{reading.length}</span></h2></div>
           <div className={a.eventGrid}>
             {reading.map((book) => (
               <div key={book.id} className={a.tile}>
-                <Link href={`/intellectual/books/${book.id}`} className={styles.itemTitle} style={{ fontSize: 15, fontWeight: 600 }}>{book.title}</Link>
+                <Link href={`/intellectual/books/${book.id}`} className={styles.itemTitle}>{book.title}</Link>
                 {book.author ? <span className={a.tileLabel}>{book.author}</span> : null}
                 {book.progress.percent !== null ? <Progress value={book.progress.percent} aria-label={`${book.title} progress`} /> : null}
                 <span className={a.tileLabel}>{progressText(book)}{book.lastRead ? ` · last read ${dayLabel(book.lastRead, today).toLowerCase()}` : ''}</span>
@@ -108,7 +108,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
       ) : null}
 
       <section className={styles.panel} aria-labelledby="books-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{plural(data.books.length, 'BOOK').toUpperCase()}</p><h2 id="books-heading">Your books</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="books-heading">Your books</h2></div>
         <nav className={styles.filterTabs} aria-label="Filter books by status">
           {(['all', ...BOOK_STATUSES] as Filter[]).map((tab) => (
             <Link key={tab} href={tab === 'all' ? '/intellectual' : `/intellectual?status=${tab}`} className={styles.filterTab} aria-current={filter === tab ? 'page' : undefined}>
@@ -120,8 +120,8 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
           <ul className={styles.questList}>
             {listed.map((book) => (
               <li key={book.id} className={styles.questRow}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <Link href={`/intellectual/books/${book.id}`}><h3 style={{ overflowWrap: 'anywhere' }}>{book.title}</h3></Link>
+                <div>
+                  <Link href={`/intellectual/books/${book.id}`}><h3>{book.title}</h3></Link>
                   <div className={styles.questMeta}>
                     {book.author ? <span>{book.author}</span> : null}
                     <span>{progressText(book)}</span>
@@ -145,7 +145,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
 
       {data.recent.length ? (
         <section className={styles.panel} aria-labelledby="recent-heading">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>LAST TWO WEEKS</p><h2 id="recent-heading">Reading log</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="recent-heading">Reading in the last two weeks</h2></div>
           <ul className={styles.itemList}>
             {data.recent.map((session) => (
               <li key={session.id} className={styles.checkItem}>
@@ -163,10 +163,10 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
       ) : null}
 
       <section className={styles.panel} id="add-book" aria-labelledby="add-book-heading">
-        <AddPanel label="add book" summaryId="add-book-heading" open={addPanelOpen(message)}>
+        <AddPanel label="Add book" summaryId="add-book-heading" open={addPanelOpen(message)}>
         <form action={createBookAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="book-title">Title</FieldLabel><Input id="book-title" name="title" required maxLength={BOOK_LIMITS.title} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="book-title">Title</FieldLabel><Input id="book-title" name="title" required maxLength={BOOK_LIMITS.title} /></Field>
             <Field><FieldLabel htmlFor="book-author">Author</FieldLabel><Input id="book-author" name="author" maxLength={BOOK_LIMITS.author} /></Field>
             <Field><FieldLabel htmlFor="book-pages">Pages (optional)</FieldLabel><Input id="book-pages" name="totalPages" inputMode="numeric" maxLength={5} /></Field>
             <Field><FieldLabel htmlFor="book-status">Status</FieldLabel>

@@ -12,7 +12,7 @@ import {
 } from '../quest-domain'
 import { formatDateKey, formatMinutes, formatTimestamp, resolveNotice } from '../quest-notices'
 import type { QuestDetailData } from '../quest-service'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { MilestonesPanel, ObjectivesPanel } from './quest-checklists'
 import { QuestEditorForm } from './quest-editor-form'
 import { QuestNotesPanel } from './quest-notes-panel'
@@ -49,7 +49,7 @@ export function QuestDetail({ data, sessions, resources, timeZone, notice, undoI
       <Link href="/quests" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> All quests</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>{QUEST_PILLAR_LABELS[quest.pillar].toUpperCase()} · {QUEST_STRUCTURE_LABELS[quest.structure].toUpperCase()} QUEST</p>
+          <p className={styles.kicker}>{QUEST_PILLAR_LABELS[quest.pillar]} · {QUEST_STRUCTURE_LABELS[quest.structure]} quest</p>
           <h1>{quest.title}</h1>
           {quest.description ? <p className={styles.description}>{quest.description}</p> : null}
         </div>
@@ -63,7 +63,7 @@ export function QuestDetail({ data, sessions, resources, timeZone, notice, undoI
         <div className={styles.stack}>
           <section className={styles.panel} aria-labelledby="progress-title">
             <div className={styles.sectionHeader}>
-              <div><p className={styles.kicker}>PROGRESS</p><h2 id="progress-title">{progress.kind === 'milestones' ? 'Path progress' : 'Exploration so far'}</h2></div>
+              <h2 id="progress-title">{progress.kind === 'milestones' ? 'Progress' : 'Exploration so far'}</h2>
             </div>
             {progress.kind === 'milestones' ? (
               progress.total > 0 ? (
@@ -87,7 +87,7 @@ export function QuestDetail({ data, sessions, resources, timeZone, notice, undoI
         <div className={styles.stack}>
           <section className={styles.panel} aria-labelledby="status-title">
             <div className={styles.sectionHeader}>
-              <div><p className={styles.kicker}>STATUS</p><h2 id="status-title">{QUEST_STATUS_LABELS[quest.status]}</h2></div>
+              <h2 id="status-title">Status: {QUEST_STATUS_LABELS[quest.status].toLowerCase()}</h2>
             </div>
             <div className={styles.statusActions}>
               {transitions.map((to) => (
@@ -102,7 +102,7 @@ export function QuestDetail({ data, sessions, resources, timeZone, notice, undoI
             </div>
             <dl className={styles.factList}>
               {facts.map(([label, value]) => (
-                <div key={label} style={{ display: 'contents' }}><dt>{label}</dt><dd>{value}</dd></div>
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>
           </section>

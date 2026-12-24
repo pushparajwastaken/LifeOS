@@ -3,13 +3,13 @@
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 
 type SubmitButtonProps = {
   children: React.ReactNode
   pendingLabel: string
   variant?: 'default' | 'outline' | 'secondary' | 'destructive' | 'ghost'
-  size?: 'default' | 'sm'
+  size?: 'default' | 'sm' | 'lg'
   className?: string
   ariaLabel?: string
 }

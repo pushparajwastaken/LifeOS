@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, BookOpenCheck, Leaf, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
 import {
@@ -15,7 +14,6 @@ import {
   isHabitScheduledOnDate,
   makeHabitLogMap,
   type Habit,
-  type HabitLog,
 } from '../habit-domain'
 import type { HabitManagementData } from '../habit-service'
 import { HabitEditorForm } from './habit-editor-form'
@@ -77,8 +75,8 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>habits</h1>
-          <StatLine parts={[todayHabits.length ? `${todayCompleted} / ${todayHabits.length} done today` : 'nothing scheduled today', week.percentage === null ? null : `${week.percentage}% this week`, plural(activeHabits.length, 'active habit')]} />
+          <h1>Habits</h1>
+          <StatLine parts={[todayHabits.length ? `${todayCompleted} / ${todayHabits.length} done today` : 'Nothing scheduled today', week.percentage === null ? null : `${week.percentage}% this week`, plural(activeHabits.length, 'active habit')]} />
         </div>
       </header>
 
@@ -94,8 +92,8 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
       <div className={styles.overviewGrid}>
         <section className={styles.panel} aria-labelledby="today-habits-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>TODAY, IN YOUR TIMEZONE</p><h2 id="today-habits-title">Today&apos;s scheduled habits</h2></div>
-            <Link href="/" className={styles.subtleLink}>Dashboard <ArrowRight size={14} aria-hidden="true" /></Link>
+            <h2 id="today-habits-title">Today&apos;s habits</h2>
+            <Link href="/" className={styles.subtleLink}>Go to Home <ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
           <div className={styles.todayProgress}>
             <Progress value={todayHabits.length ? (todayCompleted / todayHabits.length) * 100 : 0} aria-label="Today’s full-target completion" className={styles.progress} />
@@ -119,17 +117,17 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
 
         <section className={styles.panel} aria-labelledby="consistency-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>PROGRESS WITHOUT PERFECT STREAKS</p><h2 id="consistency-title">A rhythm, not a score</h2></div>
+            <h2 id="consistency-title">Weekly consistency</h2>
           </div>
           <WeeklyConsistencyChart habits={activeHabits} logs={data.logs} today={data.today} />
-          <Observation data={data} failureInsight={failureInsight} bestRecent={bestRecent} />
+          <Observation failureInsight={failureInsight} bestRecent={bestRecent} />
         </section>
       </div>
 
       {needsAttention.length ? (
         <section className={styles.panel} aria-labelledby="attention-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>A SYSTEM TO ADJUST, NOT A PERSON TO BLAME</p><h2 id="attention-title">Habits asking for a closer look</h2></div>
+            <h2 id="attention-title">Habits to look at again</h2>
           </div>
           <ul className={styles.attentionList}>
             {needsAttention.map((habit) => {
@@ -143,7 +141,7 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
       {recentlyEstablished.length ? (
         <section className={styles.panel} aria-labelledby="recent-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>NEW TO YOUR ROUTINE</p><h2 id="recent-title">Recently established</h2></div>
+            <h2 id="recent-title">Recently started</h2>
           </div>
           <ul className={styles.recentList}>
             {recentlyEstablished.slice(0, 6).map((habit) => (
@@ -155,7 +153,7 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
 
       <section className={styles.panel} aria-labelledby="all-habits-title">
         <div className={styles.sectionHeader}>
-          <div><p className={styles.kicker}>YOUR PERSONAL SYSTEM</p><h2 id="all-habits-title">All active habits</h2></div>
+          <h2 id="all-habits-title">All active habits</h2>
           <span className={styles.mutedText}>{activeHabits.length} saved</span>
         </div>
         {activeHabits.length ? (
@@ -188,26 +186,20 @@ export function HabitOverview({ data, notice }: { data: HabitManagementData; not
           <p className={styles.mutedText}>Archiving stops new opportunities; saved history stays available.</p>
         </details>
       ) : null}
-
-      <footer className={styles.pageFooter}>LifeOS / A practice, not a finish line. Misses are information; your history stays yours.</footer>
     </div>
   )
 }
 
-
 function Observation({
-  data,
   failureInsight,
   bestRecent,
 }: {
-  data: HabitManagementData
   failureInsight: ReturnType<typeof getCommonFailureInsight>
   bestRecent: { habit: Habit; metrics: ReturnType<typeof getPeriodMetrics> } | undefined
 }) {
   if (failureInsight) {
     return (
       <aside className={styles.observation} aria-label="Observed barrier and experiment">
-        <Badge variant="outline">Observation · not a judgment</Badge>
         <p><strong>Most recorded barrier:</strong> {failureInsight.label.toLowerCase()} in {failureInsight.count} reflections.</p>
         <small>One experiment to consider: {failureInsight.suggestion}</small>
       </aside>
@@ -216,7 +208,6 @@ function Observation({
   if (bestRecent && bestRecent.metrics.opportunities >= 4) {
     return (
       <aside className={styles.observation} aria-label="Recent consistency observation">
-        <Badge variant="outline">A small pattern in your records</Badge>
         <p><strong>{bestRecent.habit.name}</strong> has {bestRecent.metrics.completed} full completions across {bestRecent.metrics.opportunities} scheduled opportunities in the last 30 days.</p>
         <small>This is a description of your records, not a claim about what caused them.</small>
       </aside>
@@ -224,9 +215,7 @@ function Observation({
   }
   return (
     <aside className={styles.observation} aria-label="Habit insight guidance">
-      <Badge variant="outline">Observations appear with evidence</Badge>
-      <p>After a few scheduled check-ins or reflections, this space can surface a useful pattern.</p>
-      <small>Nothing is inferred from missing or invented activity.</small>
+      <p>After a few check-ins, patterns in your records show up here.</p>
     </aside>
   )
 }

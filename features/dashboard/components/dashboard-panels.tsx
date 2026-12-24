@@ -1,23 +1,32 @@
 import Link from 'next/link'
 import {
   Check,
-  ChevronRight,
+  TriangleAlert,
 } from 'lucide-react'
-import { PillarActivityChart } from '@/features/dashboard/components/pillar-activity-chart'
 import { AddPanel } from '@/components/ui/add-panel'
+import { buttonVariants } from '@/components/ui/button'
+import { Figures } from '@/components/ui/figures'
+import { Input } from '@/components/ui/input'
+import page from '@/components/layout/page.module.css'
 import { HabitCheckInForm } from '@/features/habits/components/habit-check-in-form'
+import { formatDuration } from '@/features/learning/learning-domain'
+import { SubmitButton } from '@/features/quests/components/submit-button'
 import { completeTaskAction, createTaskAction } from '@/features/dashboard/dashboard-actions'
 import {
-  DASHBOARD_PILLARS,
   getLocalDateKey,
   type DashboardGoal,
   type DashboardHabit,
   type DashboardHabitLog,
-  type DashboardPillarId,
   type DashboardTask,
 } from '@/features/dashboard/dashboard-service'
+import styles from '../home.module.css'
 
-const pillarIds = new Set<string>(DASHBOARD_PILLARS.map(({ id }) => id))
+
+function titleLength(title: string): 'medium' | 'long' | undefined {
+  if (title.length > 90) return 'long'
+  if (title.length > 36) return 'medium'
+  return undefined
+}
 
 export function FocusPanel({
   task,
@@ -28,21 +37,33 @@ export function FocusPanel({
   today: string
   timeZone: string
 }) {
-  return (
-    <section className="home-section" aria-labelledby="home-focus-title">
-      <h2 className="home-label" id="home-focus-title">focus</h2>
-      {task ? (
-        <div className="home-row home-focus">
-          <form action={completeTaskAction} className="home-check-form">
-            <input type="hidden" name="taskId" value={task.id} />
-            <button className="home-check" type="submit" aria-label={`Mark ${task.title} complete`}><Check size={11} aria-hidden="true" /></button>
-          </form>
-          <span className="home-title">{task.title}</span>
-          <TaskMeta task={task} today={today} timeZone={timeZone} />
+  if (!task) {
+    return (
+      <section className={styles.now} aria-labelledby="home-focus-title">
+        <h2 className={styles.nowLabel} id="home-focus-title">Now</h2>
+        <p className={styles.nowTitle}>Nothing waiting</p>
+        <p className={styles.nowMeta}>Add a task below, or plan the day first.</p>
+        <div className={styles.nowActions}>
+          <Link className={buttonVariants({ size: 'lg' })} href="/planner">Plan your day</Link>
         </div>
-      ) : (
-        <p className="home-empty">Nothing in your queue. Add one small next step below, or <Link href="/planner">open the planner</Link>.</p>
-      )}
+      </section>
+    )
+  }
+
+  return (
+    <section className={styles.now} aria-labelledby="home-focus-title">
+      <h2 className={styles.nowLabel} id="home-focus-title">{task.status === 'in_progress' ? 'Now, in progress' : 'Now'}</h2>
+      <p className={styles.nowTitle} data-length={titleLength(task.title)}>{task.title}</p>
+      <TaskMeta task={task} today={today} timeZone={timeZone} className={styles.nowMeta} />
+      <div className={styles.nowActions}>
+        <form action={completeTaskAction}>
+          <input type="hidden" name="taskId" value={task.id} />
+          <SubmitButton size="lg" pendingLabel="Saving…" ariaLabel={`Mark ${task.title} done`}>
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" /> Mark done
+          </SubmitButton>
+        </form>
+        <Link className={styles.link} href="/planner">Plan your day</Link>
+      </div>
     </section>
   )
 }
@@ -61,28 +82,30 @@ export function HabitsPanel({
   const visibleHabits = habits.slice(0, 5)
 
   return (
-    <section className="home-section" aria-labelledby="home-habits-title">
-      <div className="home-label-row">
-        <h2 className="home-label" id="home-habits-title">habits</h2>
-        {habits.length ? <span className="home-faint">{done} / {habits.length}</span> : null}
+    <section className={`${styles.section} ${styles.habits}`} aria-labelledby="home-habits-title">
+      <div className={styles.sectionHeader}>
+        <h2 id="home-habits-title">Habits today</h2>
+        {habits.length ? <span className={styles.meta}><Figures>{`${done} of ${habits.length} done`}</Figures></span> : null}
       </div>
       {visibleHabits.length > 0 ? (
-        <ul className="home-list">
+        <ul className={styles.list}>
           {visibleHabits.map((habit) => {
             const log = logsByHabitId.get(habit.id)
             const logged = isLoggedHabit(log)
             return (
-              <li className="home-row" key={habit.id}>
-                <Link className={`home-title${logged ? ' home-title-done' : ''}`} href={`/habits/${habit.id}`} title={habitStatusLabel(log)}>{habit.name}</Link>
-                <span className="home-habit-actions"><HabitCheckInForm habit={habit} date={today} log={log} origin="dashboard" compact /></span>
+              <li className={`${styles.row} ${styles.habitRow}`} key={habit.id}>
+                <div className={styles.rowText}>
+                  <Link className={`${styles.rowTitle}${logged ? ` ${styles.rowTitleDone}` : ''}`} href={`/habits/${habit.id}`} title={habitStatusLabel(log)}>{habit.name}</Link>
+                </div>
+                <div className={styles.habitForm}><HabitCheckInForm habit={habit} date={today} log={log} origin="dashboard" compact /></div>
               </li>
             )
           })}
         </ul>
       ) : (
-        <p className="home-empty">No habits scheduled today. Unscheduled days are not misses.</p>
+        <p className={styles.empty}>No habits scheduled today. Unscheduled days are not misses.</p>
       )}
-      {habits.length > visibleHabits.length ? <p className="home-faint"><Link href="/habits">{habits.length - visibleHabits.length} more today →</Link></p> : null}
+      {habits.length > visibleHabits.length ? <Link className={styles.link} href="/habits">{habits.length - visibleHabits.length} more today</Link> : null}
     </section>
   )
 }
@@ -99,38 +122,48 @@ export function TasksPanel({
   addOpen?: boolean
 }) {
   return (
-    <section className="home-section" aria-labelledby="home-next-title">
-      <div className="home-label-row">
-        <h2 className="home-label" id="home-next-title">next</h2>
-        <Link className="home-faint" href="/tasks">all tasks →</Link>
+    <section className={`${styles.section} ${styles.next}`} aria-labelledby="home-next-title">
+      <div className={styles.sectionHeader}>
+        <h2 id="home-next-title">Next</h2>
+        <Link className={styles.link} href="/tasks">All tasks</Link>
       </div>
       {tasks.length > 0 ? (
-        <ul className="home-list">
+        <ul className={styles.list}>
           {tasks.map((task) => (
-            <li className="home-row" key={task.id}>
-              <form action={completeTaskAction} className="home-check-form">
+            <li className={styles.row} key={task.id}>
+              <form action={completeTaskAction}>
                 <input type="hidden" name="taskId" value={task.id} />
-                <button className="home-check" type="submit" aria-label={`Mark ${task.title} complete`}><Check size={11} aria-hidden="true" /></button>
+                <button className={styles.check} type="submit" aria-label={`Mark ${task.title} done`}><Check size={16} strokeWidth={3} aria-hidden="true" /></button>
               </form>
-              <span className="home-title">{task.title}</span>
-              <TaskMeta task={task} today={today} timeZone={timeZone} />
+              <div className={styles.rowText}>
+                <span className={styles.rowTitle}>{task.title}</span>
+                <TaskMeta task={task} today={today} timeZone={timeZone} className={styles.meta} />
+              </div>
             </li>
           ))}
         </ul>
-      ) : null}
-      <AddPanel label="add task" open={addOpen}>
-        <form action={createTaskAction} className="home-add-form">
-          <label className="sr-only" htmlFor="new-task-title">New task</label>
-          <input id="new-task-title" name="title" type="text" maxLength={160} required placeholder="Call the dentist" />
-          <label className="sr-only" htmlFor="new-task-priority">Task priority</label>
-          <select id="new-task-priority" name="priority" defaultValue="medium">
-            <option value="high">high</option>
-            <option value="medium">medium</option>
-            <option value="low">low</option>
-          </select>
-          <button className="home-add-button" type="submit">add</button>
-        </form>
-      </AddPanel>
+      ) : (
+        <p className={styles.empty}>Nothing else is queued.</p>
+      )}
+      <div className={styles.add}>
+        <AddPanel label="Add task" open={addOpen}>
+          <form action={createTaskAction} className={styles.addForm}>
+            <div>
+              <label htmlFor="new-task-title">Task</label>
+              <Input id="new-task-title" name="title" type="text" maxLength={160} required placeholder="Call the dentist" />
+            </div>
+            <div>
+              <label htmlFor="new-task-priority">Priority</label>
+              <select id="new-task-priority" name="priority" className={page.nativeSelect} defaultValue="medium">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <SubmitButton pendingLabel="Adding…">Add</SubmitButton>
+          </form>
+        </AddPanel>
+      </div>
     </section>
   )
 }
@@ -138,67 +171,41 @@ export function TasksPanel({
 export function GoalsPanel({ goals }: { goals: DashboardGoal[] }) {
   const visible = goals.slice(0, 3)
   return (
-    <section className="home-section" aria-labelledby="home-goals-title">
-      <div className="home-label-row">
-        <h2 className="home-label" id="home-goals-title">goals</h2>
-        <Link className="home-faint" href="/goals">all goals →</Link>
+    <section className={`${styles.section} ${styles.goals}`} aria-labelledby="home-goals-title">
+      <div className={styles.sectionHeader}>
+        <h2 id="home-goals-title">Goals</h2>
+        <Link className={styles.link} href="/goals">All goals</Link>
       </div>
       {visible.length > 0 ? (
-        <ul className="home-list">
+        <ul className={styles.list}>
           {visible.map((goal) => (
-            <li className="home-row" key={goal.id}>
-              <Link className="home-title" href={`/goals/${goal.id}`}>{goal.title}</Link>
-              <span className="home-meta">ends {goalEndLabel(goal.ends_on).toLowerCase()}</span>
+            <li className={styles.row} key={goal.id}>
+              <div className={styles.rowText}>
+                <Link className={styles.rowTitle} href={`/goals/${goal.id}`}>{goal.title}</Link>
+                <span className={styles.meta}><Figures>{`Ends ${goalEndLabel(goal.ends_on)}`}</Figures></span>
+              </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="home-empty">No active goals yet. <Link href="/goals">Set one when you are ready.</Link></p>
+        <p className={styles.empty}>No active goals yet. <Link href="/goals">Set a goal</Link></p>
       )}
     </section>
   )
 }
 
-function TaskMeta({ task, today, timeZone }: { task: DashboardTask; today: string; timeZone: string }) {
+function TaskMeta({ task, today, timeZone, className }: { task: DashboardTask; today: string; timeZone: string; className: string }) {
   const due = task.due_at ? taskDueLabel(task.due_at, today, timeZone) : null
   const overdue = due === 'Overdue'
-  return <span className={`home-meta${overdue ? ' home-meta-overdue' : ''}`}>{[due?.toLowerCase(), task.estimated_minutes ? `${task.estimated_minutes} min` : null].filter(Boolean).join(' · ')}</span>
-}
-
-export function PillarPanel({
-  items,
-}: {
-  items: Array<{ id: DashboardPillarId; label: string; tasks: number; habits: number; goals: number }>
-}) {
+  const estimate = task.estimated_minutes ? formatDuration(task.estimated_minutes) : null
+  if (!due && !estimate) return null
   return (
-    <section className="panel pillar-overview-panel" aria-labelledby="pillar-overview-title">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">FIVE WAYS TO GROW</p>
-          <h2 id="pillar-overview-title">Activity across your pillars</h2>
-        </div>
-        <Link className="text-link" href="/analytics">
-          Explore analytics <ChevronRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-      <p className="panel-description">A count of active saved records—not a measure of progress.</p>
-      <PillarActivityChart items={items} />
-    </section>
+    <p className={className}>
+      {overdue ? <span className={styles.metaOverdue}><TriangleAlert size={15} strokeWidth={2.5} aria-hidden="true" />Overdue</span> : due ? <Figures>{due}</Figures> : null}
+      {due && estimate ? ' · ' : null}
+      {estimate ? <Figures>{estimate}</Figures> : null}
+    </p>
   )
-}
-
-export function getPillarCounts(data: {
-  tasks: DashboardTask[]
-  habits: DashboardHabit[]
-  goals: DashboardGoal[]
-}) {
-  return DASHBOARD_PILLARS.map(({ id, label }) => ({
-    id,
-    label,
-    tasks: data.tasks.filter((task) => normalizePillarId(task.pillar) === id).length,
-    habits: data.habits.filter((habit) => normalizePillarId(habit.pillar) === id).length,
-    goals: data.goals.filter((goal) => normalizePillarId(goal.pillar) === id).length,
-  }))
 }
 
 export function isLoggedHabit(log: DashboardHabitLog | undefined): boolean {
@@ -212,11 +219,6 @@ export function habitStatusLabel(log: DashboardHabitLog | undefined): string {
   if (log.status === 'skipped') return 'Skipped today'
   if (log.status === 'rest') return 'Rest day'
   return 'Logged today'
-}
-
-function normalizePillarId(value: string | null | undefined): DashboardPillarId | null {
-  const normalized = value?.trim().toLowerCase().replaceAll('_', ' ')
-  return normalized && pillarIds.has(normalized) ? normalized as DashboardPillarId : null
 }
 
 function taskDueLabel(dueAt: string, today: string, timeZone: string): string {

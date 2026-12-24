@@ -6,7 +6,7 @@ import { getQuestListData } from '@/features/quests/quest-service'
 import { getPageSession } from '@/lib/page-session'
 
 export const metadata: Metadata = {
-  title: 'Side Quests',
+  title: 'Side quests',
   description: 'The skills and capabilities you are developing, structured or exploratory.',
 }
 

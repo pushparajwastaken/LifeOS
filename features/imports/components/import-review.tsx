@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { RESOURCE_TYPE_LABELS, type ResourceType } from '@/features/resources/resource-domain'
 import { cancelImportAction, confirmImportAction } from '../import-actions'
 import type { ImportCandidate, ImportRunData } from '../import-service'
@@ -31,8 +32,8 @@ export function ImportReview({ data, timeZone, notice }: { data: ImportRunData; 
       <Link href="/library/import" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Imports</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>{run.status === 'staged' ? 'STEP 2 OF 2 · REVIEW' : 'IMPORT SUMMARY'} · {run.file_name?.toUpperCase() ?? 'BOOKMARKS FILE'}</p>
-          <h1>{run.status === 'staged' ? 'Choose what to import.' : RUN_STATUS_LABELS[run.status]}</h1>
+          <p className={styles.kicker}>{run.status === 'staged' ? 'Step 2 of 2' : 'Import'} · {run.file_name ?? 'Bookmarks file'}</p>
+          <h1>{run.status === 'staged' ? 'Choose what to import' : RUN_STATUS_LABELS[run.status]}</h1>
           <p className={styles.heroCopy}>
             {run.items_seen} links {run.provider === 'chrome_extension' ? 'received from the extension' : 'in the file'} · {run.items_staged} unique and importable · {run.items_skipped} skipped (bookmarklets, browser-internal links or repeats)
             {run.status === 'staged' ? ` · ${newCount} new, ${candidates.length - newCount} already in your library` : ''}
@@ -45,7 +46,7 @@ export function ImportReview({ data, timeZone, notice }: { data: ImportRunData; 
 
       {run.status === 'completed' ? (
         <section className={styles.panel} aria-labelledby="summary-title">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>DONE</p><h2 id="summary-title">Import summary</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="summary-title">Import summary</h2></div>
           <dl className={styles.factList}>
             <dt>New resources</dt><dd>{run.items_imported}</dd>
             <dt>Already in your library</dt><dd>{run.items_duplicate} (left unchanged, provenance recorded)</dd>
@@ -62,20 +63,21 @@ export function ImportReview({ data, timeZone, notice }: { data: ImportRunData; 
       ) : (
         <section className={styles.panel} aria-labelledby="review-title">
           <div className={styles.sectionHeader}>
-            <div><p className={styles.kicker}>REVIEW BEFORE {dateFormat.format(new Date(run.expires_at)).toUpperCase()}</p><h2 id="review-title">Staged links</h2></div>
+            <h2 id="review-title">Links to review <span className={styles.count}>{candidates.length}</span></h2>
           </div>
+          <p className={styles.mutedNote}>Review them before {dateFormat.format(new Date(run.expires_at))}. After that you need to upload the file again.</p>
           <SelectionControls formId="import-review-form" />
           <form id="import-review-form" action={confirmImportAction} className={styles.editorForm}>
             <input type="hidden" name="runId" value={run.id} />
             {groupByFolder(candidates).map(([folder, items]) => (
-              <fieldset key={folder} style={{ border: 0, padding: 0, margin: '16px 0 0' }}>
-                <legend className={styles.kicker}>{folder.toUpperCase()} · {items.length}</legend>
+              <fieldset key={folder} className={styles.choiceGroup}>
+                <legend className={styles.subheading}>{folder} <span className={styles.count}>{items.length}</span></legend>
                 <ul className={styles.itemList}>
                   {items.map((candidate) => (
                     <li key={candidate.id} className={styles.linkRow}>
-                      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 0, flex: 1 }}>
-                        <input type="checkbox" name="candidate" value={candidate.id} defaultChecked={!candidate.already_in_library} data-existing={candidate.already_in_library} style={{ marginTop: 3 }} />
-                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      <label className={styles.checkLabel}>
+                        <input type="checkbox" name="candidate" value={candidate.id} defaultChecked={!candidate.already_in_library} data-existing={candidate.already_in_library} />
+                        <span>
                           {candidate.title ?? candidate.url}
                           <span className={styles.itemMeta}>
                             {RESOURCE_TYPE_LABELS[candidate.resource_type as ResourceType] ?? candidate.resource_type} · {new URL(candidate.url).hostname.replace(/^www\./, '')}
@@ -89,13 +91,13 @@ export function ImportReview({ data, timeZone, notice }: { data: ImportRunData; 
               </fieldset>
             ))}
             {data.quests.length > 0 ? (
-              <label style={{ display: 'grid', gap: 6, marginTop: 18, fontSize: 13 }}>
-                Also attach the imported links to a side quest (optional)
-                <select name="questId" className={styles.nativeSelect} defaultValue="">
+              <Field>
+                <FieldLabel htmlFor="import-quest">Also attach the imported links to a side quest (optional)</FieldLabel>
+                <select id="import-quest" name="questId" className={styles.nativeSelect} defaultValue="">
                   <option value="">Don&apos;t attach</option>
                   {data.quests.map((quest) => <option key={quest.id} value={quest.id}>{quest.title}</option>)}
                 </select>
-              </label>
+              </Field>
             ) : null}
             <div className={styles.editorFooter}><SubmitButton pendingLabel="Importing…">Import selected</SubmitButton></div>
           </form>

@@ -21,7 +21,7 @@ export function WeeklyConsistencyChart({ habits, logs, today }: { habits: Habit[
   return (
     <div className={styles.chartSection}>
       <div className={styles.chartHeading}>
-        <div><p className={styles.kicker}>SCHEDULED OPPORTUNITIES</p><h3>Weekly consistency</h3></div>
+        <h3>Last 8 weeks</h3>
         <p>{hasData ? 'Full-target completions only' : 'No saved check-ins yet'}</p>
       </div>
       {hasData ? (
@@ -64,7 +64,7 @@ export function HabitCalendar({ habit, logs, today }: { habit: Habit; logs: Habi
   return (
     <div className={styles.calendarSection}>
       <div className={styles.chartHeading}>
-        <div><p className={styles.kicker}>LAST 26 WEEKS</p><h3>Completion calendar</h3></div>
+        <h3>Last 26 weeks</h3>
         <p>{counts.completed ?? 0} full completions · {counts.partial ?? 0} partial</p>
       </div>
       <div className={styles.calendarLayout}>
@@ -101,8 +101,7 @@ export function HabitAnalytics({ habit, logs, today }: { habit: Habit; logs: Hab
   return (
     <section className={styles.analyticsSection} aria-labelledby="habit-analytics-title">
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>LEARN FROM THE RECORD</p>
-        <h2 id="habit-analytics-title">Consistency, not perfection</h2>
+        <h2 id="habit-analytics-title">Consistency</h2>
         <p>Only saved check-ins and scheduled opportunities are included. Partial sessions stay distinct from full targets.</p>
       </div>
       <div className={styles.analyticsMetrics}>
@@ -112,7 +111,7 @@ export function HabitAnalytics({ habit, logs, today }: { habit: Habit; logs: Hab
       </div>
       <div className={styles.analyticsGrid}>
         <div className={styles.analyticsPanel}>
-          <div className={styles.chartHeading}><div><p className={styles.kicker}>12-WEEK TREND</p><h3>Weekly completion</h3></div></div>
+          <div className={styles.chartHeading}><h3>By week, last 12 weeks</h3></div>
           {hasHistory ? (
             <div className={styles.weekChart} role="img" aria-label={`Weekly full-target completion for ${habit.name}: ${weeks.map((week) => `${week.label}, ${week.percentage ?? 0} percent`).join('; ')}`}>
               {weeks.map((week) => (
@@ -126,7 +125,7 @@ export function HabitAnalytics({ habit, logs, today }: { habit: Habit; logs: Hab
           ) : <p className={styles.chartEmpty}>A trend will appear when scheduled opportunities have check-ins.</p>}
         </div>
         <div className={styles.analyticsPanel}>
-          <div className={styles.chartHeading}><div><p className={styles.kicker}>LAST SIX MONTHS</p><h3>Monthly consistency</h3></div></div>
+          <div className={styles.chartHeading}><h3>By month, last 6 months</h3></div>
           <div className={styles.monthList}>
             {months.map((month) => (
               <div className={styles.monthRow} key={month.startDate}>
@@ -140,7 +139,7 @@ export function HabitAnalytics({ habit, logs, today }: { habit: Habit; logs: Hab
       </div>
       <HabitCalendar habit={habit} logs={habitLogs} today={today} />
       <div className={styles.weekdayPanel}>
-        <div className={styles.chartHeading}><div><p className={styles.kicker}>SCHEDULED DAYS ONLY</p><h3>Completion by weekday</h3></div></div>
+        <div className={styles.chartHeading}><h3>By weekday, scheduled days only</h3></div>
         <div className={styles.weekdayList}>
           {weekdays.map((day) => (
             <div className={styles.weekdayRow} key={day.value}>

@@ -3,7 +3,7 @@ import { ArrowLeft, FileUp } from 'lucide-react'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { stageChromeImportAction } from '../import-actions'
 import { ExtensionImport } from './extension-import'
 import type { ImportRun } from '../import-service'
@@ -24,8 +24,7 @@ export function ImportHome({ runs, hasLoadError, timeZone, notice }: { runs: Imp
       <Link href="/library" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Library</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>IMPORT · BROWSER BOOKMARKS</p>
-          <h1>Bring in your bookmarks, then choose what to keep.</h1>
+          <h1>Import bookmarks</h1>
           <p className={styles.heroCopy}>Export your bookmarks as an HTML file (Chrome: Bookmark manager → ⋮ → Export bookmarks). Nothing is imported until you review the list and confirm. Links you already saved are never changed.</p>
         </div>
       </header>
@@ -34,7 +33,7 @@ export function ImportHome({ runs, hasLoadError, timeZone, notice }: { runs: Imp
       {hasLoadError ? <p className={styles.errorNotice} role="alert">Import history could not be loaded. Refresh to try again.</p> : null}
 
       <section className={styles.panel} aria-labelledby="upload-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>STEP 1 OF 2</p><h2 id="upload-title">Upload a bookmarks file</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="upload-title">Upload a bookmarks file</h2></div>
         <form action={stageChromeImportAction} className={styles.editorForm}>
           <Field>
             <FieldLabel htmlFor="bookmark-file">Bookmarks HTML file</FieldLabel>
@@ -48,7 +47,7 @@ export function ImportHome({ runs, hasLoadError, timeZone, notice }: { runs: Imp
       <ExtensionImport />
 
       <section className={styles.panel} aria-labelledby="history-title">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>IMPORT HISTORY</p><h2 id="history-title">Previous imports</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="history-title">Previous imports</h2></div>
         {runs.length > 0 ? (
           <ul className={styles.itemList}>
             {runs.map((run) => (

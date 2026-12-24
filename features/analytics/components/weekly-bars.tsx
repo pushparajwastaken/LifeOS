@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import a from '../analytics.module.css'
 
 const chartConfig = { value: { label: 'Value', color: 'var(--chart-1)' } } satisfies ChartConfig
 
@@ -14,9 +15,9 @@ export function WeeklyBars({ labels, values, unit, metricLabel }: { labels: stri
   const format = (value: number) => (unit === 'percent' ? `${value}%` : unit === 'minutes' ? `${value} min` : String(value))
   return (
     <div aria-hidden="true">
-      <ChartContainer config={{ value: { ...chartConfig.value, label: metricLabel } }} style={{ height: 96, width: '100%', aspectRatio: 'auto' }}>
+      <ChartContainer config={{ value: { ...chartConfig.value, label: metricLabel } }} className={a.chart}>
         <BarChart data={data} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
-          <XAxis dataKey="week" tickLine={false} axisLine={false} interval="preserveStartEnd" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
+          <XAxis dataKey="week" tickLine={false} axisLine={false} interval="preserveStartEnd" padding={{ left: 16, right: 16 }} minTickGap={12} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
           <YAxis hide domain={unit === 'percent' ? [0, 100] : [0, 'auto']} allowDecimals={false} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(value) => (typeof value === 'number' ? format(value) : 'No data')} />} />
           <Bar dataKey="value" fill="var(--color-value)" radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />

@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { MOBILE_HREFS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel } from '../components/layout/nav-links.ts'
+import { MOBILE_HREFS, MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel } from '../components/layout/nav-links.ts'
 
-test('mobile bar is unchanged', () => {
-  assert.deepEqual([...MOBILE_HREFS, SETTINGS_LINK.href], ['/', '/habits', '/physical', '/goals', '/analytics', '/settings'])
+const EVERY_PAGE = [
+  '/', '/academic', '/analytics', '/calendar', '/communication', '/goals', '/habits', '/intellectual',
+  '/knowledge', '/learning', '/library', '/physical', '/planner', '/professional', '/quests', '/reviews', '/tasks',
+]
+
+test('the phone bar shows Home, Tasks, Planner and Habits, in that order', () => {
+  assert.deepEqual([...MOBILE_HREFS], ['/', '/tasks', '/planner', '/habits'])
+  assert.deepEqual(MOBILE_LINKS.map((link) => link.label), ['Home', 'Tasks', 'Planner', 'Habits'])
+})
+
+test('the phone bar and its More sheet together reach every page once, settings included', () => {
+  const reachable = [...MOBILE_LINKS, ...MOBILE_MORE_GROUPS.flatMap((group) => group.links)].map((link) => link.href)
+  assert.deepEqual(reachable.sort(), [...EVERY_PAGE, SETTINGS_LINK.href].sort())
 })
 
 test('every page keeps a sidebar link', () => {
-  assert.deepEqual(NAV_GROUPS.flatMap((group) => group.links.map((link) => link.href)).sort(), [
-    '/', '/academic', '/analytics', '/calendar', '/communication', '/goals', '/habits', '/intellectual',
-    '/knowledge', '/learning', '/library', '/physical', '/planner', '/professional', '/quests', '/reviews', '/tasks',
-  ])
+  assert.deepEqual(NAV_GROUPS.flatMap((group) => group.links.map((link) => link.href)).sort(), EVERY_PAGE)
 })
 
 test('only today is always open', () => {
@@ -24,15 +32,17 @@ test('a folded group opens for the page you are on, including nested pages', () 
   assert.equal(groupHasActive(more, '/goalsx'), false)
 })
 
-test('active links and lowercase page labels', () => {
+test('active links and page labels', () => {
   assert.equal(linkIsActive('/', '/'), true)
   assert.equal(linkIsActive('/tasks', '/'), false)
-  assert.equal(pageLabel('/'), 'overview')
-  assert.equal(pageLabel('/reviews/2026-11-23'), 'weekly review')
-  assert.equal(pageLabel('/settings'), 'settings')
-  assert.equal(pageLabel('/unknown-page'), 'unknown page')
+  assert.equal(pageLabel('/'), 'Home')
+  assert.equal(pageLabel('/reviews/2026-11-23'), 'Weekly review')
+  assert.equal(pageLabel('/settings'), 'Settings')
+  assert.equal(pageLabel('/unknown-page'), 'Unknown page')
 })
 
-test('all labels are lowercase', () => {
-  for (const link of [...NAV_GROUPS.flatMap((group) => group.links), SETTINGS_LINK]) assert.equal(link.label, link.label.toLowerCase())
+test('all labels are in sentence case', () => {
+  for (const { label } of [...NAV_GROUPS, ...NAV_GROUPS.flatMap((group) => group.links), SETTINGS_LINK]) {
+    assert.equal(label, label.charAt(0).toUpperCase() + label.slice(1).toLowerCase())
+  }
 })

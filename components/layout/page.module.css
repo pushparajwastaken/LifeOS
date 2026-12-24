@@ -1,0 +1,431 @@
+/*
+ * Shared page styles for every signed-in page: header, panels, rows, forms and states.
+ * Replaces features/quests/quests.module.css, with its later overrides folded in.
+ * `press` (globals.css) is the ink border, hard shadow and pressed state: only for things you can press.
+ */
+
+/* ---- Page and header ---- */
+
+.page {
+  display: flex;
+  width: 100%;
+  max-width: 960px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 32px;
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.hero > div { min-width: 0; }
+
+/* Detail pages put the user's own title here, so the case is never changed and long words wrap. */
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 850;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.heroCopy {
+  max-width: 65ch;
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.hero > .inlineForm { margin-top: 0; }
+
+.statLine { margin: 10px 0 0; color: var(--muted-foreground); }
+
+/* The line above a page title: what kind of thing this is. Case is never changed here, because it can hold the user's own text. */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sectionHeader > div { min-width: 0; }
+.sectionHeader h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+
+/* A number that belongs to the heading it follows. */
+.count { margin-left: 6px; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 0.85em; font-weight: 500; font-stretch: 100%; }
+
+/* A smaller heading inside a panel, for example a day or a group of rows. */
+.subheading { margin: 24px 0 2px; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.subheading:first-child, .sectionHeader + .subheading { margin-top: 0; }
+.dayGroup + .dayGroup { margin-top: 24px; }
+
+/* ---- Links that act like buttons, and quiet links ---- */
+
+.primaryLink {
+  composes: press from global;
+  display: inline-flex;
+  min-height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.primaryLink:hover { background: var(--primary-hover); }
+
+.subtleLink {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 36px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.subtleLink:hover { text-decoration-thickness: 3px; }
+
+/* ---- Messages ---- */
+
+.notice,
+.errorNotice {
+  margin: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.errorNotice { border-color: var(--danger-text); color: var(--danger-text); font-weight: 600; }
+
+/* ---- Panels: a border, no shadow ---- */
+
+.panel,
+.loadingPanel {
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.panel:empty { display: none; }
+
+/* A section that only holds a folded form needs no box of its own. */
+.panel:has(> .addPanel:only-child) { padding: 0; border: 0; background: transparent; }
+
+.dangerZone { border-color: var(--danger-text); }
+
+.dangerZone summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  color: var(--danger-text);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.progress { min-width: 72px; flex: 1; }
+.sectionHeader + [data-slot='progress'] { max-width: 480px; margin-bottom: 12px; }
+
+.detailGrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+.stack { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
+
+.factList { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin: 12px 0 0; font-size: 15px; }
+/* The whole field is the target, not only the small button the browser draws inside it. */
+.editorForm input[type='file'] { width: 100%; min-height: 48px; padding: 9px 10px; border: 2px solid var(--foreground); border-radius: var(--radius); background: var(--card); cursor: pointer; }
+.factList + .actions,.factList + .errorNotice, .errorNotice + .actions { margin-top: 16px; }
+.factList > div { display: contents; }
+.factList dt { color: var(--muted-foreground); }
+.factList dd { margin: 0; overflow-wrap: anywhere; }
+
+.description, .noteBody { margin: 12px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.noteBody { max-width: 70ch; margin-top: 16px; line-height: 1.65; }
+
+/* ---- Folded forms ---- */
+
+.addPanel { min-width: 0; }
+
+.addPanel > summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 0 14px;
+  background: var(--card);
+  font-weight: 700;
+  list-style: none;
+}
+
+.addPanel > summary > svg { flex: none; transition: transform var(--duration-fast) var(--ease-out); }
+.addPanel > summary:hover { background: var(--accent); }
+.addPanel[data-primary] > summary { color: var(--primary-foreground); background: var(--primary); }
+.addPanel[data-primary] > summary:hover { background: var(--primary-hover); }
+
+/* Open: the button stays pressed in, and the form's own submit button is the main action. */
+.addPanel[open] > summary { color: var(--foreground); background: var(--accent); box-shadow: none; }
+.addPanel[open] > summary > svg { transform: rotate(45deg); }
+
+.addPanelBody { margin-top: 12px; padding: 20px; border: 2px solid var(--foreground); border-radius: var(--radius); background: var(--card); }
+
+.createDetails { min-width: 0; padding: 0 20px; border: 2px solid var(--foreground); border-radius: var(--radius); background: var(--card); }
+
+.createDetails > summary {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.createDetails > summary > span { display: flex; flex-direction: column; }
+.createDetails > summary small { color: var(--muted-foreground); font-size: 14px; font-weight: 400; }
+.createDetails[open] { padding-bottom: 20px; }
+
+/* Inside a panel a folded form needs only a line above it, not a second box. */
+.panel > .createDetails { margin-top: 16px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
+.panel > .createDetails[open] { padding-bottom: 4px; }
+.panel > .createDetails:only-child { margin-top: 0; border-top: 0; }
+
+/* Several folded forms in one place, one below the other. */
+.foldList > details { padding: 6px 0; border-top: 1px solid var(--rule); }
+.foldList > details:first-child { border-top: 0; }
+.foldList > details > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.foldList > details[open] { padding-bottom: 20px; }
+.foldList .editorForm { gap: 16px; }
+
+.addPanel > summary::-webkit-details-marker,
+.createDetails > summary::-webkit-details-marker,
+.itemList details > summary::-webkit-details-marker,
+summary.itemMeta::-webkit-details-marker { display: none; }
+
+.itemList details > summary, summary.itemMeta { width: fit-content; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- Forms ---- */
+
+.editorForm { display: flex; flex-direction: column; }
+.fieldGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.fieldGrid [data-slot='field'] { min-width: 0; }
+.fieldWide { grid-column: 1 / -1; }
+.editorFooter { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0 0; }
+.editorFooter > p { max-width: 60ch; margin: 0; color: var(--muted-foreground); font-size: 14px; }
+.mutedNote { margin: 0; color: var(--muted-foreground); font-size: 15px; }
+.mutedNote + .mutedNote { margin-top: 6px; }
+.mutedNote + .editorForm, .itemList + .editorForm, .itemList + .mutedNote { margin-top: 16px; }
+
+.nativeSelect {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--input);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: var(--card);
+  font: inherit;
+}
+
+.inlineForm, .statusActions, .searchForm { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.inlineForm { margin-top: 12px; }
+.inlineForm input:not([type='checkbox']), .searchForm input { min-width: 0; flex: 1 1 200px; }
+.confirmRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.statusActions > .confirmRow { margin-top: 0; }
+
+/* A one-line form that follows other content, and the filters that follow a search. */
+.itemList + .searchForm, .mutedNote + .searchForm, .addPanel + .itemList, .searchForm + .itemList, .searchForm + .filterTabs { margin-top: 12px; }
+
+/* In a one-line form, menus and dates take the room they need and the text field takes the rest. */
+.searchForm .nativeSelect, .checkItem > form .nativeSelect, .withUnit .nativeSelect { width: auto; max-width: 100%; }
+.searchForm input[type='date'] { width: auto; flex: 0 1 auto; }
+.searchForm input.shortInput, .withUnit input.shortInput { width: 104px; flex: 0 0 auto; }
+
+/* A number and its unit on one line. */
+.withUnit { display: flex; align-items: center; gap: 8px; }
+
+/* Several small buttons for one row. */
+.actions, .checkItem > form:has(> .nativeSelect) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* A checkbox with its text. */
+.checkLabel, .confirmRow label { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.checkLabel input[type='checkbox'], .confirmRow input[type='checkbox'] { flex: none; }
+
+.linkRow > .checkLabel { min-width: 0; flex: 1; align-items: flex-start; }
+.linkRow > .checkLabel input { margin-top: 5px; }
+.linkRow > .checkLabel > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* A named group of checkboxes. */
+.choiceGroup { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.choiceGroup + [data-slot='field'] { margin-top: 20px; }
+
+.undoForm { display: inline-block; margin-left: 4px; }
+
+/* ---- Filters ---- */
+
+.filterTabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.filterTab {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.filterTab:hover { border-color: var(--foreground); }
+.filterTab[aria-current='page'] { border-color: var(--foreground); color: var(--background); background: var(--foreground); }
+
+/* ---- Lists and rows ---- */
+
+.questList, .itemList, .noteList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+
+.questRow, .noteRow, .checkItem, .linkRow { padding: 14px 0; border-top: 1px solid var(--rule); }
+.questRow:first-child, .noteRow:first-child, .checkItem:first-child, .linkRow:first-child { border-top: 0; }
+.questRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.questRow h3, .noteRow h3 { margin: 0; font-size: 17px; font-stretch: 100%; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.questRow a:hover h3, .noteRow a:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.questRow [data-slot='progress'] { max-width: 360px; margin-top: 10px; }
+
+/* Usually a badge or button, the text, then an action. When the text comes first, actions line up after it. */
+.checkItem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.checkItem:has(> .itemTitle:first-child) { grid-auto-flow: column; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+.checkItem[data-done='true'] .itemTitle { color: var(--muted-foreground); text-decoration: line-through; }
+.linkRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+
+.itemTitle { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.itemMeta, .questMeta, .questAside, .noteExcerpt { color: var(--muted-foreground); font-size: 14px; }
+.itemMeta { display: block; margin: 2px 0 0; font-weight: 400; }
+.keepLines { white-space: pre-line; }
+.questMeta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+.questAside { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.noteExcerpt { margin: 4px 0 0; }
+
+.statusBadge {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--foreground);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statusBadge[data-status='completed'] { color: var(--done-foreground); background: var(--done); }
+.statusBadge[data-status='paused'] { background: var(--muted); }
+
+/* Tags the user made up: their text wraps, and the remove button is part of the tag. */
+.tagList { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.tag { display: inline-flex; max-width: 100%; min-height: 32px; align-items: center; gap: 6px; padding: 0 0 0 8px; border: 1px solid var(--foreground); border-radius: var(--radius); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.tag > svg { flex: none; }
+.tag > form { align-self: stretch; }
+.tagRemove { display: grid; min-width: 32px; height: 100%; min-height: 32px; place-items: center; padding: 0; border: 0; border-left: 1px solid var(--foreground); color: inherit; background: transparent; cursor: pointer; }
+.tagRemove:hover { background: var(--accent); }
+
+.iconButton {
+  composes: press from global;
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  margin: 0 4px 4px 0;
+  padding: 0;
+  color: var(--foreground);
+  background: var(--card);
+}
+
+.iconButton:hover:not(:disabled) { background: var(--accent); }
+.iconButton[data-done='true'] { color: var(--done-foreground); background: var(--done); }
+
+/* ---- Empty, loading and error ---- */
+
+.emptyState { align-items: flex-start; justify-content: flex-start; padding: 4px 0; text-align: left; }
+.emptyState [data-slot='empty-header'] { max-width: 52ch; align-items: flex-start; gap: 4px; text-align: left; }
+.emptyState [data-slot='empty-icon'] { display: none; }
+.emptyState [data-slot='empty-description'] { font-size: 16px; }
+
+.loadingPage { display: flex; width: 100%; max-width: 960px; flex-direction: column; gap: 32px; margin: 0 auto; }
+.loadingHeader { display: flex; flex-direction: column; gap: 12px; }
+.loadingPanel { display: flex; flex-direction: column; gap: 16px; }
+
+.errorPage { display: flex; max-width: 600px; flex-direction: column; align-items: flex-start; gap: 14px; margin: 40px auto; padding: 0 16px; }
+.errorPage h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1.05; }
+.errorActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 10px; }
+
+.submitSpinner { animation: page-spin 850ms linear infinite; }
+@keyframes page-spin { to { transform: rotate(360deg); } }
+
+/* ---- Small screens ---- */
+
+@media (max-width: 960px) {
+  .detailGrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .page, .loadingPage { gap: 28px; }
+  .hero { flex-direction: column; }
+  .panel, .loadingPanel, .addPanelBody { padding: 16px; }
+  .fieldGrid { grid-template-columns: minmax(0, 1fr); }
+  .fieldWide { grid-column: auto; }
+  .editorFooter { align-items: flex-start; flex-direction: column; }
+  .questRow { grid-template-columns: minmax(0, 1fr); }
+  .questAside { align-items: flex-start; text-align: left; }
+
+  /* Rows with a menu or several buttons: the text gets the full width and the controls go below it. */
+  .checkItem:has(> .itemTitle:first-child):has(> .actions, > form > .nativeSelect) { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto; }
+  .checkItem:has(> .itemTitle:first-child):has(> .actions, > form > .nativeSelect) > .itemTitle { grid-column: 1 / -1; }
+  .checkItem > .itemTitle:not(:first-child):has(+ .actions > :nth-child(2)),
+  .checkItem > .itemTitle:not(:first-child) + .actions:has(> :nth-child(2)) { grid-column: 2 / -1; }
+
+  .primaryLink, .subtleLink, .filterTab, .nativeSelect, .dangerZone summary, .checkLabel, .confirmRow label, .tag, .tagRemove { min-height: 44px; }
+  .itemList summary, summary.itemMeta, summary.sectionHeader { display: flex; min-height: 44px; align-items: center; }
+  a.itemTitle, .itemList summary.itemTitle { display: flex; min-height: 44px; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .tagRemove { min-width: 44px; }
+  .iconButton { width: 44px; height: 44px; }
+}

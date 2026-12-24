@@ -1,14 +1,16 @@
 import Link from 'next/link'
-import { Check, ListChecks, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { ChevronDown, ListChecks, Plus, Search, Trash2, TriangleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Figures } from '@/components/ui/figures'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDuration } from '@/features/learning/learning-domain'
-import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
+import t from '../tasks.module.css'
 import { createTaskPageAction, deleteTaskAction, setTaskStatusAction, updateTaskAction } from '../task-actions'
 import {
   DUE_GROUP_LABELS,
@@ -32,13 +34,14 @@ import type { TaskView, TasksPageData } from '../task-service'
 import { AddPanel } from '@/components/ui/add-panel'
 import { addPanelOpen } from '@/features/pillars/add-panel-open'
 import { StatLine } from '@/components/ui/stat-line'
+import { TaskCheckButton } from './task-check-button'
 
 type Props = { data: TasksPageData; filters: TaskFilters; today: string; timeZone: string; notice?: string }
 
 function TaskFields({ prefix, task, today }: { prefix: string; task?: TaskView; today: string }) {
   return (
     <div className={styles.fieldGrid}>
-      <Field style={{ gridColumn: '1 / -1' }}>
+      <Field className={styles.fieldWide}>
         <FieldLabel htmlFor={`${prefix}-title`}>Task</FieldLabel>
         <Input id={`${prefix}-title`} name="title" required maxLength={TASK_LIMITS.title} defaultValue={task?.title ?? ''} placeholder="What needs doing?" />
       </Field>
@@ -75,7 +78,7 @@ function TaskFields({ prefix, task, today }: { prefix: string; task?: TaskView; 
         </select>
         <FieldDescription>Completing a repeating task adds the next one.</FieldDescription>
       </Field>
-      <Field style={{ gridColumn: '1 / -1' }}>
+      <Field className={styles.fieldWide}>
         <FieldLabel htmlFor={`${prefix}-description`}>Notes</FieldLabel>
         <Textarea id={`${prefix}-description`} name="description" maxLength={TASK_LIMITS.description} defaultValue={task?.description ?? ''} />
       </Field>
@@ -83,15 +86,13 @@ function TaskFields({ prefix, task, today }: { prefix: string; task?: TaskView; 
   )
 }
 
-function StatusButton({ task, intent, returnTo, children, label, variant = 'outline' }: { task: TaskView; intent: TaskIntent; returnTo: string; children: React.ReactNode; label?: string; variant?: 'outline' | 'icon' }) {
+function StatusForm({ task, intent, returnTo, children, className }: { task: TaskView; intent: TaskIntent; returnTo: string; children: React.ReactNode; className?: string }) {
   return (
-    <form action={setTaskStatusAction} style={{ display: 'inline' }}>
+    <form action={setTaskStatusAction} className={className}>
       <input type="hidden" name="taskId" value={task.id} />
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="returnTo" value={returnTo} />
-      {variant === 'icon'
-        ? <IconSubmitButton label={label ?? ''} done={task.status === 'done'}>{children}</IconSubmitButton>
-        : <SubmitButton variant="outline" size="sm" pendingLabel="Saving…">{children}</SubmitButton>}
+      {children}
     </form>
   )
 }
@@ -105,44 +106,56 @@ function dueLabel(task: TaskView, today: string, timeZone: string): string | nul
 
 function TaskRow({ task, today, timeZone, returnTo }: { task: TaskView; today: string; timeZone: string; returnTo: string }) {
   const open = task.status === 'todo' || task.status === 'in_progress'
+  const done = task.status === 'done'
   const meta = [
     task.status !== 'todo' ? TASK_STATUS_LABELS[task.status] : null,
-    `${TASK_PRIORITY_LABELS[task.priority as TaskPriority] ?? task.priority} priority`,
     dueLabel(task, today, timeZone),
     task.pillar ? TASK_PILLAR_LABELS[task.pillar as TaskPillar] ?? task.pillar : null,
     task.estimatedMinutes ? formatDuration(task.estimatedMinutes) : null,
     task.repeat !== 'none' ? TASK_REPEAT_LABELS[task.repeat] : null,
-    task.status === 'done' && task.completedAt ? `Completed ${new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(new Date(task.completedAt))}` : null,
+    done && task.completedAt ? `Completed ${new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(new Date(task.completedAt))}` : null,
   ].filter(Boolean).join(' · ')
   return (
-    <li className={styles.checkItem} data-done={task.status === 'done' || task.status === 'cancelled' ? 'true' : undefined}>
-      {open
-        ? <StatusButton task={task} intent="complete" returnTo={returnTo} variant="icon" label={`Mark “${task.title}” done`}><Check size={15} aria-hidden="true" /></StatusButton>
-        : <StatusButton task={task} intent="reopen" returnTo={returnTo} variant="icon" label={`Reopen “${task.title}”`}><RotateCcw size={14} aria-hidden="true" /></StatusButton>}
+    <li className={t.row} data-done={open ? undefined : 'true'}>
+      <StatusForm task={task} intent={open ? 'complete' : 'reopen'} returnTo={returnTo} className={t.status}>
+        <TaskCheckButton label={open ? `Mark “${task.title}” done` : `Reopen “${task.title}”`} state={open ? 'open' : done ? 'done' : 'cancelled'} />
+      </StatusForm>
       <details>
-        <summary className={styles.itemTitle}>{task.title}<span className={styles.itemMeta}>{meta}</span></summary>
-        {task.description ? <p className={styles.description}>{task.description}</p> : null}
-        <div className={styles.inlineForm} style={{ marginTop: 10 }}>
-          {task.status === 'todo' ? <StatusButton task={task} intent="start" returnTo={returnTo}>Start</StatusButton> : null}
-          {task.status === 'in_progress' ? <StatusButton task={task} intent="reopen" returnTo={returnTo}>Back to to-do</StatusButton> : null}
-          {open ? <StatusButton task={task} intent="cancel" returnTo={returnTo}>Cancel task</StatusButton> : null}
+        <summary className={t.summary}>
+          <span className={t.text}>
+            <span className={t.title}>{task.title}</span>
+            <span className={t.meta}>
+              <span className={task.priority === 'high' ? t.high : undefined}>{TASK_PRIORITY_LABELS[task.priority as TaskPriority] ?? task.priority} priority</span>
+              {meta ? <Figures>{` · ${meta}`}</Figures> : null}
+            </span>
+          </span>
+          <ChevronDown size={18} strokeWidth={2.5} aria-hidden="true" />
+        </summary>
+        <div className={t.body}>
+          {task.description ? <p className={t.notes}>{task.description}</p> : null}
+          {open ? (
+            <div className={t.actions}>
+              {task.status === 'todo' ? <StatusForm task={task} intent="start" returnTo={returnTo}><SubmitButton variant="outline" size="sm" pendingLabel="Saving…">Start</SubmitButton></StatusForm> : null}
+              {task.status === 'in_progress' ? <StatusForm task={task} intent="reopen" returnTo={returnTo}><SubmitButton variant="outline" size="sm" pendingLabel="Saving…">Back to to-do</SubmitButton></StatusForm> : null}
+              <StatusForm task={task} intent="cancel" returnTo={returnTo}><SubmitButton variant="outline" size="sm" pendingLabel="Saving…">Cancel task</SubmitButton></StatusForm>
+            </div>
+          ) : null}
+          <form action={updateTaskAction} className={styles.editorForm}>
+            <input type="hidden" name="taskId" value={task.id} />
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <TaskFields prefix={`task-${task.id}`} task={task} today={today} />
+            <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…">Save task</SubmitButton></div>
+          </form>
+          <form action={deleteTaskAction} className={t.delete}>
+            <input type="hidden" name="taskId" value={task.id} />
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <label className={t.confirm}>
+              <input type="checkbox" name="confirm" value="delete" required /> Delete permanently (cannot be undone)
+            </label>
+            <SubmitButton variant="destructive" size="sm" pendingLabel="Deleting…"><Trash2 aria-hidden="true" /> Delete</SubmitButton>
+          </form>
         </div>
-        <form action={updateTaskAction} className={styles.editorForm}>
-          <input type="hidden" name="taskId" value={task.id} />
-          <input type="hidden" name="returnTo" value={returnTo} />
-          <TaskFields prefix={`task-${task.id}`} task={task} today={today} />
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…">Save task</SubmitButton></div>
-        </form>
-        <form action={deleteTaskAction} className={styles.inlineForm}>
-          <input type="hidden" name="taskId" value={task.id} />
-          <input type="hidden" name="returnTo" value={returnTo} />
-          <label className={styles.itemMeta} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 0 }}>
-            <input type="checkbox" name="confirm" value="delete" required /> Delete permanently (cannot be undone)
-          </label>
-          <SubmitButton variant="outline" size="sm" pendingLabel="Deleting…"><Trash2 size={13} aria-hidden="true" /> Delete</SubmitButton>
-        </form>
       </details>
-      <span />
     </li>
   )
 }
@@ -156,7 +169,7 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>tasks</h1>
+          <h1>Tasks</h1>
           <StatLine parts={[`${data.counts.open} open`, `${data.counts.done} done`]} title={`Due dates use your profile timezone (${timeZone}).`} />
         </div>
       </header>
@@ -165,40 +178,47 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some tasks could not be loaded. Refresh to try again; nothing was changed.</p> : null}
       {data.truncated ? <p className={styles.notice} role="status">Showing the first {TASK_LIMITS.listCap} matches. Search or filter to narrow the list.</p> : null}
 
-      <section className={styles.panel} id="add-task" aria-labelledby="add-task-title">
-        <AddPanel label="add task" summaryId="add-task-title" open={addPanelOpen(message)}>
-        <form action={createTaskPageAction} className={styles.editorForm}>
-          <input type="hidden" name="returnTo" value={returnTo} />
-          <TaskFields prefix="new-task" today={today} />
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus size={15} aria-hidden="true" /> Add task</SubmitButton></div>
-        </form>
+      <section id="add-task" aria-labelledby="add-task-title">
+        <AddPanel label="Add task" summaryId="add-task-title" open={addPanelOpen(message)} primary>
+          <form action={createTaskPageAction} className={styles.editorForm}>
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <TaskFields prefix="new-task" today={today} />
+            <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus aria-hidden="true" /> Add task</SubmitButton></div>
+          </form>
         </AddPanel>
       </section>
 
-      <section className={styles.panel} aria-labelledby="tasks-title">
+      <section className={t.groups} aria-labelledby="tasks-title">
         <h2 id="tasks-title" className="sr-only">Your tasks</h2>
-        <form method="get" action="/tasks" className={styles.searchForm} role="search">
-          {filters.view !== 'open' ? <input type="hidden" name="view" value={filters.view} /> : null}
-          <label className="sr-only" htmlFor="task-search">Search tasks</label>
-          <Input id="task-search" name="q" defaultValue={filters.query ?? ''} maxLength={100} placeholder="Search task titles" />
-          <label className="sr-only" htmlFor="task-pillar-filter">Pillar</label>
-          <select id="task-pillar-filter" name="pillar" className={styles.nativeSelect} style={{ width: 'auto' }} defaultValue={filters.pillar ?? ''}>
-            <option value="">All pillars</option>
-            {TASK_PILLARS.map((pillar) => <option key={pillar} value={pillar}>{TASK_PILLAR_LABELS[pillar]}</option>)}
-          </select>
-          <button type="submit" className={styles.subtleLink}><Search size={14} aria-hidden="true" /> Apply</button>
-          {filtered ? <Link href={tasksHref(filters, { query: null, pillar: null })} className={styles.subtleLink}>Clear</Link> : null}
-        </form>
-        <nav className={styles.filterTabs} aria-label="Filter by status" style={{ marginTop: 12 }}>
-          {TASK_VIEWS.map((view) => (
-            <Link key={view} href={tasksHref(filters, { view })} className={styles.filterTab} aria-current={filters.view === view ? 'page' : undefined}>{TASK_VIEW_LABELS[view]}</Link>
-          ))}
-        </nav>
+        <div className={t.controls}>
+          <nav className={styles.filterTabs} aria-label="Filter by status">
+            {TASK_VIEWS.map((view) => (
+              <Link key={view} href={tasksHref(filters, { view })} className={styles.filterTab} aria-current={filters.view === view ? 'page' : undefined}>{TASK_VIEW_LABELS[view]}</Link>
+            ))}
+          </nav>
+          <form method="get" action="/tasks" className={t.search} role="search">
+            {filters.view !== 'open' ? <input type="hidden" name="view" value={filters.view} /> : null}
+            <label className="sr-only" htmlFor="task-search">Search tasks</label>
+            <Input id="task-search" name="q" defaultValue={filters.query ?? ''} maxLength={100} placeholder="Search task titles" />
+            <label className="sr-only" htmlFor="task-pillar-filter">Pillar</label>
+            <select id="task-pillar-filter" name="pillar" className={styles.nativeSelect} defaultValue={filters.pillar ?? ''}>
+              <option value="">All pillars</option>
+              {TASK_PILLARS.map((pillar) => <option key={pillar} value={pillar}>{TASK_PILLAR_LABELS[pillar]}</option>)}
+            </select>
+            <Button type="submit" variant="outline"><Search aria-hidden="true" /> Apply</Button>
+            {filtered ? <Link href={tasksHref(filters, { query: null, pillar: null })} className={styles.subtleLink}>Clear</Link> : null}
+          </form>
+        </div>
 
         {data.tasks.length > 0 ? groups.map((group) => (
           <div key={group.id ?? 'all'}>
-            {group.id ? <p className={styles.kicker} style={{ marginTop: 16 }} data-tone={group.id === 'overdue' ? 'danger' : undefined}>{DUE_GROUP_LABELS[group.id].toUpperCase()} · {group.tasks.length}</p> : null}
-            <ul className={styles.itemList} style={{ marginTop: group.id ? undefined : 14 }}>
+            {group.id ? (
+              <h3 className={t.groupTitle} data-tone={group.id === 'overdue' ? 'danger' : undefined}>
+                {group.id === 'overdue' ? <TriangleAlert size={20} strokeWidth={2.5} aria-hidden="true" /> : null}
+                {DUE_GROUP_LABELS[group.id]} <span className={`num ${t.count}`}>{group.tasks.length}</span>
+              </h3>
+            ) : null}
+            <ul className={t.list}>
               {group.tasks.map((task) => <TaskRow key={task.id} task={task} today={today} timeZone={timeZone} returnTo={returnTo} />)}
             </ul>
           </div>

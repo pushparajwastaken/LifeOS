@@ -8,7 +8,7 @@ import a from '@/features/analytics/analytics.module.css'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { deletePhysicalEntryAction, logBodyAction, logRunAction, logSleepAction, logWorkoutAction } from '../physical-actions'
 import { MEASUREMENT_FIELDS, PHYSICAL_LIMITS, describeMeasurements, formatClock, formatNumber, formatPace } from '../physical-domain'
 import type { ActivityItem, PhysicalData } from '../physical-service'
@@ -79,7 +79,7 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>physical</h1>
+          <h1>Physical</h1>
           <StatLine parts={[`${plural(thisWeek.workouts, 'workout')} this week`, `${formatNumber(thisWeek.km)} km run`, thisWeek.sleepAverage === null ? null : `${formatNumber(thisWeek.sleepAverage)} h sleep on average`]} />
         </div>
       </header>
@@ -91,7 +91,7 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
       <section className={styles.panel} aria-label="Over time">
         {hasAny ? (
           <>
-            <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
+            <h2 className={a.zoneTitle}>Last 8 weeks</h2>
             <div className={a.eventGrid}>
               <Chart title="Workouts" values={data.series.workouts} labels={data.weeks} unit="sessions" format={String} />
               <Chart title="Running distance (km)" values={data.series.km} labels={data.weeks} unit="km, miles converted" format={(value) => `${formatNumber(value)} km`} />
@@ -103,48 +103,48 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
       </section>
 
       <section className={styles.panel} id="log" aria-labelledby="log-heading">
-        <AddPanel label="add entry" summaryId="log-heading" open={addPanelOpen(message)}>
-        <div className={a.breakdownGrid} style={{ marginTop: 0 }}>
-          <details className={a.tile} open>
+        <AddPanel label="Add entry" summaryId="log-heading" open={addPanelOpen(message)}>
+        <div className={styles.foldList}>
+          <details open>
             <summary className={styles.itemTitle}><strong>Workout or rest day</strong></summary>
             <form action={logWorkoutAction} className={styles.editorForm}>
               <Field><FieldLabel htmlFor="workout-title">Workout</FieldLabel><Input id="workout-title" name="title" maxLength={PHYSICAL_LIMITS.title} placeholder="Upper body, yoga, football…" /></Field>
               <DateTimeFields prefix="workout" today={today} nowTime={nowTime} />
-              <label className={styles.itemMeta} style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="restDay" /> This was a planned rest day</label>
+              <label className={styles.checkLabel}><input type="checkbox" name="restDay" /> This was a planned rest day</label>
               <Field><FieldLabel htmlFor="workout-notes">Notes</FieldLabel><Textarea id="workout-notes" name="notes" maxLength={PHYSICAL_LIMITS.notes} rows={2} /></Field>
               <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…">Save</SubmitButton></div>
             </form>
           </details>
-          <details className={a.tile}>
+          <details>
             <summary className={styles.itemTitle}><strong>Run</strong></summary>
             <form action={logRunAction} className={styles.editorForm}>
               <Field><FieldLabel htmlFor="run-distance">Distance</FieldLabel>
-                <span style={{ display: 'flex', gap: 8 }}><Input id="run-distance" name="distance" inputMode="decimal" required maxLength={8} placeholder="5.2" />
-                  <select name="unit" aria-label="Distance unit" className={styles.nativeSelect} style={{ width: 'auto' }} defaultValue="km"><option value="km">km</option><option value="mi">mi</option></select></span></Field>
+                <span className={styles.withUnit}><Input id="run-distance" name="distance" inputMode="decimal" required maxLength={8} placeholder="5.2" />
+                  <select name="unit" aria-label="Distance unit" className={styles.nativeSelect} defaultValue="km"><option value="km">km</option><option value="mi">mi</option></select></span></Field>
               <Field><FieldLabel htmlFor="run-duration">Duration</FieldLabel><Input id="run-duration" name="duration" required maxLength={9} placeholder="28:45" /><FieldDescription>Minutes, m:ss or h:mm:ss.</FieldDescription></Field>
               <DateTimeFields prefix="run" today={today} nowTime={nowTime} />
               <Field><FieldLabel htmlFor="run-notes">Notes</FieldLabel><Textarea id="run-notes" name="notes" maxLength={PHYSICAL_LIMITS.notes} rows={2} /></Field>
               <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…">Save run</SubmitButton></div>
             </form>
           </details>
-          <details className={a.tile}>
+          <details>
             <summary className={styles.itemTitle}><strong>Sleep</strong></summary>
             <form action={logSleepAction} className={styles.editorForm}>
               <DateTimeFields prefix="sleep" today={today} nowTime={nowTime} withTime={false} />
               <Field><FieldLabel htmlFor="sleep-hours">Duration</FieldLabel>
-                <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Input id="sleep-hours" name="hours" inputMode="numeric" required maxLength={2} placeholder="7" aria-label="Hours" style={{ width: 70 }} /> h
-                  <Input name="minutes" inputMode="numeric" maxLength={2} placeholder="30" aria-label="Minutes" style={{ width: 70 }} /> min</span></Field>
+                <span className={styles.withUnit}><Input id="sleep-hours" name="hours" inputMode="numeric" required maxLength={2} placeholder="7" aria-label="Hours" className={styles.shortInput} /> h
+                  <Input name="minutes" inputMode="numeric" maxLength={2} placeholder="30" aria-label="Minutes" className={styles.shortInput} /> min</span></Field>
               <Field><FieldLabel htmlFor="sleep-recovery">Recovery score (optional)</FieldLabel><Input id="sleep-recovery" name="recovery" inputMode="numeric" maxLength={3} placeholder="0–100" /><FieldDescription>From a wearable, or your own 0–100 rating.</FieldDescription></Field>
               <Field><FieldLabel htmlFor="sleep-notes">Notes</FieldLabel><Textarea id="sleep-notes" name="notes" maxLength={PHYSICAL_LIMITS.notes} rows={2} /></Field>
               <div className={styles.editorFooter}><p>One entry per night; saving the same night again replaces it.</p><SubmitButton pendingLabel="Saving…">Save sleep</SubmitButton></div>
             </form>
           </details>
-          <details className={a.tile}>
+          <details>
             <summary className={styles.itemTitle}><strong>Body weight and measurements</strong></summary>
             <form action={logBodyAction} className={styles.editorForm}>
               <Field><FieldLabel htmlFor="body-weight">Weight</FieldLabel>
-                <span style={{ display: 'flex', gap: 8 }}><Input id="body-weight" name="weight" inputMode="decimal" maxLength={8} placeholder="72.4" />
-                  <select name="unit" aria-label="Weight unit" className={styles.nativeSelect} style={{ width: 'auto' }} defaultValue={data.latestWeight?.unit ?? 'kg'}><option value="kg">kg</option><option value="lb">lb</option></select></span></Field>
+                <span className={styles.withUnit}><Input id="body-weight" name="weight" inputMode="decimal" maxLength={8} placeholder="72.4" />
+                  <select name="unit" aria-label="Weight unit" className={styles.nativeSelect} defaultValue={data.latestWeight?.unit ?? 'kg'}><option value="kg">kg</option><option value="lb">lb</option></select></span></Field>
               <div className={styles.fieldGrid}>
                 {MEASUREMENT_FIELDS.map(({ key, label }) => (
                   <Field key={key}><FieldLabel htmlFor={`body-${key}`}>{label}{key === 'body_fat' ? '' : ' (cm, or in with lb)'}</FieldLabel><Input id={`body-${key}`} name={key} inputMode="decimal" maxLength={6} /></Field>
@@ -160,10 +160,10 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
       </section>
 
       <section className={styles.panel} aria-labelledby="recent-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>LAST 14 DAYS</p><h2 id="recent-heading">Recent entries</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="recent-heading">Last 14 days</h2></div>
         {groups.length ? groups.map((group) => (
-          <div key={group.date}>
-            <p className={styles.kicker} style={{ marginTop: 14 }}>{dayLabel(group.date, today).toUpperCase()}</p>
+          <div key={group.date} className={styles.dayGroup}>
+            <h3 className={styles.subheading}>{dayLabel(group.date, today)}</h3>
             <ul className={styles.itemList}>
               {group.items.map((item) => {
                 const info = describe(item, timeZone)

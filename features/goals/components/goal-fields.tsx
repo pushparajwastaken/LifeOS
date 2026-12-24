@@ -1,7 +1,7 @@
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { GOAL_LIMITS, GOAL_PERIODS, GOAL_PERIOD_LABELS, GOAL_PILLARS, GOAL_PILLAR_LABELS } from '../goal-domain'
 import type { GoalRow } from '../goal-service'
 
@@ -9,7 +9,7 @@ import type { GoalRow } from '../goal-service'
 export function GoalFields({ prefix, goal, today }: { prefix: string; goal?: GoalRow; today: string }) {
   return (
     <div className={styles.fieldGrid}>
-      <Field style={{ gridColumn: '1 / -1' }}>
+      <Field className={styles.fieldWide}>
         <FieldLabel htmlFor={`${prefix}-title`}>Goal</FieldLabel>
         <Input id={`${prefix}-title`} name="title" required maxLength={GOAL_LIMITS.title} defaultValue={goal?.title ?? ''} placeholder="For example: Run 300 km this quarter" />
       </Field>
@@ -43,7 +43,7 @@ export function GoalFields({ prefix, goal, today }: { prefix: string; goal?: Goa
         <Input id={`${prefix}-unit`} name="unit" maxLength={GOAL_LIMITS.unit} defaultValue={goal?.unit ?? ''} placeholder="km" />
         <FieldDescription>Without a target, progress comes from milestones.</FieldDescription>
       </Field>
-      <Field style={{ gridColumn: '1 / -1' }}>
+      <Field className={styles.fieldWide}>
         <FieldLabel htmlFor={`${prefix}-description`}>Why it matters (optional)</FieldLabel>
         <Textarea id={`${prefix}-description`} name="description" maxLength={GOAL_LIMITS.description} defaultValue={goal?.description ?? ''} />
       </Field>

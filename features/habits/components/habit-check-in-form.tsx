@@ -84,7 +84,8 @@ export function HabitCheckInForm({
         <div className={styles.checkInActions}>
           <HabitSubmitButton
             pendingLabel="Saving…"
-            className={styles.actionButton}
+            variant={compact ? 'outline' : 'default'}
+            className={isComplete ? `${styles.actionButton} ${styles.actionButtonDone}` : styles.actionButton}
             disabled={habit.tracking_type === 'boolean' && isComplete}
           >
             <Check data-icon="inline-start" aria-hidden="true" />
@@ -108,9 +109,9 @@ export function HabitCheckInForm({
           ) : null}
         </div>
       </form>
-      {log ? (
+      {log && !(compact && isComplete) ? (
         <p className={styles.checkInStatus} role="status">
-          <Badge variant={isComplete ? 'secondary' : 'outline'}>
+          <Badge variant={isComplete ? 'done' : 'outline'}>
             {isComplete ? 'Full target met' : isPartial ? 'Partial progress' : log.status === 'skipped' ? 'Reflection saved' : 'Rest recorded'}
           </Badge>
           {isPartial && habit.schedule.behavior.smallestCompletion ? <span>{habit.schedule.behavior.smallestCompletion}</span> : null}

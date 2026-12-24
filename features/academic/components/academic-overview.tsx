@@ -7,7 +7,8 @@ import { Progress } from '@/components/ui/progress'
 import { formatMinutes, percent, plural } from '@/features/pillars/pillar-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
+import s from '../academic.module.css'
 import { createSubjectAction } from '../academic-actions'
 import { ACADEMIC_LIMITS, SUBJECT_COLORS, SUBJECT_COLOR_VALUES } from '../academic-domain'
 import type { getAcademicOverview } from '../academic-service'
@@ -20,7 +21,7 @@ type Data = Awaited<ReturnType<typeof getAcademicOverview>>
 const dateLabel = (key: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(`${key}T00:00:00Z`))
 
 export function SubjectDot({ color }: { color: keyof typeof SUBJECT_COLOR_VALUES }) {
-  return <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, flexShrink: 0, borderRadius: 999, background: SUBJECT_COLOR_VALUES[color] ?? SUBJECT_COLOR_VALUES.sage }} />
+  return <span aria-hidden="true" className={s.subjectDot} style={{ background: SUBJECT_COLOR_VALUES[color] ?? SUBJECT_COLOR_VALUES.sage }} />
 }
 
 export function AcademicOverview({ data, notice }: { data: Data; notice?: string }) {
@@ -29,11 +30,11 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>academic</h1>
+          <h1>Academic</h1>
           <StatLine parts={[`${data.dueCount} due for revision`, `${formatMinutes(data.minutesThisWeek)} study this week`, data.openErrorCount ? plural(data.openErrorCount, 'open mistake') : null]} />
         </div>
-        <div className={styles.inlineForm} style={{ marginTop: 0 }}>
-          <Link href="/learning" className={styles.subtleLink}>log study time</Link>
+        <div className={styles.inlineForm}>
+          <Link href="/learning" className={styles.subtleLink}>Log study time</Link>
         </div>
       </header>
 
@@ -42,12 +43,12 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
 
       {data.due.length ? (
         <section className={styles.panel} id="due" aria-labelledby="due-heading">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>DUE NOW · {data.dueCount}</p><h2 id="due-heading">Revise</h2></div></div>
-          <p className={styles.mutedNote} style={{ marginTop: 0 }}>Try to recall each one before grading it. “Again” brings it back tomorrow; “Easy” pushes it furthest away.</p>
+          <div className={styles.sectionHeader}><h2 id="due-heading">Due for revision <span className={styles.count}>{data.dueCount}</span></h2></div>
+          <p className={styles.mutedNote}>Try to recall each one before grading it. “Again” brings it back tomorrow; “Easy” pushes it furthest away.</p>
           <ul className={styles.itemList}>
             {data.due.map((item) => (
-              <li key={item.id} className={styles.checkItem} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
-                <span className={styles.itemTitle} style={{ overflowWrap: 'anywhere' }}>{item.title}<span className={styles.itemMeta}>{item.subjectName}{item.next_review_at ? '' : ' · new card'}</span></span>
+              <li key={item.id} className={styles.checkItem}>
+                <span className={styles.itemTitle}>{item.title}<span className={styles.itemMeta}>{item.subjectName}{item.next_review_at ? '' : ' · new card'}</span></span>
                 <ReviewButtons itemId={item.id} returnTo="list" />
               </li>
             ))}
@@ -56,13 +57,13 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
       ) : null}
 
       <section className={styles.panel} aria-labelledby="subjects-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{plural(data.subjects.length, 'SUBJECT').toUpperCase()}</p><h2 id="subjects-heading">Subjects</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="subjects-heading">Subjects <span className={styles.count}>{data.subjects.length}</span></h2></div>
         {data.subjects.length ? (
           <ul className={styles.questList}>
             {data.subjects.map((subject) => (
               <li key={subject.id} className={styles.questRow}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <Link href={`/academic/${subject.id}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><SubjectDot color={subject.color} /><h3 style={{ overflowWrap: 'anywhere' }}>{subject.name}</h3></Link>
+                <div>
+                  <Link href={`/academic/${subject.id}`} className={s.subjectLink}><SubjectDot color={subject.color} /><h3>{subject.name}</h3></Link>
                   <div className={styles.questMeta}>
                     <span>{subject.topicCount ? `${subject.mastered} of ${plural(subject.topicCount, 'topic')} mastered` : 'No topics yet'}</span>
                     {subject.due ? <span>{plural(subject.due, 'card')} due</span> : null}
@@ -70,7 +71,7 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
                     {subject.lastAssessment ? <span>Last test {dateLabel(subject.lastAssessment.assessed_on)}</span> : null}
                     {subject.openErrors ? <span>{plural(subject.openErrors, 'open mistake')}</span> : null}
                   </div>
-                  {subject.topicCount ? <Progress value={percent(subject.mastered, subject.topicCount)} aria-label={`${subject.name} topics mastered`} style={{ marginTop: 10, maxWidth: 360 }} /> : null}
+                  {subject.topicCount ? <Progress value={percent(subject.mastered, subject.topicCount)} aria-label={`${subject.name} topics mastered`} /> : null}
                 </div>
               </li>
             ))}
@@ -88,10 +89,10 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
 
       {data.recentAssessments.length ? (
         <section className={styles.panel} aria-labelledby="assessments-heading">
-          <div className={styles.sectionHeader}><div><p className={styles.kicker}>LATEST</p><h2 id="assessments-heading">Recent assessments</h2></div></div>
+          <div className={styles.sectionHeader}><h2 id="assessments-heading">Recent assessments</h2></div>
           <ul className={styles.itemList}>
             {data.recentAssessments.map((item) => (
-              <li key={item.id} className={styles.checkItem} style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
+              <li key={item.id} className={styles.checkItem}>
                 <span className={styles.statusBadge}>{Math.round((item.score / item.max_score) * 1000) / 10}%</span>
                 <Link href={`/academic/${item.subject_id}#assessments`} className={styles.itemTitle}>{item.title}<span className={styles.itemMeta}>{item.subjectName} · {dateLabel(item.assessed_on)} · {item.score} / {item.max_score}</span></Link>
               </li>
@@ -101,7 +102,7 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
       ) : null}
 
       <section className={styles.panel} id="add-subject" aria-labelledby="add-subject-heading">
-        <AddPanel label="add subject" summaryId="add-subject-heading" open={addPanelOpen(message)}>
+        <AddPanel label="Add subject" summaryId="add-subject-heading" open={addPanelOpen(message)}>
         <form action={createSubjectAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="subject-name">Subject</FieldLabel><Input id="subject-name" name="name" required maxLength={ACADEMIC_LIMITS.subject} placeholder="Linear algebra" /></Field>

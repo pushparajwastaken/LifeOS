@@ -11,7 +11,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createProjectAction, deleteProfessionalEntryAction, logCodingAction, logDsaAction, logShippedAction } from '../professional-actions'
 import { DSA_DIFFICULTIES, DSA_OUTCOMES, DSA_OUTCOME_LABELS, PROFESSIONAL_LIMITS, PROJECT_STATUSES, PROJECT_STATUS_LABELS, type DsaOutcome, type ProjectStatus } from '../professional-domain'
 import type { getProfessionalData } from '../professional-service'
@@ -54,7 +54,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>professional</h1>
+          <h1>Professional</h1>
           <StatLine parts={[plural(counts.active, 'active project'), `${formatMinutes(data.thisWeek.codingMinutes)} building this week`, `${data.thisWeek.shipped} shipped`]} />
         </div>
       </header>
@@ -65,7 +65,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       <section className={styles.panel} aria-label="Over time">
         {data.codingSeries.some(Boolean) ? (
           <>
-            <h3 className={a.zoneTitle}>OVER TIME · LAST 8 WEEKS</h3>
+            <h2 className={a.zoneTitle}>Last 8 weeks</h2>
             <div className={a.tile}>
               <span className={a.tileLabel}>Building time per week</span>
               <WeeklyBars labels={data.weeks.map(weekLabel)} values={data.codingSeries} unit="minutes" metricLabel="Coding" />
@@ -76,7 +76,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} aria-labelledby="projects-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>{plural(data.projects.length, 'PROJECT').toUpperCase()}</p><h2 id="projects-heading">Projects</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="projects-heading">Projects</h2></div>
         <nav className={styles.filterTabs} aria-label="Filter projects by status">
           {(['all', ...PROJECT_STATUSES] as Filter[]).map((tab) => (
             <Link key={tab} href={tab === 'all' ? '/professional' : `/professional?status=${tab}`} className={styles.filterTab} aria-current={filter === tab ? 'page' : undefined}>
@@ -88,14 +88,14 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
           <ul className={styles.questList}>
             {listed.map((project) => (
               <li key={project.id} className={styles.questRow}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <Link href={`/professional/${project.id}`}><h3 style={{ overflowWrap: 'anywhere' }}>{project.name}</h3></Link>
+                <div>
+                  <Link href={`/professional/${project.id}`}><h3>{project.name}</h3></Link>
                   <div className={styles.questMeta}>
                     <span>{project.progress.total ? `${project.progress.done} of ${plural(project.progress.total, 'task')} done` : 'No tasks yet'}</span>
                     {project.progress.blocked ? <span>{project.progress.blocked} blocked</span> : null}
                     {project.due_on ? <span>Due {day.format(new Date(`${project.due_on}T12:00:00Z`))}</span> : null}
                   </div>
-                  {project.progress.percent !== null ? <Progress value={project.progress.percent} aria-label={`${project.name} progress`} style={{ marginTop: 10, maxWidth: 360 }} /> : null}
+                  {project.progress.percent !== null ? <Progress value={project.progress.percent} aria-label={`${project.name} progress`} /> : null}
                 </div>
                 <div className={styles.questAside}><span className={styles.statusBadge} data-status={project.status === 'completed' ? 'completed' : project.status === 'active' ? 'active' : 'paused'}>{PROJECT_STATUS_LABELS[project.status]}</span></div>
               </li>
@@ -113,15 +113,15 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} id="coding" aria-labelledby="coding-heading-list">
-        <div className={styles.sectionHeader}><h2 id="coding-heading-list">building time</h2></div>
-        <AddPanel label="log coding session" summaryId="coding-heading" open={addPanelOpen(message)}>
+        <div className={styles.sectionHeader}><h2 id="coding-heading-list">Building time</h2></div>
+        <AddPanel label="Log coding session" summaryId="coding-heading" open={addPanelOpen(message)}>
         <form action={logCodingAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="coding-minutes">Minutes</FieldLabel><Input id="coding-minutes" name="minutes" inputMode="numeric" required maxLength={4} /></Field>
             <Field><FieldLabel htmlFor="coding-project">Project</FieldLabel><ProjectSelect id="coding-project" projects={data.projects} /></Field>
             <Field><FieldLabel htmlFor="coding-date">Date</FieldLabel><Input id="coding-date" name="date" type="date" required max={today} defaultValue={today} /></Field>
             <Field><FieldLabel htmlFor="coding-time">Start time</FieldLabel><Input id="coding-time" name="time" type="time" defaultValue={nowTime} /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="coding-notes">What you worked on</FieldLabel><Input id="coding-notes" name="notes" maxLength={PROFESSIONAL_LIMITS.notes} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="coding-notes">What you worked on</FieldLabel><Input id="coding-notes" name="notes" maxLength={PROFESSIONAL_LIMITS.notes} /></Field>
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log session</SubmitButton></div>
         </form>
@@ -131,7 +131,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
             {data.recentCoding.map((session) => (
               <li key={session.id} className={styles.checkItem}>
                 <span className={styles.statusBadge}>{formatMinutes(session.duration_minutes)}</span>
-                <span className={styles.itemTitle} style={{ overflowWrap: 'anywhere' }}>{session.notes || (session.project_id ? data.projectName.get(session.project_id) : null) || 'Coding session'}<span className={styles.itemMeta}>{[time.format(new Date(session.started_at)), session.project_id ? data.projectName.get(session.project_id) : null].filter(Boolean).join(' · ')}</span></span>
+                <span className={styles.itemTitle}>{session.notes || (session.project_id ? data.projectName.get(session.project_id) : null) || 'Coding session'}<span className={styles.itemMeta}>{[time.format(new Date(session.started_at)), session.project_id ? data.projectName.get(session.project_id) : null].filter(Boolean).join(' · ')}</span></span>
                 <DeleteEntry kind="coding" id={session.id} label={`Delete the coding session from ${time.format(new Date(session.started_at))}`} />
               </li>
             ))}
@@ -140,14 +140,14 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} id="shipped" aria-labelledby="shipped-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>OUTPUT</p><h2 id="shipped-heading">Shipping log</h2></div></div>
-        <p className={styles.mutedNote} style={{ marginTop: 0 }}>Write down anything you put out into the world: a release, a pull request merged, a post, a demo.</p>
+        <div className={styles.sectionHeader}><h2 id="shipped-heading">Shipping log</h2></div>
+        <p className={styles.mutedNote}>Write down anything you put out into the world: a release, a pull request merged, a post, a demo.</p>
         <form action={logShippedAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="shipped-title">What shipped</FieldLabel><Input id="shipped-title" name="title" required maxLength={PROFESSIONAL_LIMITS.shipped} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="shipped-title">What shipped</FieldLabel><Input id="shipped-title" name="title" required maxLength={PROFESSIONAL_LIMITS.shipped} /></Field>
             <Field><FieldLabel htmlFor="shipped-project">Project</FieldLabel><ProjectSelect id="shipped-project" projects={data.projects} /></Field>
             <Field><FieldLabel htmlFor="shipped-date">Date</FieldLabel><Input id="shipped-date" name="date" type="date" required max={today} defaultValue={today} /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="shipped-description">Details (optional)</FieldLabel><Textarea id="shipped-description" name="description" maxLength={PROFESSIONAL_LIMITS.notes} rows={2} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="shipped-description">Details (optional)</FieldLabel><Textarea id="shipped-description" name="description" maxLength={PROFESSIONAL_LIMITS.notes} rows={2} /></Field>
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Rocket size={15} aria-hidden="true" /> Log it</SubmitButton></div>
         </form>
@@ -156,7 +156,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
             {data.shipped.map((item) => (
               <li key={item.id} className={styles.checkItem}>
                 <Rocket size={15} aria-hidden="true" />
-                <span className={styles.itemTitle} style={{ overflowWrap: 'anywhere' }}>{item.title}<span className={styles.itemMeta}>{[day.format(new Date(item.shipped_at)), item.project_id ? data.projectName.get(item.project_id) : null, item.description].filter(Boolean).join(' · ')}</span></span>
+                <span className={styles.itemTitle}>{item.title}<span className={styles.itemMeta}>{[day.format(new Date(item.shipped_at)), item.project_id ? data.projectName.get(item.project_id) : null, item.description].filter(Boolean).join(' · ')}</span></span>
                 <DeleteEntry kind="shipped" id={item.id} label={`Delete “${item.title}” from the shipping log`} />
               </li>
             ))}
@@ -165,10 +165,10 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} id="dsa" aria-labelledby="dsa-heading">
-        <div className={styles.sectionHeader}><div><p className={styles.kicker}>PRACTICE · {data.dsaTotals.solved} SOLVED OF {data.dsaTotals.total}</p><h2 id="dsa-heading">Problem solving</h2></div></div>
+        <div className={styles.sectionHeader}><h2 id="dsa-heading">Problem solving <span className={styles.count}>{data.dsaTotals.solved} of {data.dsaTotals.total} solved</span></h2></div>
         <form action={logDsaAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="dsa-problem">Problem</FieldLabel><Input id="dsa-problem" name="problem" required maxLength={PROFESSIONAL_LIMITS.problem} placeholder="Two Sum" /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="dsa-problem">Problem</FieldLabel><Input id="dsa-problem" name="problem" required maxLength={PROFESSIONAL_LIMITS.problem} placeholder="Two Sum" /></Field>
             <Field><FieldLabel htmlFor="dsa-outcome">Outcome</FieldLabel>
               <select id="dsa-outcome" name="outcome" className={styles.nativeSelect} defaultValue="solved">{DSA_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{DSA_OUTCOME_LABELS[outcome]}</option>)}</select>
             </Field>
@@ -177,8 +177,8 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
             </Field>
             <Field><FieldLabel htmlFor="dsa-platform">Platform</FieldLabel><Input id="dsa-platform" name="platform" maxLength={PROFESSIONAL_LIMITS.platform} placeholder="LeetCode" /></Field>
             <Field><FieldLabel htmlFor="dsa-date">Date</FieldLabel><Input id="dsa-date" name="date" type="date" required max={today} defaultValue={today} /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="dsa-url">Link (optional)</FieldLabel><Input id="dsa-url" name="url" type="url" maxLength={2048} placeholder="https://" /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="dsa-notes">Approach or takeaway</FieldLabel><Input id="dsa-notes" name="notes" maxLength={PROFESSIONAL_LIMITS.notes} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="dsa-url">Link (optional)</FieldLabel><Input id="dsa-url" name="url" type="url" maxLength={2048} placeholder="https://" /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="dsa-notes">Approach or takeaway</FieldLabel><Input id="dsa-notes" name="notes" maxLength={PROFESSIONAL_LIMITS.notes} /></Field>
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log problem</SubmitButton></div>
         </form>
@@ -187,7 +187,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
             {data.dsa.map((item) => (
               <li key={item.id} className={styles.checkItem}>
                 <span className={styles.statusBadge} data-status={item.outcome === 'solved' ? 'completed' : 'paused'}>{DSA_OUTCOME_LABELS[item.outcome as DsaOutcome] ?? item.outcome}</span>
-                <span className={styles.itemTitle} style={{ overflowWrap: 'anywhere' }}>
+                <span className={styles.itemTitle}>
                   {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">{item.problem}</a> : item.problem}
                   <span className={styles.itemMeta}>{[day.format(new Date(item.practiced_at)), item.platform, item.difficulty ? item.difficulty[0].toUpperCase() + item.difficulty.slice(1) : null, item.notes].filter(Boolean).join(' · ')}</span>
                 </span>
@@ -199,14 +199,14 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
       </section>
 
       <section className={styles.panel} id="add-project" aria-labelledby="add-project-heading">
-        <AddPanel label="start project" summaryId="add-project-heading" open={addPanelOpen(message)}>
+        <AddPanel label="Start project" summaryId="add-project-heading" open={addPanelOpen(message)}>
         <form action={createProjectAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="project-name">Project</FieldLabel><Input id="project-name" name="name" required maxLength={PROFESSIONAL_LIMITS.name} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="project-name">Project</FieldLabel><Input id="project-name" name="name" required maxLength={PROFESSIONAL_LIMITS.name} /></Field>
             <Field><FieldLabel htmlFor="project-start">Started</FieldLabel><Input id="project-start" name="startedOn" type="date" defaultValue={today} /></Field>
             <Field><FieldLabel htmlFor="project-due">Due (optional)</FieldLabel><Input id="project-due" name="dueOn" type="date" /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="project-repo">Repository or link (optional)</FieldLabel><Input id="project-repo" name="repositoryUrl" type="url" maxLength={2048} placeholder="https://" /></Field>
-            <Field style={{ gridColumn: '1 / -1' }}><FieldLabel htmlFor="project-description">What it is</FieldLabel><Textarea id="project-description" name="description" maxLength={PROFESSIONAL_LIMITS.description} rows={3} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="project-repo">Repository or link (optional)</FieldLabel><Input id="project-repo" name="repositoryUrl" type="url" maxLength={2048} placeholder="https://" /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="project-description">What it is</FieldLabel><Textarea id="project-description" name="description" maxLength={PROFESSIONAL_LIMITS.description} rows={3} /></Field>
           </div>
           <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Create project</SubmitButton></div>
         </form>

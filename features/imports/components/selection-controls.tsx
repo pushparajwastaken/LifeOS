@@ -1,5 +1,6 @@
 'use client'
 
+import styles from '@/components/layout/page.module.css'
 import { Button } from '@/components/ui/button'
 
 /** Select or clear all candidate checkboxes in the import form (new items only, or everything). */
@@ -16,7 +17,7 @@ export function SelectionControls({ formId }: { formId: string }) {
     })
   }
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+    <div className={styles.inlineForm}>
       <Button type="button" variant="outline" size="sm" onClick={() => setAll(true, true)}>Select all new</Button>
       <Button type="button" variant="outline" size="sm" onClick={() => setAll(true, false)}>Select everything</Button>
       <Button type="button" variant="ghost" size="sm" onClick={() => setAll(false, false)}>Clear selection</Button>

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { resolveNotice } from '@/features/quests/quest-notices'
 import { AddPanel } from '@/components/ui/add-panel'
 import { addPanelOpen } from '@/features/pillars/add-panel-open'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { createNoteAction } from '../note-actions'
 import { NOTE_TYPE_LABELS, excerpt, type NoteFilter } from '../note-domain'
 import type { NoteListData } from '../note-service'
@@ -32,7 +32,7 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>knowledge vault</h1>
+          <h1>Knowledge vault</h1>
         </div>
       </header>
 
@@ -42,7 +42,7 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
 
       <section className={styles.panel} aria-labelledby="notes-title">
         <div className={styles.sectionHeader}>
-          <div><p className={styles.kicker}>{data.notes.length === 1 ? '1 NOTE' : `${data.notes.length} NOTES`}</p><h2 id="notes-title">Your notes</h2></div>
+          <h2 id="notes-title">Your notes <span className={styles.count}>{data.notes.length}</span></h2>
         </div>
         <form method="get" action="/knowledge" className={styles.searchForm} role="search">
           {data.filter !== 'all' ? <input type="hidden" name="filter" value={data.filter} /> : null}
@@ -51,7 +51,7 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
           <button type="submit" className={styles.subtleLink}><Search size={14} aria-hidden="true" /> Search</button>
           {data.query ? <Link href={filterHref(data.filter, null)} className={styles.subtleLink}>Clear</Link> : null}
         </form>
-        <nav className={styles.filterTabs} aria-label="Filter notes" style={{ marginTop: 12 }}>
+        <nav className={styles.filterTabs} aria-label="Filter notes">
           {FILTERS.map(({ value, label }) => (
             <Link key={value} href={filterHref(value, data.query)} className={styles.filterTab} aria-current={data.filter === value ? 'page' : undefined}>{label}</Link>
           ))}
@@ -83,7 +83,7 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
       </section>
 
       <section className={styles.panel} id="create-note" aria-labelledby="create-note-title">
-        <AddPanel label="write a note" summaryId="create-note-title" open={addPanelOpen(message)}>
+        <AddPanel label="Write a note" summaryId="create-note-title" open={addPanelOpen(message)}>
           <NoteEditorForm action={createNoteAction} submitLabel="Save note" />
         </AddPanel>
       </section>

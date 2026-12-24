@@ -13,7 +13,7 @@ import {
 } from '../quest-domain'
 import { formatDateKey, formatMinutes, resolveNotice } from '../quest-notices'
 import type { QuestListData, QuestListItem } from '../quest-service'
-import styles from '../quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { QuestEditorForm } from './quest-editor-form'
 import { AddPanel } from '@/components/ui/add-panel'
 import { addPanelOpen } from '@/features/pillars/add-panel-open'
@@ -25,12 +25,11 @@ const FILTERS: Array<{ value: QuestFilter; label: string }> = [
 
 export function QuestOverview({ data, filter, notice }: { data: QuestListData; filter: QuestFilter; notice?: string }) {
   const message = resolveNotice(notice)
-  const activeCount = data.counts.active
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>side quests</h1>
+          <h1>Side quests</h1>
         </div>
       </header>
 
@@ -39,10 +38,7 @@ export function QuestOverview({ data, filter, notice }: { data: QuestListData; f
 
       <section className={styles.panel} aria-labelledby="quest-list-title">
         <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.kicker}>{activeCount === 1 ? '1 ACTIVE QUEST' : `${activeCount} ACTIVE QUESTS`}</p>
-            <h2 id="quest-list-title">Your quests</h2>
-          </div>
+          <h2 id="quest-list-title">Your quests</h2>
         </div>
         <nav className={styles.filterTabs} aria-label="Filter quests by status">
           {FILTERS.map(({ value, label }) => (
@@ -77,7 +73,7 @@ export function QuestOverview({ data, filter, notice }: { data: QuestListData; f
       </section>
 
       <section className={styles.panel} id="create-quest" aria-labelledby="create-quest-title">
-        <AddPanel label="start a quest" summaryId="create-quest-title" open={addPanelOpen(message)}>
+        <AddPanel label="Start a quest" summaryId="create-quest-title" open={addPanelOpen(message)}>
           <QuestEditorForm action={createQuestAction} submitLabel="Create quest" pendingLabel="Creating…" />
         </AddPanel>
       </section>

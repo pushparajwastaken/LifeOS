@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { deleteNoteAction, linkNoteToQuestAction, unlinkNoteFromQuestAction, updateNoteAction } from '../note-actions'
 import { NOTE_TYPE_LABELS, isSafeHttpUrl } from '../note-domain'
 import type { NoteDetailData } from '../note-service'
@@ -20,7 +20,7 @@ export function NoteDetail({ data, connections, timeZone, notice }: { data: Note
       <Link href="/knowledge" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> All notes</Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.kicker}>{NOTE_TYPE_LABELS[note.note_type].toUpperCase()} · UPDATED {dateFormat.format(new Date(note.updated_at)).toUpperCase()}</p>
+          <p className={styles.kicker}>{NOTE_TYPE_LABELS[note.note_type]} · Updated {dateFormat.format(new Date(note.updated_at))}</p>
           <h1>{note.title}</h1>
           {note.source_url && isSafeHttpUrl(note.source_url) ? (
             <a className={styles.subtleLink} href={note.source_url} target="_blank" rel="noopener noreferrer nofollow">
@@ -48,7 +48,7 @@ export function NoteDetail({ data, connections, timeZone, notice }: { data: Note
 
         <div className={styles.stack}>
           <section className={styles.panel} aria-labelledby="note-quests-title">
-            <div className={styles.sectionHeader}><div><p className={styles.kicker}>SIDE QUESTS</p><h2 id="note-quests-title">Linked quests</h2></div></div>
+            <div className={styles.sectionHeader}><h2 id="note-quests-title">Linked quests</h2></div>
             {data.linkedQuests.length > 0 ? (
               <ul className={styles.itemList}>
                 {data.linkedQuests.map((quest) => (

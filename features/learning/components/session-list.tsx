@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { QUEST_PILLAR_LABELS, type QuestPillar } from '@/features/quests/quest-domain'
-import styles from '@/features/quests/quests.module.css'
+import styles from '@/components/layout/page.module.css'
 import { deleteSessionAction, updateSessionAction } from '../learning-actions'
 import { SESSION_TYPE_LABELS, formatDuration, groupByLocalDate } from '../learning-domain'
 import type { ResourceOption } from '@/features/resources/resource-service'
@@ -34,10 +34,10 @@ export function SessionList({ sessions, timeZone, today, returnTo, quests, resou
   return (
     <div>
       {groupByLocalDate(sessions).map((group) => (
-        <div key={group.date}>
-          <p className={styles.kicker} style={{ marginTop: 16 }}>
-            {formatDay(group.date, today).toUpperCase()} · {formatDuration(group.items.reduce((t, s) => t + s.minutes, 0)).toUpperCase()}
-          </p>
+        <div key={group.date} className={styles.dayGroup}>
+          <h3 className={styles.subheading}>
+            {formatDay(group.date, today)} <span className={styles.count}>{formatDuration(group.items.reduce((t, s) => t + s.minutes, 0))}</span>
+          </h3>
           <ul className={styles.itemList}>
             {group.items.map((session) => {
               const label = session.topic || session.questTitle || 'Learning session'
@@ -88,7 +88,7 @@ export function SessionList({ sessions, timeZone, today, returnTo, quests, resou
 
 export function UndoDeleteForm({ sessionId, returnTo, action }: { sessionId: string; returnTo: string; action: (formData: FormData) => Promise<void> }) {
   return (
-    <form action={action} style={{ display: 'inline' }}>
+    <form action={action} className={styles.undoForm}>
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="returnTo" value={returnTo} />
       <SubmitButton variant="outline" size="sm" pendingLabel="Restoring…"><RotateCcw size={13} aria-hidden="true" /> Undo</SubmitButton>
