@@ -13,7 +13,10 @@ const unique = (label: string) => `${label} ${Date.now()}${Math.floor(Math.rando
 
 /** Create forms are folded; open one unless the page already shows it. */
 async function openForm(page: Page, trigger: RegExp, field: Locator) {
-  if (!(await field.isVisible())) await page.locator('summary, button').filter({ hasText: trigger }).first().click()
+  const toggle = page.locator('summary, button').filter({ hasText: trigger }).first()
+  // While the page still loads, an open form looks closed too, and a click would then close it.
+  await expect(toggle).toBeVisible()
+  if (!(await field.isVisible())) await toggle.click()
   await expect(field).toBeVisible()
 }
 
