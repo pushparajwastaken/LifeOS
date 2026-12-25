@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { classifyAuth, decideRoute } from './route-decision'
+import { classifyAuth, decideRoute, LANDING_PATH } from './route-decision'
 
 function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach(({ name, value, ...options }) => {
@@ -35,9 +35,20 @@ export async function updateSession(request: NextRequest) {
     ({ data, error }) => classifyAuth(data.user, error),
     (error: unknown) => classifyAuth(null, error ?? new Error('No answer')),
   )
-  const decision = decideRoute(auth, request.nextUrl.pathname, request.nextUrl.search)
+  const decision = decideRoute(auth, request.nextUrl.pathname, request.nextUrl.search, request.method)
+  if (decision.type === 'landing') return copyCookies(response, landingPage(request))
   if (decision.type === 'redirect') return copyCookies(response, NextResponse.redirect(new URL(decision.location, request.nextUrl)))
   if (decision.type === 'unavailable') return copyCookies(response, signInUnavailable())
+  return response
+}
+
+/**
+ * The landing page, with the address staying '/'. Browsers may not keep a copy: Home has the same address, so the
+ * Back button would show the landing page to someone who has signed in since.
+ */
+function landingPage(request: NextRequest) {
+  const response = NextResponse.rewrite(new URL(LANDING_PATH, request.nextUrl), { request })
+  response.headers.set('Cache-Control', 'private, no-store')
   return response
 }
 

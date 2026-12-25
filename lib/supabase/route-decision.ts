@@ -3,6 +3,9 @@
 const PUBLIC_PATHS = new Set(['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password'])
 const isPublicPath = (pathname: string) => PUBLIC_PATHS.has(pathname) || pathname.startsWith('/auth/')
 
+/** The landing page's own route. Signed-out visitors see it at '/', which is its only public address. */
+export const LANDING_PATH = '/welcome'
+
 /** These answer with a file or handle a one-time return, so after signing in the user lands on Settings instead. */
 const NOT_A_PAGE: Record<string, string> = { '/settings/export': '/settings', '/settings/calendar/return': '/settings' }
 
@@ -27,7 +30,7 @@ export function safeNextPath(value: unknown): string {
   if (typeof value !== 'string' || value.length > 512 || !/^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(value)) return '/'
   const base = 'http://lifeos.invalid'
   const url = URL.canParse(value, base) ? new URL(value, base) : null
-  if (!url || url.origin !== base || url.pathname.startsWith('//') || isPublicPath(url.pathname)) return '/'
+  if (!url || url.origin !== base || url.pathname.startsWith('//') || isPublicPath(url.pathname) || url.pathname === LANDING_PATH) return '/'
   return `${url.pathname}${url.search}${url.hash}`
 }
 
@@ -39,9 +42,12 @@ function loginPath(pathname: string, search: string): string {
   return next === '/' ? '/login' : `/login?${new URLSearchParams({ next })}`
 }
 
-export type RouteDecision = { type: 'pass' } | { type: 'redirect'; location: string } | { type: 'unavailable' }
+export type RouteDecision = { type: 'pass' } | { type: 'landing' } | { type: 'redirect'; location: string } | { type: 'unavailable' }
 
-export function decideRoute(auth: AuthState, pathname: string, search: string): RouteDecision {
+export function decideRoute(auth: AuthState, pathname: string, search: string, method = 'GET'): RouteDecision {
+  if (pathname === LANDING_PATH) return { type: 'redirect', location: '/' }
+  // Only page views: a form sent from Home after the session ended still goes to the login page.
+  if (auth === 'signed-out' && pathname === '/' && (method === 'GET' || method === 'HEAD')) return { type: 'landing' }
   if (auth === 'signed-in') {
     if (pathname !== '/login' && pathname !== '/sign-up') return { type: 'pass' }
     return { type: 'redirect', location: safeNextPath(new URLSearchParams(search).get('next')) }

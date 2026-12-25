@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import styles from '../auth.module.css'
 
@@ -8,7 +9,7 @@ export function AuthFrame({ title, intro, children }: { title: string; intro: st
   return (
     <div className={styles.layout}>
       <aside className={styles.slab} aria-label="About LifeOS">
-        <p className={styles.brand}>LifeOS</p>
+        <p className={styles.brand}><Link href="/">LifeOS</Link></p>
         <ul className={styles.pages}>
           {PAGES.map((page) => <li key={page}>{page}</li>)}
         </ul>

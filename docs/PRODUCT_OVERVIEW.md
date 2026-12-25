@@ -2,6 +2,8 @@
 
 LifeOS is a personal operating system: one place to plan the day, keep habits, pursue goals, develop skills and understand how life is going.
 
+It is a product for other people, mainly anyone who plans one day across too many apps. The landing page describes only what the app does today: no prices, user numbers or reviews that do not exist.
+
 ## Questions it should answer
 What should I do today? Am I progressing towards my goals? Am I consistent? Where does my time go? What am I learning and becoming capable of? What am I neglecting?
 

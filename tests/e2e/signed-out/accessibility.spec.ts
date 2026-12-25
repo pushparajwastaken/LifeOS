@@ -1,14 +1,17 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator } from '@playwright/test'
 
-const PUBLIC_PATHS = ['/login', '/sign-up', '/forgot-password', '/update-password', '/sign-up-success']
+const PUBLIC_PATHS = ['/', '/login', '/sign-up', '/forgot-password', '/update-password', '/sign-up-success']
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 for (const path of PUBLIC_PATHS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${path} has no automated WCAG AA violations (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      // LifeOS starts in light whatever the browser prefers, so the theme is chosen as its button would.
+      await page.addInitScript((theme) => localStorage.setItem('theme', theme), colorScheme)
       await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
       const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
       const summary = violations.map(({ id, help, nodes }) => ({ id, help, targets: nodes.map((node) => node.target.join(' ')) }))
       expect(summary).toEqual([])

@@ -23,7 +23,7 @@ test('only an answer from the sign-in service counts as signed out', () => {
   ]) assert.equal(classifyAuth(null, error), 'unavailable', JSON.stringify(error))
 })
 
-const PRIVATE = ['/', '/tasks', '/settings/export', '/library/import', '/loginx', '/sign-up/extra', '/authx', '/anything']
+const PRIVATE = ['/tasks', '/welcomes', '/welcome/extra', '/settings/export', '/library/import', '/loginx', '/sign-up/extra', '/authx', '/anything']
 const PUBLIC = ['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password', '/auth/callback', '/auth/error']
 
 test('a private page is never let through without a confirmed user', () => {
@@ -41,9 +41,26 @@ test('public pages stay open when signed out or when sign-in is unreachable', ()
   }
 })
 
+test('the front address shows the landing page only to visitors who are known to be signed out', () => {
+  for (const method of ['GET', 'HEAD']) {
+    assert.deepEqual(decideRoute('signed-out', '/', '', method), { type: 'landing' })
+    assert.deepEqual(decideRoute('signed-out', '/', '?notice=task-added', method), { type: 'landing' })
+    assert.deepEqual(decideRoute('signed-in', '/', '', method), { type: 'pass' })
+    assert.deepEqual(decideRoute('unavailable', '/', '', method), { type: 'unavailable' })
+  }
+})
+
+test('a form sent from Home after the session ended goes to login, not to the landing page', () => {
+  assert.deepEqual(decideRoute('signed-out', '/', '', 'POST'), { type: 'redirect', location: '/login' })
+  assert.deepEqual(decideRoute('unavailable', '/', '', 'POST'), { type: 'unavailable' })
+})
+
+test('the landing page has one address', () => {
+  for (const auth of ['signed-in', 'signed-out', 'unavailable']) assert.deepEqual(decideRoute(auth, '/welcome', '?next=/tasks'), { type: 'redirect', location: '/' })
+})
+
 test('the wanted page is carried to the login page', () => {
   const location = (pathname, search = '') => decideRoute('signed-out', pathname, search).location
-  assert.equal(location('/'), '/login')
   assert.equal(location('/tasks'), '/login?next=%2Ftasks')
   assert.equal(location('/tasks', '?view=done&notice=task-created&_rsc=abc'), '/login?next=%2Ftasks%3Fview%3Ddone')
   assert.equal(location('/tasks', '?notice=x'), '/login?next=%2Ftasks')
@@ -63,6 +80,6 @@ test('next accepts only paths inside LifeOS', () => {
   for (const bad of [
     null, undefined, 42, '', 'tasks', 'https://evil.example', '//evil.example', '///evil.example', '/\\evil.example', '\\\\evil.example',
     '/\t/evil.example', '/\n/evil.example', '/%0d%0aSet-Cookie:x\r\n', 'javascript:alert(1)', '/..//evil.example', '/./\\evil', '/a/..//evil.example',
-    '/login', '/login?next=/login', '/sign-up', '/auth/callback?code=x', '/update-password', `/${'a'.repeat(600)}`, ' /tasks',
+    '/login', '/login?next=/login', '/sign-up', '/auth/callback?code=x', '/update-password', '/welcome', `/${'a'.repeat(600)}`, ' /tasks',
   ]) assert.equal(safeNextPath(bad), '/', JSON.stringify(bad))
 })
