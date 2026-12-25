@@ -21,6 +21,8 @@ const USER_TEXT = [
   ['page description', page, '.heroCopy'],
   ['row title', page, '.itemTitle'],
   ['quest and note title', page, '.questRow h3'],
+  ['note excerpt and linked quests', page, '.noteRow'],
+  ['import file name and linked items', page, '.linkRow'],
   ['habit page title', habits, '.detailHero h1'],
   ['home current task', home, '.nowTitle'],
   ['home row', home, '.rowTitle'],
@@ -58,6 +60,17 @@ test('every page loads and fails inside the app layout', () => {
   const states = COMPONENTS.filter((file) => /^app\/[^/]+\/(loading|error)\.tsx$/.test(file))
   assert.ok(states.length >= 34)
   for (const file of states) assert.match(read(file), /<AppShell>\s*<Page(Loading|Error) /, file)
+})
+
+test('"Try again" on an error screen fetches the page again', () => {
+  // Next.js passes both: retry() fetches again, while reset() only redraws the same failed result.
+  const screens = COMPONENTS.filter((file) => /^app\/(.+\/)?(global-)?error\.tsx$/.test(file))
+  assert.ok(screens.length >= 19)
+  for (const file of screens) {
+    assert.match(read(file), /\bretry=\{retry\}/, file)
+    assert.doesNotMatch(read(file), /\breset\b/, file)
+  }
+  assert.match(read('components/layout/page-error.tsx'), /onClick=\{\(\) => retry\(\)\}>Try again</)
 })
 
 test('no link jumps to a folded add panel that stays closed', () => {

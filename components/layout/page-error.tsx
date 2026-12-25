@@ -12,11 +12,11 @@ type PageErrorProps = {
   /** Say what was and was not affected, and what to do next. */
   message: string
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }
 
 /** What a page shows when it fails to load: what happened, whether anything was lost, and two ways on. */
-export function PageError({ page, title = 'This page could not be loaded', message, error, reset }: PageErrorProps) {
+export function PageError({ page, title = 'This page could not be loaded', message, error, retry }: PageErrorProps) {
   useEffect(() => {
     console.error(`[LifeOS] ${page} failed to render:`, error.digest ?? 'unknown error')
   }, [error, page])
@@ -26,7 +26,7 @@ export function PageError({ page, title = 'This page could not be loaded', messa
       <h1>{title}</h1>
       <p className={styles.mutedNote}>{message}</p>
       <div className={styles.errorActions}>
-        <Button type="button" onClick={() => reset()}>Try again</Button>
+        <Button type="button" onClick={() => retry()}>Try again</Button>
         <Link href="/" className={styles.subtleLink}>Go to Home</Link>
       </div>
     </section>

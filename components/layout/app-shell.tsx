@@ -113,7 +113,7 @@ function MoreSheet({ pathname }: { pathname: string }) {
   )
 }
 
-export function AppShell({ children, userName }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
+export function AppShell({ children, userName, userEmail }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
   const pathname = usePathname()
   return (
     <div className={styles.frame}>
@@ -145,13 +145,13 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
           <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
             {/* Wide screens. CSS shows only one of the two buttons at a time. */}
-            <div className={styles.commandSlot}><CommandButton /></div>
+            <div className={styles.commandSlot}><CommandButton userEmail={userEmail} /></div>
             <ThemeButton />
           </div>
         </header>
         <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
         {/* Phones, within thumb reach above the bar. */}
-        <div className={styles.commandSlotPhone}><CommandButton /></div>
+        <div className={styles.commandSlotPhone}><CommandButton userEmail={userEmail} /></div>
         <nav className={styles.phoneBar} aria-label="Phone navigation">
           {MOBILE_LINKS.map(({ label, href }) => (
             <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>
