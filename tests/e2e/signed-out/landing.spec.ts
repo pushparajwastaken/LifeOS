@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test'
+
+test('a signed-out visitor sees the landing page at / without being redirected', async ({ page }) => {
+  const response = await page.goto('/')
+  expect(response?.status()).toBe(200)
+  expect(response?.request().redirectedFrom()).toBeNull()
+  await expect(page).toHaveURL((url) => url.pathname === '/')
+  await expect(page.getByRole('heading', { level: 1, name: /stop checking five apps/i })).toBeVisible()
+})
+
+test('/welcome sends everyone to /', async ({ request, baseURL }) => {
+  const response = await request.get('/welcome', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(new URL(response.headers().location, baseURL).pathname).toBe('/')
+})
+
+test('the landing page leads to both forms, and their name leads back', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: /^create account$/i }).first().click()
+  await expect(page).toHaveURL(/\/sign-up$/)
+  await page.getByRole('link', { name: /^lifeos$/i }).click()
+  await expect(page).toHaveURL((url) => url.pathname === '/')
+  await page.getByRole('link', { name: /^sign in$/i }).first().click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('the preview works from the keyboard, says what changed and saves nothing', async ({ page }) => {
+  await page.goto('/')
+  const preview = page.getByRole('group', { name: /sample day/i })
+  const status = preview.getByRole('status')
+  const sent: string[] = []
+  page.on('request', (request) => { if (request.method() !== 'GET') sent.push(request.url()) })
+
+  await preview.getByRole('button', { name: /^mark done: send the rent receipt$/i }).press('Enter')
+  await expect(status).toHaveText(/send the rent receipt: done\. now: book the dentist/i)
+  const next = preview.getByRole('button', { name: /^mark done: book the dentist$/i })
+  await expect(next).toBeFocused()
+
+  // A ticked row disappears, so focus moves to the list's heading instead of getting lost.
+  await preview.getByRole('button', { name: /^mark outline the talk done$/i }).press('Enter')
+  await expect(preview.getByText('Outline the talk', { exact: true })).toHaveCount(0)
+  await expect(preview.getByRole('heading', { name: /^next$/i })).toBeFocused()
+
+  await preview.getByRole('button', { name: /^mark complete: stretch$/i }).press('Enter')
+  await expect(preview.getByText('2 of 3 done')).toBeVisible()
+  const undo = preview.getByRole('button', { name: /^undo stretch$/i })
+  await expect(undo).toBeFocused()
+  await undo.press('Enter')
+  await expect(preview.getByText('1 of 3 done')).toBeVisible()
+  await expect(preview.getByRole('button', { name: /^mark complete: stretch$/i })).toBeFocused()
+
+  await next.press('Enter')
+  await preview.getByRole('button', { name: /^mark done: return library books$/i }).press('Enter')
+  await expect(preview.getByText(/^nothing waiting$/i)).toBeVisible()
+  const again = preview.getByRole('button', { name: /^start again$/i })
+  await expect(again).toBeFocused()
+  await again.press('Enter')
+  await expect(preview.getByRole('button', { name: /^mark done: send the rent receipt$/i })).toBeVisible()
+
+  expect(sent).toEqual([])
+})
+
+test('search engines and link previews can read what they need without signing in', async ({ request, page }) => {
+  const robots = await request.get('/robots.txt', { maxRedirects: 0 })
+  expect(robots.status()).toBe(200)
+  expect(await robots.text()).toMatch(/Allow: \/\s[\s\S]*Sitemap: http.*\/sitemap\.xml/)
+  const sitemap = await request.get('/sitemap.xml', { maxRedirects: 0 })
+  expect(sitemap.status()).toBe(200)
+  expect((await sitemap.text()).match(/<loc>/g)).toHaveLength(1)
+
+  await page.goto('/')
+  await expect(page).toHaveTitle(/^LifeOS: tasks, habits and plans in one app$/)
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
+  expect(new URL(canonical!).pathname).toBe('/')
+  const image = new URL((await page.locator('meta[property="og:image"]').getAttribute('content'))!)
+  const picture = await request.get(`${image.pathname}${image.search}`, { maxRedirects: 0 })
+  expect(picture.status()).toBe(200)
+  expect(picture.headers()['content-type']).toBe('image/png')
+})

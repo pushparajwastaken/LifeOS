@@ -2,7 +2,8 @@
 
 ## Access model
 - Every user-owned table has RLS enabled with an owner-only policy (`(select auth.uid()) = user_id` once `20261222110000_rls_initplan.sql` is applied; `auth.uid() = user_id`, the same rule, until then).
-- The proxy (`lib/supabase/proxy.ts`, rules in `lib/supabase/route-decision.ts`) lets a private page through only when the sign-in service confirms the user. A refused or missing session goes to `/login`. When the service can't be reached the answer is a plain 503 page with no data, and the session cookies are kept. The proxy skips only static files, images and `/manifest.webmanifest`, which browsers fetch without cookies.
+- The proxy (`lib/supabase/proxy.ts`, rules in `lib/supabase/route-decision.ts`) lets a private page through only when the sign-in service confirms the user. A refused or missing session goes to `/login`. When the service can't be reached the answer is a plain 503 page with no data, and the session cookies are kept. The proxy skips only static files, images, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`, which are fetched without cookies.
+- `/` is the one address with two pages. A visitor known to be signed out gets the landing page (`/welcome`, which redirects to `/` when opened directly). It holds sample data only and reads nothing from the database. Someone with a session that can't be checked gets the 503 page, and a form sent to `/` without a session still goes to `/login`.
 - `/login?next=` carries the wanted page. `safeNextPath` accepts only paths inside LifeOS and is applied both when the link is made and when it is used.
 - Foreign keys to user-owned parents include `user_id`, so rows cannot be linked across users even by guessing ids.
 - The application uses only the anon/publishable key plus the user's session. **No service-role key in app code.**

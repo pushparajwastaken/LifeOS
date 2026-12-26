@@ -20,22 +20,20 @@ import {
   Map as MapIcon,
   Menu,
   MessageCircle,
-  Moon,
   NotebookPen,
   Repeat,
   Settings2,
-  Sun,
   Timer,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Dialog } from '@base-ui/react/dialog'
-import { useTheme } from 'next-themes'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
 import { CommandButton } from '@/features/quick-add/components/command-button'
 import styles from './app-shell.module.css'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
+import { ThemeButton } from './theme-button'
 
 const ICONS: Record<string, LucideIcon> = {
   '/': House,
@@ -61,21 +59,6 @@ const ICONS: Record<string, LucideIcon> = {
 function NavIcon({ href, size }: { href: string; size: number }) {
   const Icon = ICONS[href] ?? House
   return <Icon size={size} strokeWidth={2} aria-hidden="true" />
-}
-
-const subscribeToNothing = () => () => {}
-
-/** The server cannot know the theme, so the first render matches the server and the real theme follows. */
-function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false)
-  const isDark = mounted && resolvedTheme === 'dark'
-
-  return (
-    <button className={styles.themeButton} type="button" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-    </button>
-  )
 }
 
 function PageLink({ label, href, pathname, onNavigate }: NavLink & { pathname: string; onNavigate?: () => void }) {
@@ -130,7 +113,7 @@ function MoreSheet({ pathname }: { pathname: string }) {
   )
 }
 
-export function AppShell({ children, userName }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
+export function AppShell({ children, userName, userEmail }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
   const pathname = usePathname()
   return (
     <div className={styles.frame}>
@@ -162,13 +145,13 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
           <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
             {/* Wide screens. CSS shows only one of the two buttons at a time. */}
-            <div className={styles.commandSlot}><CommandButton /></div>
+            <div className={styles.commandSlot}><CommandButton userEmail={userEmail} /></div>
             <ThemeButton />
           </div>
         </header>
         <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
         {/* Phones, within thumb reach above the bar. */}
-        <div className={styles.commandSlotPhone}><CommandButton /></div>
+        <div className={styles.commandSlotPhone}><CommandButton userEmail={userEmail} /></div>
         <nav className={styles.phoneBar} aria-label="Phone navigation">
           {MOBILE_LINKS.map(({ label, href }) => (
             <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>

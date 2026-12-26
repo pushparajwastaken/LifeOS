@@ -16,7 +16,9 @@ features/<module>/      one folder per module:
 lib/page-session.ts     signed-in page context (user, display name, profile timezone)
 lib/profile.ts          reads the profile timezone; tells "not saved" from "could not be read"
 lib/paging.ts           reads past the API's 1,000-row cap
-lib/supabase/           browser, server and proxy Supabase clients
+lib/site-url.ts         the public address, for the sitemap and link previews
+lib/supabase/           browser, server and proxy Supabase clients; route-decision.ts says who sees which page
+app/welcome/            the landing page, shown at `/` to signed-out visitors by the proxy (features/landing/)
 supabase/migrations/    the schema's source of truth
 tests/                  node:test unit and static tests; tests/integration/ for staging-only tests
 ```

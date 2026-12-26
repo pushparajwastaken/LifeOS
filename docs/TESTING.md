@@ -34,7 +34,9 @@ node --test tests/*.test.mjs
 | `home-tasks.test.mjs` | Home task ranking (overdue, due today, then priority and due date) and that a high-priority undated task is not cut off |
 | `complete-repeating-task.test.mjs` | Completing a repeating task from Tasks and Home, with and without the migration, double submits and failures; the migration's shape |
 | `rls-initplan-migration.test.mjs` | Compares all 51 rewritten policies with the migrations that created them; later policies must keep the `(select auth.uid())` form |
-| `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
+| `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path, including who sees the landing page at `/`; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
+| `landing-preview.test.mjs` | The working sample of Home on the landing page: finishing tasks, habits and undo, starting again |
+| `site-url.test.mjs` | The public address used in the sitemap and link previews, and its fallbacks |
 | `password-update.test.mjs` | Setting a new password from a recovery link: an unreachable sign-in service asks to try again and keeps the link; a saved password or a refused session ends it and really clears the browser's recovery cookie |
 | `actions-kit.test.mjs` | Notice URLs, allowed return paths, ids; action files don't redefine the shared helpers |
 

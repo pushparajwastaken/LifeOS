@@ -14,6 +14,9 @@
 }
 
 .brand { margin: 0; font-size: 28px; font-weight: 900; font-stretch: 125%; letter-spacing: -0.03em; line-height: 1.2; }
+/* 44px tall to press, without making the slab taller. The slab is ink, so the focus ring takes the page colour. */
+.brand a { display: inline-flex; min-height: 44px; align-items: center; margin: -5px 0; }
+.brand a:focus-visible { outline-color: var(--background); }
 
 .pages {
   margin: 0;

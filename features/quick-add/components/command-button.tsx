@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
+import { NO_OWNER, ownerSeen, type CommandOwner } from '../command-owner'
 import styles from './command-center.module.css'
 
 type OpenDialog = (from: HTMLElement) => void
@@ -29,13 +30,37 @@ const noSubscription = () => () => {}
 const readIsMac = () => /mac|iphone|ipad/i.test(navigator.platform)
 export const useIsMac = () => useSyncExternalStore(noSubscription, readIsMac, () => false)
 
-/** Opens search and quick add. The dialog itself is in the root layout, so it stays open when the page behind it changes. */
-export function CommandButton() {
+let owner = NO_OWNER
+const ownerListeners = new Set<() => void>()
+
+export function changeOwner(next: (current: CommandOwner) => CommandOwner) {
+  const changed = next(owner)
+  if (changed === owner) return
+  owner = changed
+  ownerListeners.forEach((listener) => listener())
+}
+
+function subscribeToOwner(listener: () => void) {
+  ownerListeners.add(listener)
+  return () => { ownerListeners.delete(listener) }
+}
+
+/** Changes when the dialog must forget what it holds, because someone else may be using this tab. */
+export const useOwnerEpoch = () => useSyncExternalStore(subscribeToOwner, () => owner.epoch, () => NO_OWNER.epoch)
+
+/**
+ * Opens search and quick add. The dialog itself is in the root layout, so it stays open when the page behind it changes.
+ * `userEmail` is missing on loading and error screens, which do not know the user; that never clears the dialog.
+ */
+export function CommandButton({ userEmail }: { userEmail?: string }) {
   const isMac = useIsMac()
   useEffect(() => {
     mountedButtons += 1
     return () => { mountedButtons -= 1 }
   }, [])
+  useEffect(() => {
+    if (userEmail) changeOwner((current) => ownerSeen(current, userEmail))
+  }, [userEmail])
 
   return (
     <button
