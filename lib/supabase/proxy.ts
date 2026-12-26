@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { classifyAuth, decideRoute } from './route-decision'
+import { neonAuth, neonEnabled } from '@/lib/neon/session'
+import { classifyAuth, decideRoute, type AuthState } from './route-decision'
 
 function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach(({ name, value, ...options }) => {
@@ -9,7 +10,11 @@ function copyCookies(from: NextResponse, to: NextResponse) {
   return to
 }
 
-export async function updateSession(request: NextRequest) {
+type SessionCheck = { auth: AuthState; response: NextResponse }
+
+const unreachable = (error: unknown) => classifyAuth(null, error ?? new Error('No answer'))
+
+async function checkSupabaseSession(request: NextRequest): Promise<SessionCheck> {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,8 +38,31 @@ export async function updateSession(request: NextRequest) {
 
   const auth = await supabase.auth.getUser().then(
     ({ data, error }) => classifyAuth(data.user, error),
-    (error: unknown) => classifyAuth(null, error ?? new Error('No answer')),
+    unreachable,
   )
+  return { auth, response }
+}
+
+/** Asks Neon on every request instead of using its five-minute session cookie, which outlives a sign-out elsewhere. */
+async function checkNeonSession(request: NextRequest): Promise<SessionCheck> {
+  const changed: Parameters<NextResponse['cookies']['set']>[] = []
+  const neon = neonAuth(
+    () => request.cookies.getAll(),
+    (name, value, options) => { changed.push([name, value, options]) },
+    request.nextUrl.origin,
+  )
+  const auth = await neon.getSession({ query: { disableCookieCache: 'true' } }).then(
+    ({ data, error }) => classifyAuth(data?.user, error),
+    unreachable,
+  )
+  for (const [name, value] of changed) request.cookies.set(name as string, value as string)
+  const response = NextResponse.next({ request })
+  for (const cookie of changed) response.cookies.set(...cookie)
+  return { auth, response }
+}
+
+export async function updateSession(request: NextRequest) {
+  const { auth, response } = await (neonEnabled() ? checkNeonSession(request) : checkSupabaseSession(request))
   const decision = decideRoute(auth, request.nextUrl.pathname, request.nextUrl.search)
   if (decision.type === 'redirect') return copyCookies(response, NextResponse.redirect(new URL(decision.location, request.nextUrl)))
   if (decision.type === 'unavailable') return copyCookies(response, signInUnavailable())

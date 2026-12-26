@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { CONFIRM_COOKIE, CONFIRM_PATH, neonEnabled } from '@/lib/neon/session'
 import { createClient } from '@/lib/supabase/server'
 import { RECOVERY_COOKIE, RECOVERY_COOKIE_PATH } from '@/lib/supabase/recovery'
 import { classifyAuth, safeNextPath } from '@/lib/supabase/route-decision'
@@ -17,6 +18,11 @@ export type RecoveryFormState = {
 
 export type PasswordUpdateState = {
   error?: string
+}
+
+export type ConfirmEmailState = {
+  error?: string
+  sent?: boolean
 }
 
 function getRecoveryRedirectUrl() {
@@ -63,6 +69,53 @@ function signUpErrorMessage(error: { code?: string; status?: number }): string {
   return 'Unable to create your account. Please try again.'
 }
 
+/** Neon confirms an address with a code typed into LifeOS, where Supabase sends a link. */
+async function askForEmailCode(email: string): Promise<never> {
+  const cookieStore = await cookies()
+  cookieStore.set(CONFIRM_COOKIE, email, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: CONFIRM_PATH,
+    maxAge: 60 * 60,
+  })
+  redirect(CONFIRM_PATH)
+}
+
+export async function confirmEmailAction(
+  _previousState: ConfirmEmailState,
+  formData: FormData,
+): Promise<ConfirmEmailState> {
+  const { email } = getCredentials(formData)
+  const code = String(formData.get('code') ?? '').replace(/\s/g, '')
+  if (!email.includes('@') || email.length > 254) return { error: 'Enter a valid email address.' }
+  if (!/^\d{4,10}$/.test(code)) return { error: 'Enter the code from the email. It only has digits.' }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' })
+  if (error && classifyAuth(null, error) === 'unavailable') {
+    return { error: 'We could not check the code right now. Wait a moment, then try again.' }
+  }
+  if (error) return { error: 'That code is wrong or has expired. Check it, or send a new one.' }
+
+  const cookieStore = await cookies()
+  cookieStore.delete({ name: CONFIRM_COOKIE, path: CONFIRM_PATH })
+  redirect(data.session ? '/' : `${CONFIRM_PATH}?confirmed=1`)
+}
+
+export async function resendEmailCodeAction(
+  _previousState: ConfirmEmailState,
+  formData: FormData,
+): Promise<ConfirmEmailState> {
+  const { email } = getCredentials(formData)
+  if (!email.includes('@') || email.length > 254) return { error: 'Enter your email address first.' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resend({ email, type: 'signup' })
+  if (error) return { error: 'We could not send a code right now. Wait a moment, then try again.' }
+  return { sent: true }
+}
+
 export async function signInAction(
   _previousState: AuthFormState,
   formData: FormData,
@@ -74,6 +127,7 @@ export async function signInAction(
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error?.code === 'email_not_confirmed' && neonEnabled()) return askForEmailCode(email)
   if (error) return { error: loginErrorMessage(error) }
 
   // The page the user was sent here from (see lib/supabase/proxy.ts), or Home.
@@ -107,6 +161,7 @@ export async function signUpAction(
   })
 
   if (error) return { error: signUpErrorMessage(error) }
+  if (!data.session && neonEnabled()) return askForEmailCode(email)
   // With "Confirm email" off in Supabase Auth, sign-up returns a session: go straight into the app.
   // With it on, there is no session yet, so the user is asked to confirm by email first.
   redirect(data.session ? '/' : '/sign-up-success')
@@ -130,6 +185,28 @@ export async function requestPasswordResetAction(
   return { sent: true }
 }
 
+/** Neon's version of the last step: the recovery cookie holds the one-time token from the email. */
+async function updateNeonPassword(password: string): Promise<PasswordUpdateState> {
+  const invalidLink = { error: 'This recovery link is invalid or expired. Request a new link to continue.' }
+  if (password.length > 128) return { error: 'Choose a shorter password.' }
+  const cookieStore = await cookies()
+  const token = cookieStore.get(RECOVERY_COOKIE)?.value
+  if (!token) return invalidLink
+
+  const { createNeonClient, resetNeonPassword } = await import('@/lib/neon/client')
+  const error = await resetNeonPassword(token, password)
+  if (error?.code === 'weak_password') return { error: 'Please choose a stronger password.' }
+  if (error && classifyAuth(null, error) === 'unavailable') {
+    // The change may have gone through, which also uses up the link.
+    return { error: 'We could not confirm the change. Try signing in with the new password, or try again in a moment.' }
+  }
+  cookieStore.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_PATH })
+  if (error) return invalidLink
+
+  await createNeonClient().auth.signOut()
+  redirect('/update-password?updated=1')
+}
+
 export async function updatePasswordAction(
   _previousState: PasswordUpdateState,
   formData: FormData,
@@ -139,6 +216,7 @@ export async function updatePasswordAction(
   if (password.length < 8) return { error: 'Use a password with at least 8 characters.' }
   if (password.length > 256) return { error: 'Choose a shorter password.' }
   if (password !== confirmPassword) return { error: 'The passwords do not match.' }
+  if (neonEnabled()) return updateNeonPassword(password)
 
   const cookieStore = await cookies()
   if (cookieStore.get(RECOVERY_COOKIE)?.value !== 'verified') {

@@ -1,7 +1,10 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { neonEnabled } from '@/lib/neon/session'
 
 export async function createClient() {
+  if (neonEnabled()) return (await import('@/lib/neon/client')).createNeonClient()
+
   const cookieStore = await cookies()
 
   return createServerClient(

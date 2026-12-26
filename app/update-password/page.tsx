@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { AuthPage } from '@/features/auth/components/auth-page'
+import { neonEnabled } from '@/lib/neon/session'
 import { RECOVERY_COOKIE } from '@/lib/supabase/recovery'
 import { createClient } from '@/lib/supabase/server'
 
@@ -23,8 +24,10 @@ export default async function UpdatePasswordPage({ searchParams }: UpdatePasswor
   if (params.error === 'invalid-link') return <AuthPage mode="update-password" recoveryState="invalid" />
 
   const cookieStore = await cookies()
-  const hasRecoveryMarker = cookieStore.get(RECOVERY_COOKIE)?.value === 'verified'
-  if (!hasRecoveryMarker) return <AuthPage mode="update-password" recoveryState="invalid" />
+  const recovery = cookieStore.get(RECOVERY_COOKIE)?.value
+  // Neon checked the token when the link was opened, and checks it again when the form is sent.
+  if (neonEnabled()) return <AuthPage mode="update-password" recoveryState={recovery ? 'ready' : 'invalid'} />
+  if (recovery !== 'verified') return <AuthPage mode="update-password" recoveryState="invalid" />
 
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.getUser()
