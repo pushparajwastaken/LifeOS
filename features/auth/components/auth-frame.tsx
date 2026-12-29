@@ -13,7 +13,7 @@ export function AuthFrame({ title, intro, children }: { title: string; intro: st
         <ul className={styles.pages}>
           {PAGES.map((page) => <li key={page}>{page}</li>)}
         </ul>
-        <p className={styles.slabNote}>One private place for all of it.</p>
+        <p className={styles.slabNote}>One place for all of it.</p>
       </aside>
       <main className={styles.main}>
         <div className={styles.card}>

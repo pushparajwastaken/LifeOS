@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'LifeOS',
     short_name: 'LifeOS',
-    description: 'Tasks, habits, plans, goals and notes in one private place.',
+    description: 'Tasks, habits, plans, goals and notes in one place.',
     id: '/',
     start_url: '/',
     display: 'standalone',

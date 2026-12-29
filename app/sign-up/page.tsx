@@ -3,7 +3,7 @@ import { AuthPage } from '@/features/auth/components/auth-page'
 
 export const metadata: Metadata = {
   title: 'Create account',
-  description: 'Create a private LifeOS account.',
+  description: 'Create a LifeOS account.',
   robots: { index: false, follow: false },
 }
 

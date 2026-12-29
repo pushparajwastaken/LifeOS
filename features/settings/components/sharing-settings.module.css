@@ -1,0 +1,16 @@
+/* Links jump here and saving returns here: the heading and the message must not end up under the top bar. */
+.section { scroll-margin-top: 88px; }
+
+/* The element name makes these win over the shared message styles, whatever order the stylesheets load in. */
+p.message { margin-bottom: 16px; }
+.intro { max-width: 65ch; }
+
+.legend { padding: 0; font-weight: 700; }
+.choice { margin-top: 12px; }
+.choice label { align-items: flex-start; font-weight: 600; }
+/* Lines up with the text of the label above it: the box, its margin and the gap. */
+.help { max-width: 65ch; margin: 2px 0 0 38px; color: var(--muted-foreground); font-size: 14px; }
+
+.groups { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.groups p { max-width: 65ch; }
+.inlineLink { color: var(--foreground); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
