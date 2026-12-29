@@ -5,6 +5,11 @@
 .header h1 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
 .header p { margin: 6px 0 0; }
 
+/* The next exam: "Maths final in 12 days". */
+.exam { font-weight: 600; overflow-wrap: anywhere; }
+.exam a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.exam a:hover { text-decoration-thickness: 3px; }
+
 /* ---- Now ---- */
 
 /* The one heavy element. It swaps ink and surface, so every token used inside is swapped too. */
@@ -127,6 +132,7 @@ a.rowTitle:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .home { gap: 28px; }
   .link { min-height: 44px; }
+  .exam a { display: inline-block; padding: 10px 0; }
   .nowActions { width: 100%; }
   .addForm { grid-template-columns: minmax(0, 1fr) auto; }
   .addForm > :first-child { grid-column: 1 / -1; }
