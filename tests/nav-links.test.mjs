@@ -3,8 +3,8 @@ import test from 'node:test'
 import { MOBILE_HREFS, MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel } from '../components/layout/nav-links.ts'
 
 const EVERY_PAGE = [
-  '/', '/academic', '/analytics', '/calendar', '/communication', '/goals', '/habits', '/intellectual',
-  '/knowledge', '/learning', '/library', '/physical', '/planner', '/professional', '/quests', '/reviews', '/tasks',
+  '/', '/academic', '/analytics', '/calendar', '/communication', '/goals', '/groups', '/habits', '/intellectual',
+  '/knowledge', '/leaderboard', '/learning', '/library', '/physical', '/planner', '/professional', '/quests', '/reviews', '/tasks',
 ]
 
 test('the phone bar shows Home, Tasks, Planner and Habits, in that order', () => {

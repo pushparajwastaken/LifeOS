@@ -24,6 +24,8 @@ import {
   Repeat,
   Settings2,
   Timer,
+  Trophy,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -49,6 +51,8 @@ const ICONS: Record<string, LucideIcon> = {
   '/goals': Goal,
   '/quests': MapIcon,
   '/learning': Timer,
+  '/groups': Users,
+  '/leaderboard': Trophy,
   '/library': BookMarked,
   '/knowledge': Library,
   '/reviews': NotebookPen,

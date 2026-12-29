@@ -6,7 +6,7 @@ import styles from '@/components/layout/page.module.css'
 import { deleteSessionAction, updateSessionAction } from '../learning-actions'
 import { SESSION_TYPE_LABELS, formatDuration, groupByLocalDate } from '../learning-domain'
 import type { ResourceOption } from '@/features/resources/resource-service'
-import type { QuestOption, SessionView } from '../learning-service'
+import type { QuestOption, SessionView, SubjectOption } from '../learning-service'
 import { SessionForm } from './session-form'
 
 type SessionListProps = {
@@ -16,6 +16,7 @@ type SessionListProps = {
   returnTo: string
   quests: QuestOption[]
   resources?: ResourceOption[]
+  subjects?: SubjectOption[]
   showQuest: boolean
 }
 
@@ -29,8 +30,9 @@ function formatDay(dateKey: string, today: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${dateKey}T00:00:00Z`))
 }
 
-export function SessionList({ sessions, timeZone, today, returnTo, quests, resources = [], showQuest }: SessionListProps) {
+export function SessionList({ sessions, timeZone, today, returnTo, quests, resources = [], subjects = [], showQuest }: SessionListProps) {
   const timeFormat = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
+  const subjectNames = new Map(subjects.map((subject) => [subject.id, subject.name]))
   return (
     <div>
       {groupByLocalDate(sessions).map((group) => (
@@ -41,6 +43,7 @@ export function SessionList({ sessions, timeZone, today, returnTo, quests, resou
           <ul className={styles.itemList}>
             {group.items.map((session) => {
               const label = session.topic || session.questTitle || 'Learning session'
+              const subject = session.subject_id ? subjectNames.get(session.subject_id) : undefined
               return (
                 <li key={session.id} className={styles.checkItem}>
                   <span className={styles.statusBadge}>{formatDuration(session.minutes)}</span>
@@ -52,6 +55,7 @@ export function SessionList({ sessions, timeZone, today, returnTo, quests, resou
                           SESSION_TYPE_LABELS[session.session_type],
                           timeFormat.format(new Date(session.started_at)),
                           showQuest && session.quest_id ? (session.questTitle ?? 'Quest') : null,
+                          subject && subject !== label ? subject : null,
                           !session.quest_id ? 'Standalone' : null,
                           resourceTitleFor(session, resources) ? `With ${resourceTitleFor(session, resources)}` : null,
                           !session.quest_id && session.pillar ? QUEST_PILLAR_LABELS[session.pillar as QuestPillar] : null,
@@ -67,6 +71,7 @@ export function SessionList({ sessions, timeZone, today, returnTo, quests, resou
                       returnTo={returnTo}
                       quests={quests}
                       resources={resources}
+                      subjects={subjects}
                       session={session}
                       submitLabel="Save session"
                     />

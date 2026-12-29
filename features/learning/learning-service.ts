@@ -7,12 +7,13 @@ import type { ResourceOption } from '@/features/resources/resource-service'
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const SESSION_COLUMNS = 'id,quest_id,resource_id,topic,pillar,session_type,started_at,duration_minutes,notes'
+const SESSION_COLUMNS = 'id,quest_id,resource_id,subject_id,topic,pillar,session_type,started_at,duration_minutes,notes'
 
 export type SessionRow = {
   id: string
   quest_id: string | null
   resource_id: string | null
+  subject_id: string | null
   topic: string | null
   pillar: string | null
   session_type: SessionType
@@ -24,6 +25,7 @@ export type SessionRow = {
 export type SessionView = SessionRow & { localDate: string; minutes: number; questTitle: string | null; resourceTitle?: string | null }
 export type DeletedSession = SessionRow & { deleted_at: string; questTitle: string | null }
 export type QuestOption = { id: string; title: string; status: string }
+export type SubjectOption = { id: string; name: string }
 
 export type WeekWindow = { today: string; weekStart: string; weekEnd: string }
 
@@ -57,6 +59,7 @@ export type LearningLogData = {
   deleted: DeletedSession[]
   quests: QuestOption[]
   resources: ResourceOption[]
+  subjects: SubjectOption[]
   week: WeekWindow & { minutes: number; sessions: number; activeDays: number }
   hasLoadError: boolean
 }
@@ -66,13 +69,14 @@ export async function getLearningLogData(supabase: Supabase, userId: string, tim
   const week = currentWeek(timeZone)
   const restoreSince = new Date(Date.now() - RESTORE_WINDOW_DAYS * DAY_MS).toISOString()
 
-  const [sessionResult, deletedResult, questResult, resourceResult] = await Promise.all([
+  const [sessionResult, deletedResult, questResult, resourceResult, subjectResult] = await Promise.all([
     supabase.from('active_learning_sessions').select(SESSION_COLUMNS).eq('user_id', userId)
       .order('started_at', { ascending: false }).limit(200),
     supabase.from('learning_sessions').select(`${SESSION_COLUMNS},deleted_at`).eq('user_id', userId)
       .not('deleted_at', 'is', null).gt('deleted_at', restoreSince).order('deleted_at', { ascending: false }).limit(50),
     supabase.from('side_quests').select('id,title,status').eq('user_id', userId).order('updated_at', { ascending: false }).limit(200),
     supabase.from('learning_resources').select('id,title,resource_type,status').eq('user_id', userId).order('created_at', { ascending: false }).limit(300),
+    supabase.from('subjects').select('id,name').eq('user_id', userId).order('name', { ascending: true }).limit(200),
   ])
 
   const allResources = (resourceResult.data ?? []) as ResourceOption[]
@@ -94,13 +98,14 @@ export async function getLearningLogData(supabase: Supabase, userId: string, tim
     deleted,
     quests: [...quests].sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active')),
     resources: allResources.filter((r) => r.status !== 'archived'),
+    subjects: (subjectResult.data ?? []) as SubjectOption[],
     week: {
       ...week,
       minutes: sumMinutesBetween(thisWeek, week.weekStart, week.weekEnd),
       sessions: thisWeek.length,
       activeDays: new Set(thisWeek.map((s) => s.localDate)).size,
     },
-    hasLoadError: Boolean(sessionResult.error || deletedResult.error || questResult.error || resourceResult.error),
+    hasLoadError: Boolean(sessionResult.error || deletedResult.error || questResult.error || resourceResult.error || subjectResult.error),
   }
 }
 

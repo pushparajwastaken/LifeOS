@@ -38,6 +38,7 @@ export const sessionInputSchema = z
   .object({
     questId: z.preprocess(blankToNull, z.string().regex(UUID).nullable()),
     resourceId: z.preprocess(blankToNull, z.string().regex(UUID).nullable()),
+    subjectId: z.preprocess(blankToNull, z.string().regex(UUID).nullable().default(null)),
     topic: z.preprocess(blankToNull, z.string().trim().max(SESSION_LIMITS.topic).nullable()),
     pillar: z.preprocess(blankToNull, z.enum(SESSION_PILLARS).nullable()),
     sessionType: z.enum(SESSION_TYPES),
@@ -50,8 +51,8 @@ export const sessionInputSchema = z
     notes: z.preprocess(blankToNull, z.string().max(SESSION_LIMITS.notes).nullable()),
   })
   .superRefine((value, context) => {
-    if (!value.questId && !value.topic) {
-      context.addIssue({ code: 'custom', path: ['topic'], message: 'A session without a quest needs a topic.' })
+    if (!value.questId && !value.subjectId && !value.topic) {
+      context.addIssue({ code: 'custom', path: ['topic'], message: 'A session without a quest needs a subject or a topic.' })
     }
   })
 
@@ -95,13 +96,17 @@ export function utcToZonedParts(iso: string, timeZone: string): { date: string; 
   return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
 }
 
-/** Row values for a session from validated input. Pillar is kept only for sessions without a quest. */
-export function sessionInputToRow(input: SessionInput, timeZone: string) {
+/**
+ * Row values for a session from validated input. Pillar is kept only for sessions without a quest. Without a quest
+ * or a topic, the subject's name becomes the topic, so the session keeps its name if the subject is deleted.
+ */
+export function sessionInputToRow(input: SessionInput, timeZone: string, subjectName: string | null = null) {
   return {
     quest_id: input.questId,
     resource_id: input.resourceId,
-    topic: input.topic,
-    pillar: input.questId ? null : input.pillar,
+    subject_id: input.subjectId,
+    topic: input.topic ?? (input.questId ? null : subjectName),
+    pillar: input.questId ? null : input.pillar ?? (input.subjectId ? 'academic' as const : null),
     session_type: input.sessionType,
     started_at: zonedLocalToUtcIso(input.date, input.time, timeZone),
     duration_minutes: input.durationMinutes,

@@ -38,14 +38,14 @@ export function LearningLog({ data, timeZone, notice, undoId }: LearningLogProps
 
       <section className={styles.panel} aria-labelledby="log-session-title">
         <AddPanel label="Log learning session" summaryId="log-session-title" open={addPanelOpen(message)}>
-        <SessionForm action={logSessionAction} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} submitLabel="Log session" />
+        <SessionForm action={logSessionAction} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} subjects={data.subjects} submitLabel="Log session" />
         </AddPanel>
       </section>
 
       <section className={styles.panel} aria-labelledby="history-title">
         <div className={styles.sectionHeader}><h2 id="history-title">Your sessions</h2></div>
         {data.sessions.length > 0 ? (
-          <SessionList sessions={data.sessions} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} showQuest />
+          <SessionList sessions={data.sessions} timeZone={timeZone} today={data.week.today} returnTo="/learning" quests={data.quests} resources={data.resources} subjects={data.subjects} showQuest />
         ) : (
           <Empty className={styles.emptyState}>
             <EmptyHeader>
