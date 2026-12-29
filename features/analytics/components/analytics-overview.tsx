@@ -131,6 +131,7 @@ export function AnalyticsOverview({ data }: { data: AnalyticsData }) {
           <h1>Analytics</h1>
           <p className={styles.heroCopy}>Five separate views of the last 12 weeks. They are never combined into one number. &ldquo;Right now&rdquo; figures describe today only; the charts count events. A blank week means there was nothing to measure, not zero. Where there is enough history, the last full week is compared with the four weeks before it.</p>
           <p className={styles.itemMeta}>Weeks run Monday to Sunday, {data.timeZone.replaceAll('_', ' ')} time.</p>
+          <Link href="/analytics/study" className={styles.subtleLink}>Study insights: days, subjects and usual times</Link>
         </div>
       </header>
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some figures could not be loaded and may be incomplete. Refresh to try again.</p> : null}

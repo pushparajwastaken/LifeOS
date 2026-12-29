@@ -1,0 +1,97 @@
+/* ---- Heatmap: more study is a stronger tone and a larger square ---- */
+
+.scroller { overflow-x: auto; margin: 0 -4px; padding: 4px; }
+
+.heatmap { border-collapse: separate; border-spacing: 2px; }
+.heatmap td, .heatmap th { padding: 0; }
+
+.heatmap th {
+  position: sticky;
+  z-index: 1;
+  left: -4px;
+  padding-right: 8px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: left;
+}
+
+/* Month names pass behind the weekday column when the year scrolls. */
+.heatmap thead td:first-child { position: sticky; z-index: 1; left: -4px; background: var(--card); }
+
+.month { color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+
+.day, .key {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+
+.day::before, .key::before {
+  width: var(--size, 0);
+  height: var(--size, 0);
+  background: color-mix(in srgb, var(--foreground) var(--tone, 0%), var(--card));
+  content: '';
+}
+
+.day[data-level='1'], .key[data-level='1'] { --size: 5px; --tone: 50%; }
+.day[data-level='2'], .key[data-level='2'] { --size: 8px; --tone: 65%; }
+.day[data-level='3'], .key[data-level='3'] { --size: 10px; --tone: 82%; }
+.day[data-level='4'], .key[data-level='4'] { --size: 12px; --tone: 100%; }
+
+.day:hover, .day[data-today='true'] { border-color: var(--foreground); }
+.day:focus-visible { outline-width: 2px; outline-offset: 1px; }
+
+.shown { min-height: 24px; margin: 8px 0 0; font-size: 15px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; color: var(--muted-foreground); font-size: 14px; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- Choosing a period ---- */
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.period { scroll-margin-top: 80px; }
+.dateForm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dateForm input { width: auto; }
+
+.total { margin: 0; font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.2; }
+
+/* ---- Tables and bars ---- */
+
+.table { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { padding: 8px 12px 8px 0; border-top: 1px solid var(--rule); font-weight: 400; text-align: left; }
+.table thead th { border-top: 0; color: var(--muted-foreground); font-size: 14px; }
+.table a { display: inline-flex; min-height: 28px; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
+.fold { margin-top: 12px; }
+.fold > summary { display: flex; width: fit-content; min-height: 44px; align-items: center; cursor: pointer; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.bars { display: grid; max-width: 640px; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
+.barText { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.barName { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.barValue { font-family: var(--font-mono); font-size: 15px; }
+.track { height: 12px; margin-top: 4px; border: 1px solid var(--rule); border-radius: 2px; }
+.fill { height: 100%; background: var(--chart-1); }
+
+.times { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 12px 0; }
+.times dt { color: var(--muted-foreground); font-size: 14px; }
+.times dd { margin: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
+
+/* Bigger targets for fingers; the year scrolls sideways inside its panel. */
+@media (pointer: coarse), (max-width: 640px) {
+  .day { width: 24px; height: 24px; }
+  .day[data-level='1'] { --size: 9px; }
+  .day[data-level='2'] { --size: 14px; }
+  .day[data-level='3'] { --size: 18px; }
+  .day[data-level='4'] { --size: 22px; }
+  .table a { min-height: 44px; }
+}
+
+@media (forced-colors: active) {
+  .day::before, .key::before, .fill { background: CanvasText; forced-color-adjust: none; }
+}
