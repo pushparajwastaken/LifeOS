@@ -32,6 +32,7 @@ import {
 import { Dialog } from '@base-ui/react/dialog'
 import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
+import { FocusBar } from '@/features/focus/components/focus-bar'
 import { CommandButton } from '@/features/quick-add/components/command-button'
 import styles from './app-shell.module.css'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
@@ -153,6 +154,7 @@ export function AppShell({ children, userName, userEmail }: { children: React.Re
             <ThemeButton />
           </div>
         </header>
+        <FocusBar userEmail={userEmail} />
         <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
         {/* Phones, within thumb reach above the bar. */}
         <div className={styles.commandSlotPhone}><CommandButton userEmail={userEmail} /></div>

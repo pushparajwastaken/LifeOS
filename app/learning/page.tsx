@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { AppShell } from '@/components/layout/app-shell'
+import { getFocusStartData } from '@/features/focus/focus-service'
 import { LearningLog } from '@/features/learning/components/learning-log'
 import { getLearningLogData } from '@/features/learning/learning-service'
 import { uuidSchema } from '@/features/quests/quest-domain'
@@ -16,11 +17,14 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 export default async function LearningPage({ searchParams }: PageProps) {
   const [session, params] = await Promise.all([getPageSession(), searchParams])
-  const data = await getLearningLogData(session.supabase, session.userId, session.timeZone)
+  const [data, focus] = await Promise.all([
+    getLearningLogData(session.supabase, session.userId, session.timeZone),
+    getFocusStartData(session.supabase, session.userId),
+  ])
   const undo = first(params.undo)
   return (
     <AppShell userName={session.userName} userEmail={session.userEmail}>
-      <LearningLog data={data} timeZone={session.timeZone} notice={first(params.notice)} undoId={undo && uuidSchema.safeParse(undo).success ? undo : undefined} />
+      <LearningLog data={data} focus={focus} timeZone={session.timeZone} notice={first(params.notice)} undoId={undo && uuidSchema.safeParse(undo).success ? undo : undefined} />
     </AppShell>
   )
 }
