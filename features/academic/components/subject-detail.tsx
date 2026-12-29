@@ -16,6 +16,8 @@ import {
 } from '../academic-actions'
 import { ACADEMIC_LIMITS, ERROR_STATUSES, ERROR_STATUS_LABELS, SUBJECT_COLORS, TOPIC_STATUSES, TOPIC_STATUS_LABELS, isDue, scorePercent } from '../academic-domain'
 import type { getSubjectDetail } from '../academic-service'
+import type { ExamRow } from '../exam-service'
+import s from '../academic.module.css'
 import { SubjectDot } from './academic-overview'
 import { ReviewButtons } from './review-buttons'
 
@@ -34,7 +36,8 @@ function nextReviewLabel(iso: string | null, now: Date, timeZone: string): strin
   return `Due ${new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(new Date(iso))}`
 }
 
-export function SubjectDetail({ data, today, timeZone, notice }: { data: Detail; today: string; timeZone: string; notice?: string }) {
+/** `exam` is a finished exam whose result is being added; it fills in the assessment form. */
+export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: Detail; today: string; timeZone: string; notice?: string; exam?: ExamRow | null }) {
   const { subject } = data
   const message = resolveNotice(notice)
   const now = new Date()
@@ -150,17 +153,23 @@ export function SubjectDetail({ data, today, timeZone, notice }: { data: Detail;
             ))}
           </ul>
         ) : null}
-        <form action={addAssessmentAction} className={styles.editorForm}>
+        <form key={exam?.id ?? 'assessment'} action={addAssessmentAction} className={styles.editorForm} id="add-assessment">
           <Hidden subjectId={subject.id} />
+          {exam ? (
+            <>
+              <input type="hidden" name="examId" value={exam.id} />
+              <p className={s.formNote}>Adding the result of “{exam.title}”.</p>
+            </>
+          ) : null}
           <div className={styles.fieldGrid}>
-            <Field className={styles.fieldWide}><FieldLabel htmlFor="assessment-title">Assessment</FieldLabel><Input id="assessment-title" name="title" required maxLength={ACADEMIC_LIMITS.assessment} placeholder="Midterm practice paper" /></Field>
-            <Field><FieldLabel htmlFor="assessment-date">Date</FieldLabel><Input id="assessment-date" name="date" type="date" required max={today} defaultValue={today} /></Field>
+            <Field className={styles.fieldWide}><FieldLabel htmlFor="assessment-title">Assessment</FieldLabel><Input id="assessment-title" name="title" required maxLength={ACADEMIC_LIMITS.assessment} placeholder="Midterm practice paper" defaultValue={exam?.title} /></Field>
+            <Field><FieldLabel htmlFor="assessment-date">Date</FieldLabel><Input id="assessment-date" name="date" type="date" required max={today} defaultValue={exam?.exam_date ?? today} /></Field>
             <Field><FieldLabel htmlFor="assessment-questions">Questions (optional)</FieldLabel><Input id="assessment-questions" name="questions" inputMode="numeric" maxLength={5} /></Field>
             <Field><FieldLabel htmlFor="assessment-score">Score</FieldLabel><Input id="assessment-score" name="score" inputMode="decimal" required maxLength={10} /></Field>
             <Field><FieldLabel htmlFor="assessment-max">Out of</FieldLabel><Input id="assessment-max" name="maxScore" inputMode="decimal" required maxLength={10} defaultValue="100" /></Field>
             <Field className={styles.fieldWide}><FieldLabel htmlFor="assessment-notes">Notes</FieldLabel><Input id="assessment-notes" name="notes" maxLength={ACADEMIC_LIMITS.notes} /></Field>
           </div>
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Add assessment</SubmitButton></div>
+          <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> {exam ? 'Save result' : 'Add assessment'}</SubmitButton></div>
         </form>
       </section>
 

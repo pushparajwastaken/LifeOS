@@ -12,6 +12,8 @@ import s from '../academic.module.css'
 import { createSubjectAction } from '../academic-actions'
 import { ACADEMIC_LIMITS, SUBJECT_COLORS, SUBJECT_COLOR_VALUES } from '../academic-domain'
 import type { getAcademicOverview } from '../academic-service'
+import type { getExams } from '../exam-service'
+import { ExamPanel } from './exam-panel'
 import { ReviewButtons } from './review-buttons'
 import { AddPanel } from '@/components/ui/add-panel'
 import { addPanelOpen } from '@/features/pillars/add-panel-open'
@@ -24,8 +26,11 @@ export function SubjectDot({ color }: { color: keyof typeof SUBJECT_COLOR_VALUES
   return <span aria-hidden="true" className={s.subjectDot} style={{ background: SUBJECT_COLOR_VALUES[color] ?? SUBJECT_COLOR_VALUES.sage }} />
 }
 
-export function AcademicOverview({ data, notice }: { data: Data; notice?: string }) {
+type AcademicOverviewProps = { data: Data; exams: Awaited<ReturnType<typeof getExams>>; today: string; notice?: string; editingExamId?: string }
+
+export function AcademicOverview({ data, exams, today, notice, editingExamId }: AcademicOverviewProps) {
   const message = resolveNotice(notice)
+  const examInvalid = notice === 'exam-invalid'
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
@@ -39,7 +44,7 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
-      {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Some academic records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
+      {data.hasLoadError || exams.hasLoadError ?<p className={styles.errorNotice} role="alert">Some academic records could not be loaded. Refresh to try again; nothing was changed.</p> : null}
 
       {data.due.length ? (
         <section className={styles.panel} id="due" aria-labelledby="due-heading">
@@ -55,6 +60,8 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
           </ul>
         </section>
       ) : null}
+
+      <ExamPanel exams={exams} subjects={data.subjects} assessments={data.assessments} today={today} addOpen={examInvalid && !editingExamId} editingId={editingExamId} />
 
       <section className={styles.panel} aria-labelledby="subjects-heading">
         <div className={styles.sectionHeader}><h2 id="subjects-heading">Subjects <span className={styles.count}>{data.subjects.length}</span></h2></div>
@@ -102,7 +109,7 @@ export function AcademicOverview({ data, notice }: { data: Data; notice?: string
       ) : null}
 
       <section className={styles.panel} id="add-subject" aria-labelledby="add-subject-heading">
-        <AddPanel label="Add subject" summaryId="add-subject-heading" open={addPanelOpen(message)}>
+        <AddPanel label="Add subject" summaryId="add-subject-heading" open={!examInvalid && !editingExamId && addPanelOpen(message)}>
         <form action={createSubjectAction} className={styles.editorForm}>
           <div className={styles.fieldGrid}>
             <Field><FieldLabel htmlFor="subject-name">Subject</FieldLabel><Input id="subject-name" name="name" required maxLength={ACADEMIC_LIMITS.subject} placeholder="Linear algebra" /></Field>

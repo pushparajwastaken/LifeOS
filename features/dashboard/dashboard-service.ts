@@ -3,6 +3,7 @@ import { fetchAllRows } from '@/lib/paging'
 import { requireProfile } from '@/lib/profile'
 import { OPEN_TASK_STATUSES } from '@/features/tasks/task-status'
 import { addDays, countByWeek, distinctDaysByWeek, localDateKey, sumByWeek, weekStartOf } from '@/features/analytics/analytics-domain'
+import { countdownLabel, examClock, nextExam } from '@/features/academic/exam-domain'
 import { getLocalDateKey, isHabitScheduledOnDate, normalizeHabitSchedule, type HabitCadence, type HabitSchedule, type HabitTrackingType } from '@/features/habits/habit-domain'
 import { rankHomeTasks } from './home-tasks'
 
@@ -88,6 +89,8 @@ export type DashboardData = {
   todayHabits: DashboardHabit[]
   habitLogs: DashboardHabitLog[]
   goals: DashboardGoal[]
+  /** Reads as one line: "Maths final" + "in 12 days". */
+  nextExam: { title: string; countdown: string } | null
   week: DashboardWeek
   hasLoadError: boolean
 }
@@ -117,7 +120,7 @@ export async function getDashboardData(
   const weeks = [addDays(thisWeekStart, -7), thisWeekStart]
   const since = `${addDays(weeks[0], -1)}T00:00:00Z`
 
-  const [taskResult, habitResult, goalResult, doneResult, sessionResult, workoutResult] = await Promise.all([
+  const [taskResult, habitResult, goalResult, doneResult, sessionResult, workoutResult, examResult] = await Promise.all([
     // Every open task is read: which ones matter most depends on the local date, so the database can't pick them.
     fetchAllRows(() => supabase
       .from('tasks')
@@ -155,7 +158,17 @@ export async function getDashboardData(
       .eq('user_id', userId)
       .eq('rest_day', false)
       .gte('performed_at', since), { max: MAX_ROWS }),
+    // More than one, because an exam earlier today is already over.
+    supabase
+      .from('exams')
+      .select('title,exam_date,exam_time')
+      .eq('user_id', userId)
+      .gte('exam_date', today)
+      .order('exam_date', { ascending: true })
+      .limit(50),
   ])
+
+  const upcomingExam = nextExam((examResult.data ?? []) as Array<{ title: string; exam_date: string; exam_time: string | null }>, examClock(now, timeZone))
 
   const local = (iso: string) => localDateKey(iso, timeZone)
   const doneDates = ((doneResult.data ?? []) as Array<{ completed_at: string | null }>).flatMap((row) => (row.completed_at ? [local(row.completed_at)] : []))
@@ -226,9 +239,10 @@ export async function getDashboardData(
     todayHabits,
     habitLogs,
     goals,
+    nextExam: upcomingExam ? { title: upcomingExam.title, countdown: countdownLabel(upcomingExam.exam_date, today) } : null,
     week,
     hasLoadError: Boolean(
-      taskResult.error || habitResult.error || goalResult.error || habitLogError || doneResult.error || sessionResult.error || workoutResult.error,
+      taskResult.error || habitResult.error || goalResult.error || habitLogError || doneResult.error || sessionResult.error || workoutResult.error || examResult.error,
     ),
   }
 }

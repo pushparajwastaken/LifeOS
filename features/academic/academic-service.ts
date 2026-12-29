@@ -70,6 +70,7 @@ export async function getAcademicOverview(supabase: Supabase, userId: string, to
     dueCount: due.length,
     minutesThisWeek: study.minutes,
     recentAverage: averagePercent(assessments.filter((item) => item.assessed_on >= cutoff)),
+    assessments,
     recentAssessments: assessments.slice(0, 6).map((item) => ({ ...item, subjectName: subjectName.get(item.subject_id) ?? 'Subject' })),
     openErrorCount: openErrors.length,
     hasLoadError: Boolean(subjectResult.error || topicResult.error || revisionResult.error || assessmentResult.error || errorResult.error || study.error),

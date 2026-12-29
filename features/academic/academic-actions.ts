@@ -16,6 +16,7 @@ import {
   type TopicStatus,
 } from './academic-domain'
 import { getOwnedSubject } from './academic-service'
+import { getFinishedExam } from './exam-service'
 
 const HOME = '/academic'
 
@@ -127,13 +128,27 @@ export async function deleteRevisionAction(formData: FormData): Promise<void> {
   finish(path, error ? 'save-failed' : 'revision-deleted', '#revision')
 }
 
+/** Adds an assessment. With an `examId`, it becomes the result of that exam. */
 export async function addAssessmentAction(formData: FormData): Promise<void> {
   const { supabase, userId, subject, path } = await ownedSubject(formData)
-  const { today } = await localClock({ supabase, userId }, path, '#assessments')
+  const examId = field(formData, 'examId') ? requireId(formData, 'examId', path) : null
+  // A failed save opens the form for the same exam again.
+  const formPath = examId ? `${path}?exam=${examId}` : path
+  const { today, timeZone } = await localClock({ supabase, userId }, formPath, '#assessments')
   const parsed = assessmentInputSchema.safeParse({ title: field(formData, 'title'), date: field(formData, 'date') || today, score: field(formData, 'score'), maxScore: field(formData, 'maxScore'), questions: field(formData, 'questions'), notes: field(formData, 'notes') })
-  if (!parsed.success || parsed.data.date > today) finish(path, 'assessment-invalid', '#assessments')
-  const { error } = await supabase.from('assessments').insert({ user_id: userId, subject_id: subject.id, title: parsed.data.title, assessed_on: parsed.data.date, score: parsed.data.score, max_score: parsed.data.maxScore, question_count: parsed.data.questions, notes: parsed.data.notes })
-  finish(path, error ? 'save-failed' : 'assessment-added', '#assessments')
+  if (!parsed.success || parsed.data.date > today) finish(formPath, 'assessment-invalid', '#assessments')
+  const row = { user_id: userId, subject_id: subject.id, title: parsed.data.title, assessed_on: parsed.data.date, score: parsed.data.score, max_score: parsed.data.maxScore, question_count: parsed.data.questions, notes: parsed.data.notes }
+  if (!examId) {
+    const { error } = await supabase.from('assessments').insert(row)
+    finish(path, error ? 'save-failed' : 'assessment-added', '#assessments')
+  }
+  const exam = await getFinishedExam(supabase, userId, examId, subject.id, timeZone)
+  if (!exam) finish(path, 'record-not-found', '#assessments')
+  // The result takes the exam's id, so submitting twice, or again after a failed link, updates it instead of adding another.
+  const { error } = await supabase.from('assessments').upsert({ id: exam.id, ...row }, { onConflict: 'id' })
+  if (error) finish(formPath, 'save-failed', '#assessments')
+  const { error: linkError } = await supabase.from('exams').update({ assessment_id: exam.id, result_skipped: false }).eq('id', exam.id).eq('user_id', userId)
+  finish(linkError ? formPath : path, linkError ? 'save-failed' : 'exam-result-added', '#assessments')
 }
 
 export async function deleteAssessmentAction(formData: FormData): Promise<void> {

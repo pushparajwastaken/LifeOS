@@ -4,6 +4,7 @@ import { FocusPanel, GoalsPanel, HabitsPanel, TasksPanel } from '@/features/dash
 import type { DashboardData } from '@/features/dashboard/dashboard-service'
 import { firstName, greetingFor } from '@/features/dashboard/home-greeting'
 import { plural } from '@/features/pillars/pillar-domain'
+import { Figures } from '@/components/ui/figures'
 import { StatLine } from '@/components/ui/stat-line'
 import page from '@/components/layout/page.module.css'
 import styles from '../home.module.css'
@@ -38,6 +39,11 @@ export function DashboardOverview({
             `${formatMinutes(week.learningMinutes.thisWeek)} learning`,
           ]}
         />
+        {data.nextExam ? (
+          <p className={styles.exam}>
+            <Link href="/academic#exams">{data.nextExam.title}{' '}<Figures>{data.nextExam.countdown}</Figures></Link>
+          </p>
+        ) : null}
         {week.truncated ? <p className={styles.meta}>A very busy fortnight: some records were not counted.</p> : null}
       </header>
 
