@@ -1,0 +1,26 @@
+/* Study groups only. Everything shared comes from components/layout/page.module.css. */
+
+/* Who is at it right now stands out by being filled in; the words say the same. */
+.active { color: var(--background); background: var(--foreground); }
+
+/* Names and subjects written by other people: they wrap and are never cut off. */
+.detail { min-width: 0; overflow-wrap: anywhere; }
+
+.updates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.updates > p { min-width: 0; flex: 1 1 240px; }
+.updateMessage:not(:empty) { margin-bottom: 12px; }
+
+.board { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.board th, .board td { padding: 10px 8px;border-top: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: baseline; }
+.board thead th { border-top: 0; color: var(--muted-foreground); font-size: 14px; }
+.board th:first-child, .board td:first-child { width: 64px; }
+.board th:last-child, .board td:last-child { padding-left: 12px; text-align: right; white-space: nowrap; }
+.board tbody th { overflow-wrap: anywhere; font-weight: 600; }
+.board tr[data-me='true'] > * { background: var(--accent); }
+
+.link { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.link > input { min-width: 0; flex: 1 1 240px; font-family: var(--font-mono); font-size: 14px; }
+
+.seen { margin: 12px 0 0; padding-left: 20px; list-style: disc; }
+.seen > li + li { margin-top: 6px; }
+.seen + p { margin-top: 12px; }
