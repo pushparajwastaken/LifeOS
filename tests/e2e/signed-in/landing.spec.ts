@@ -9,7 +9,7 @@ const password = process.env.LIFEOS_TEST_USER_B_PASSWORD ?? ''
 test.skip(!staging.ready, staging.ready ? '' : staging.reason)
 test.skip(!email || !password, 'Not set: LIFEOS_TEST_USER_B_EMAIL, LIFEOS_TEST_USER_B_PASSWORD')
 
-const headline = (page: Page) => page.getByRole('heading', { level: 1, name: /stop checking five apps/i })
+const headline = (page: Page) => page.getByRole('heading', { level: 1, name: /plan your whole day in one app/i })
 const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: /^good (morning|afternoon|evening)/i })
 
 test('/ is the landing page before signing in, Home while signed in, and the landing page again after signing out', async ({ page }) => {

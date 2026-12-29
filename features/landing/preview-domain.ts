@@ -17,11 +17,6 @@ export const PREVIEW_HABITS: readonly PreviewHabit[] = [
   { id: 'stretch', name: 'Stretch' },
 ]
 
-export const PREVIEW_GOALS = [
-  { title: 'Run 5 km without stopping', ends: 'Ends Mar 31' },
-  { title: 'Read 12 books', ends: 'Ends Dec 31' },
-] as const
-
 const TASKS_DONE_BEFORE = 6
 
 export type PreviewState = {

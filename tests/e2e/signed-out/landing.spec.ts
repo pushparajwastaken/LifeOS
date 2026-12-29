@@ -5,7 +5,7 @@ test('a signed-out visitor sees the landing page at / without being redirected',
   expect(response?.status()).toBe(200)
   expect(response?.request().redirectedFrom()).toBeNull()
   await expect(page).toHaveURL((url) => url.pathname === '/')
-  await expect(page.getByRole('heading', { level: 1, name: /stop checking five apps/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /plan your whole day in one app/i })).toBeVisible()
 })
 
 test('/welcome sends everyone to /', async ({ request, baseURL }) => {
@@ -23,6 +23,24 @@ test('the landing page leads to both forms, and their name leads back', async ({
   await page.getByRole('link', { name: /^sign in$/i }).first().click()
   await expect(page).toHaveURL(/\/login$/)
 })
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 375, height: 812 }]) {
+  test(`the menu names every section and marks the one being read (${viewport.width}px wide)`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    const menu = page.getByRole('navigation', { name: /^sections$/i })
+    await expect(menu.getByRole('link')).toHaveText([/^try it$/i, /^features$/i, /^your data$/i, /^get started$/i])
+    await expect(menu.locator('[aria-current]')).toHaveCount(0)
+
+    for (const name of [/^try it$/i, /^features$/i, /^your data$/i, /^get started$/i]) {
+      await menu.getByRole('link', { name }).click()
+      await expect(page.getByRole('region', { name }).getByRole('heading', { level: 2, name })).toBeInViewport({ ratio: 1 })
+      await expect(menu.getByRole('link', { name })).toHaveAttribute('aria-current', 'true')
+      await expect(menu.locator('[aria-current]')).toHaveCount(1)
+      await expect(menu.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
+    }
+  })
+}
 
 test('the preview works from the keyboard, says what changed and saves nothing', async ({ page }) => {
   await page.goto('/')

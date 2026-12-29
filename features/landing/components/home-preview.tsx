@@ -8,7 +8,7 @@ import { Figures } from '@/components/ui/figures'
 import { StatLine } from '@/components/ui/stat-line'
 import home from '@/features/dashboard/home.module.css'
 import { formatDuration } from '@/features/learning/learning-domain'
-import { PREVIEW_GOALS, PREVIEW_HABITS, PREVIEW_START, previewView, updatePreview, type PreviewAction, type PreviewTask } from '../preview-domain'
+import { PREVIEW_HABITS, PREVIEW_START, previewView, updatePreview, type PreviewAction, type PreviewTask } from '../preview-domain'
 import styles from '../landing.module.css'
 
 /** Home with a sample day. The buttons work, but only in this tab: nothing is saved or sent. */
@@ -90,20 +90,6 @@ export function HomePreview() {
                 </li>
               )
             })}
-          </ul>
-        </section>
-
-        <section className={`${home.section} ${home.goals}`} aria-labelledby="preview-goals-title">
-          <h4 className={styles.previewTitle} id="preview-goals-title">Goals</h4>
-          <ul className={home.list}>
-            {PREVIEW_GOALS.map((goal) => (
-              <li className={home.row} key={goal.title}>
-                <div className={home.rowText}>
-                  <span className={home.rowTitle}>{goal.title}</span>
-                  <span className={home.meta}><Figures>{goal.ends}</Figures></span>
-                </div>
-              </li>
-            ))}
           </ul>
         </section>
       </div>
