@@ -1,6 +1,7 @@
 'use server'
 
 import { actionSession, field, finisher, isUuid, localClock, safeReturnPath, type ActionSession, type Finish } from '@/features/pillars/pillar-actions-kit'
+import { getOwnedSubject } from '@/features/academic/academic-service'
 import { getOwnedQuest } from '@/features/quests/quest-service'
 import { getOwnedResource } from '@/features/resources/resource-service'
 import { sessionInputSchema, sessionInputToRow } from './learning-domain'
@@ -9,11 +10,12 @@ import { getOwnedSession } from './learning-service'
 const finish: Finish = finisher('/learning', '/quests', '/library')
 const returnPath = (formData: FormData) => safeReturnPath(field(formData, 'returnTo'), ['quests', 'library'], '/learning')
 
-/** The session row from the form, or a redirect when it is invalid or names a quest or resource the user does not own. */
+/** The session row from the form, or a redirect when it is invalid or names a quest, resource or subject the user does not own. */
 async function sessionRow(formData: FormData, session: ActionSession, returnTo: string) {
   const parsed = sessionInputSchema.safeParse({
     questId: field(formData, 'questId'),
     resourceId: field(formData, 'resourceId'),
+    subjectId: field(formData, 'subjectId'),
     topic: field(formData, 'topic'),
     pillar: field(formData, 'pillar'),
     sessionType: field(formData, 'sessionType'),
@@ -23,11 +25,13 @@ async function sessionRow(formData: FormData, session: ActionSession, returnTo: 
     notes: field(formData, 'notes'),
   })
   if (!parsed.success) finish(returnTo, parsed.error.issues.some((issue) => issue.path[0] === 'topic') ? 'session-needs-topic' : 'input-invalid')
-  const { questId, resourceId } = parsed.data
+  const { questId, resourceId, subjectId } = parsed.data
   if (questId && !(await getOwnedQuest(session.supabase, session.userId, questId))) finish(returnTo, 'record-not-found')
   if (resourceId && !(await getOwnedResource(session.supabase, session.userId, resourceId))) finish(returnTo, 'record-not-found')
+  const subject = subjectId ? await getOwnedSubject(session.supabase, session.userId, subjectId) : null
+  if (subjectId && !subject) finish(returnTo, 'record-not-found')
   const { timeZone } = await localClock(session, returnTo)
-  return sessionInputToRow(parsed.data, timeZone)
+  return sessionInputToRow(parsed.data, timeZone, subject?.name)
 }
 
 export async function logSessionAction(formData: FormData): Promise<void> {

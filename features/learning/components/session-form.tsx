@@ -6,7 +6,7 @@ import { QUEST_PILLAR_LABELS } from '@/features/quests/quest-domain'
 import styles from '@/components/layout/page.module.css'
 import { SESSION_LIMITS, SESSION_PILLARS, SESSION_TYPES, SESSION_TYPE_LABELS, utcToZonedParts } from '../learning-domain'
 import type { ResourceOption } from '@/features/resources/resource-service'
-import type { QuestOption, SessionRow } from '../learning-service'
+import type { QuestOption, SessionRow, SubjectOption } from '../learning-service'
 
 type SessionFormProps = {
   action: (formData: FormData) => Promise<void>
@@ -15,6 +15,7 @@ type SessionFormProps = {
   returnTo: string
   quests?: QuestOption[]
   resources?: ResourceOption[]
+  subjects?: SubjectOption[]
   fixedQuestId?: string
   fixedResourceId?: string
   session?: SessionRow
@@ -22,7 +23,7 @@ type SessionFormProps = {
 }
 
 /** Create or edit a learning session. Date and time are entered in the user's profile timezone. */
-export function SessionForm({ action, timeZone, today, returnTo, quests = [], resources = [], fixedQuestId, fixedResourceId, session, submitLabel }: SessionFormProps) {
+export function SessionForm({ action, timeZone, today, returnTo, quests = [], resources = [], subjects = [], fixedQuestId, fixedResourceId, session, submitLabel }: SessionFormProps) {
   const prefix = session ? `session-${session.id}` : fixedQuestId ? `quest-session-${fixedQuestId}` : 'new-session'
   const start = session ? utcToZonedParts(session.started_at, timeZone) : { date: today, time: utcToZonedParts(new Date().toISOString(), timeZone).time }
   return (
@@ -31,7 +32,21 @@ export function SessionForm({ action, timeZone, today, returnTo, quests = [], re
       {session ? <input type="hidden" name="sessionId" value={session.id} /> : null}
       {fixedQuestId ? <input type="hidden" name="questId" value={fixedQuestId} /> : null}
       {fixedResourceId ? <input type="hidden" name="resourceId" value={fixedResourceId} /> : null}
+      {/* Where subjects are not offered, saving must not drop the one the session has. */}
+      {subjects.length === 0 && session?.subject_id ? <input type="hidden" name="subjectId" value={session.subject_id} /> : null}
       <div className={styles.fieldGrid}>
+        {subjects.length > 0 ? (
+          <Field>
+            <FieldLabel htmlFor={`${prefix}-subject`}>Subject</FieldLabel>
+            <select id={`${prefix}-subject`} name="subjectId" className={styles.nativeSelect} defaultValue={session?.subject_id ?? ''}>
+              <option value="">No subject</option>
+              {session?.subject_id && !subjects.some((subject) => subject.id === session.subject_id)
+                ? <option value={session.subject_id}>Current subject (keep)</option>
+                : null}
+              {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+            </select>
+          </Field>
+        ) : null}
         {fixedQuestId ? null : (
           <Field>
             <FieldLabel htmlFor={`${prefix}-quest`}>Side quest</FieldLabel>
@@ -58,7 +73,7 @@ export function SessionForm({ action, timeZone, today, returnTo, quests = [], re
         )}
         <Field>
           <FieldLabel htmlFor={`${prefix}-topic`}>Topic</FieldLabel>
-          <Input id={`${prefix}-topic`} name="topic" maxLength={SESSION_LIMITS.topic} defaultValue={session?.topic ?? ''} placeholder={fixedQuestId ? 'Optional' : 'Required without a quest'} />
+          <Input id={`${prefix}-topic`} name="topic" maxLength={SESSION_LIMITS.topic} defaultValue={session?.topic ?? ''} placeholder={fixedQuestId ? 'Optional' : subjects.length > 0 ? 'Required without a quest or subject' : 'Required without a quest'} />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${prefix}-type`}>Type</FieldLabel>

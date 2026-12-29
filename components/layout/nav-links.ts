@@ -35,6 +35,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Goals', href: '/goals' },
       { label: 'Side quests', href: '/quests' },
       { label: 'Learning log', href: '/learning' },
+      { label: 'Study groups', href: '/groups' },
+      { label: 'Leaderboard', href: '/leaderboard' },
       { label: 'Library', href: '/library' },
       { label: 'Knowledge vault', href: '/knowledge' },
       { label: 'Weekly review', href: '/reviews' },

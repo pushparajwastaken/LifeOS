@@ -38,6 +38,21 @@ test('standalone sessions need a non-empty topic; quest sessions do not', () => 
   assert.equal(withQuest.questId, QUEST)
 })
 
+test('a subject can stand in for the topic', () => {
+  assert.equal(sessionInputSchema.parse(base).subjectId, null, 'forms without a subject still work')
+  assert.equal(sessionInputSchema.parse({ ...base, subjectId: '' }).subjectId, null)
+  assert.equal(sessionInputSchema.safeParse({ ...base, subjectId: 'nope' }).success, false)
+  const input = sessionInputSchema.parse({ ...base, topic: '', pillar: '', subjectId: QUEST })
+  const row = sessionInputToRow(input, 'UTC', 'Maths')
+  assert.equal(row.subject_id, QUEST)
+  assert.equal(row.topic, 'Maths', 'the name is saved, so the session stays readable without its subject')
+  assert.equal(row.pillar, 'academic')
+  const named = sessionInputToRow({ ...input, topic: 'Limits', pillar: 'personal' }, 'UTC', 'Maths')
+  assert.deepEqual([named.topic, named.pillar], ['Limits', 'personal'], 'what the user entered wins')
+  const onQuest = sessionInputToRow({ ...input, questId: QUEST }, 'UTC', 'Maths')
+  assert.deepEqual([onQuest.topic, onQuest.pillar, onQuest.subject_id], [null, null, QUEST], 'a quest already names the session')
+})
+
 test('duration must be a whole number from 1 to 1440 minutes', () => {
   for (const bad of ['0', '1441', '-5', '12.5', 'abc', '']) {
     assert.equal(sessionInputSchema.safeParse({ ...base, durationMinutes: bad }).success, false, bad)
@@ -67,7 +82,7 @@ test('local time converts to UTC in the user timezone, including DST', () => {
 test('row mapping keeps pillar only for standalone sessions', () => {
   const standalone = sessionInputToRow(sessionInputSchema.parse(base), 'Asia/Kolkata')
   assert.deepEqual(standalone, {
-    quest_id: null, resource_id: null, topic: 'Cryptography basics', pillar: 'intellectual', session_type: 'read',
+    quest_id: null, resource_id: null, subject_id: null, topic: 'Cryptography basics', pillar: 'intellectual', session_type: 'read',
     started_at: '2026-11-26T04:00:00.000Z', duration_minutes: 45, notes: null,
   })
   const linked = sessionInputToRow(sessionInputSchema.parse({ ...base, questId: QUEST }), 'UTC')
