@@ -39,10 +39,21 @@ node --test tests/*.test.mjs
 | `site-url.test.mjs` | The public address used in the sitemap and link previews, and its fallbacks |
 | `password-update.test.mjs` | Setting a new password from a recovery link: an unreachable sign-in service asks to try again and keeps the link; a saved password or a refused session ends it and really clears the browser's recovery cookie |
 | `actions-kit.test.mjs` | Notice URLs, allowed return paths, ids; action files don't redefine the shared helpers |
+| `study-features-migration.test.mjs` | The study and sharing migrations: owner-only tables, TRUNCATE guard, read-only timers, records and groups; functions with raised rights pin the search path, check the caller, refuse signed-out callers and return no account id |
+| `focus-domain.test.mjs`, `focus-control.test.mjs`, `focus-actions.test.mjs` | Focused seconds against the database formula, Pomodoro phases, limits; how the bar reacts to late, missing and failed answers; starting, pausing, stopping once, very short and very long timers |
+| `timeline-domain.test.mjs`, `timeline-service.test.mjs`, `block-actions.test.mjs` | Repeats and skipped days, days with a clock change, items across midnight, overlapping items side by side; what a day shows; saving, skipping and deleting blocks, also at the same time |
+| `study-domain.test.mjs`, `study-insights-service.test.mjs` | Periods, heatmap steps, time by subject, usual times, week pace; long histories, timezones and failed reads |
+| `exam-domain.test.mjs`, `exam-actions.test.mjs` | Countdown and past exams in the profile timezone; adding, editing, deleting; a result is saved once |
+| `sharing-settings.test.mjs`, `privacy-wording.test.mjs` | Public name rules against the database checks, taken names, turning sharing off; no page promises that nobody else can see anything |
+| `leaderboard-domain.test.mjs`, `leaderboard-service.test.mjs` | Periods and reset times, badges ("Top X%" from 20 people, a place below that), the user's own row, hidden profiles |
+| `group-domain.test.mjs`, `group-actions.test.mjs`, `group-refresh.test.mjs` | Limits and names against the database, invitations that never join on their own, manager and member actions, and refreshing only while the page is visible |
+| `neon-email-confirmation.test.mjs`, `neon-password-reset.test.mjs` | Confirmation codes and password resets on Neon, with the service replaced by a stand-in |
 
 Services and actions are tested through `tests/helpers/app-modules.mjs` (loads `@/` modules in plain Node with small Next.js stubs) and `tests/helpers/fake-supabase.mjs` (an in-memory client with the 1,000-row cap and injected failures). The fake does not check RLS, grants or constraints; those need the staging tests below.
 
-### To check on staging before applying `20261222100000` and `20261222110000` to production
+### To check on staging before applying `20261222100000` and `20261222110000` to a Supabase project
+The live Neon database already has both.
+
 Both were applied to a local database with all earlier migrations (2026-12-22): the integration tests below passed; a failed insert left the repeating task open; signed-out callers were refused; a second user saw none of the first user's rows in any of the 51 tables. On staging:
 - Run all integration tests below again after both migrations.
 - The performance advisor should no longer list lint 0003 for these policies.
@@ -50,13 +61,17 @@ Both were applied to a local database with all earlier migrations (2026-12-22): 
 ## Staging integration tests (real Supabase Auth sessions)
 `tests/integration/app-writes.test.mjs` runs the app's own actions and services: every step of an import failing before the database acts or losing its reply, a 5,000-link import, Home with 1,500 open tasks, and repeating tasks submitted twice at once or by another user. It also passes without migration `20261222100000` (the function check is then skipped). These tests can run against staging or a local Supabase database.
 
-`tests/integration/side-quests-rls.test.mjs`, `learning-sessions-rls.test.mjs` , `resource-library-rls.test.mjs`, `resource-imports-rls.test.mjs` and `app-writes.test.mjs` are skipped unless these variables are set (never commit them):
+`tests/integration/side-quests-rls.test.mjs`, `learning-sessions-rls.test.mjs` , `resource-library-rls.test.mjs`, `resource-imports-rls.test.mjs`, `app-writes.test.mjs` and `public-names.test.mjs` are skipped unless these variables are set (never commit them):
 `LIFEOS_TEST_SUPABASE_URL`, `LIFEOS_TEST_SUPABASE_ANON_KEY`, `LIFEOS_PRODUCTION_PROJECT_REF` (only used to refuse production),
 `LIFEOS_TEST_USER_A_EMAIL`, `LIFEOS_TEST_USER_A_PASSWORD`, `LIFEOS_TEST_USER_B_EMAIL`, `LIFEOS_TEST_USER_B_PASSWORD`.
 
 ```bash
 node --test tests/integration/*.test.mjs
 ```
+
+`public-names.test.mjs` saves look-alike copies of a public name and expects each to be refused. A public profile cannot be deleted, so it leaves one on each of the two test users, with sharing off.
+
+`neon-isolation.test.mjs` is separate: it signs up two new users on the Neon project in `NEON_AUTH_BASE_URL` and `NEON_DATA_API_URL`, and is skipped without them. Never give it the live project ([NEON.md](NEON.md)).
 
 ### Disposable staging users
 Create two users **in staging only** (SQL editor or the Supabase plugin) with your own throwaway passwords:
@@ -88,6 +103,12 @@ Run in one transaction that ends with a deliberate exception (nothing persists):
 ## Database checks run as postgres on staging (M3)
 Rolled back: duplicate canonical URL per user rejected (other users allowed); javascript: URL rejected; origin change rejected; completed without timestamp rejected; cross-user link rejected; view exposes resource_id; TRUNCATE rejected; deleting a quest keeps resources; deleting a resource keeps sessions (including a soft-deleted one, which stays deleted) and removes source records.
 
+## Study features, checked 2026-12-29
+- **Local Supabase database**, all migrations applied: 568 unit tests; 20 integration tests (the 3 Neon ones skipped); 86 browser tests, signed-in ones included; type check, lint and build. Also, through the real API with two users: ten starts and ten stops at the same moment gave one timer and one saved session; access rules, opt-in sharing, group limits and handing a group over held.
+- **PostgreSQL 17 copy of the live schema**: the three Neon files ran in order; a copied public name was refused.
+- **Live site**, signed in as the owner: 13 pages opened without load errors; a timer was started, paused, continued and stopped, and its session showed on Home, the learning log, the timeline and Study insights; an exam was added, counted down on Home and deleted.
+- **Not checked on the live site**: creating or joining a group, a place on the leaderboard, Pomodoro mode and planned blocks.
+
 ## Browser QA (staging)
 Calm UI pass (2026-11-30): user A seeded on staging with worst-case data (a long task title with an unbroken URL, a 140-character book title, accented author, `<script>` title, CJK title, a book called "Dune"). Every sidebar page loaded in 1280px and 375px frames: no horizontal overflow, Geist Mono on body, no visible text under 12px (chart ticks raised to 12px). Lowercase stays on chrome only: "Dune" and "Frank Herbert" keep their capitals (an author-name leak in tile labels was found and fixed). "+ add task" opens with the keyboard and shows a focus ring; a whitespace-only title came back with the panel open and the error shown; a valid task folded the panel and showed "Task added.". Dark theme checked on Home, Physical, Academic and Habits. Below 420px the mobile bar shows its six icons without labels because mono labels overlapped. Users deleted afterwards.
 
@@ -118,5 +139,6 @@ M4 was exercised with a sample export: preview counts and skips, in-file and lib
 Run the dev server with a temporary, gitignored `.env.local` pointing at staging, sign in as a disposable user, and exercise the workflow. Remove `.env.local` afterwards.
 
 ## Not yet automated
-- No ESLint configuration in the repo.
-- No UI test runner; browser QA is manual (scripted in the in-app browser).
+- The browser and integration tests are not part of CI; they need a database and are run by hand.
+- No automated browser test uses the timer, exams, groups, the leaderboard or Study insights while signed in. Their rules are unit tested, and the signed-out tests check that their pages need a sign-in.
+- Nothing runs automatically against Neon.

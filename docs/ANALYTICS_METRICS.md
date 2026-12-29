@@ -1,4 +1,4 @@
-# Analytics metrics (contract for M5)
+# Analytics metrics (contract for M5, Study insights and rankings)
 
 Implemented in M5: `features/analytics/analytics-domain.ts` (metric catalogue and weekly maths), `features/analytics/analytics-service.ts` (queries), `/analytics` (page). The catalogue in code is checked against this contract by `tests/analytics-domain.test.mjs`.
 
@@ -35,3 +35,19 @@ Saving, importing, attaching or opening resources never counts as learning effor
 - **Loading (M9).** All analytics queries run in parallel with the profile and habits load; the start date is derived from the UTC date one day back so it never starts after the local window.
 - **Goal readings (M9).** A progress entry is a reading of the current total, not an increment; goal progress uses the latest reading against the target. Analytics still counts readings per week as "progress updates".
 - **Limits.** Each source is capped at 5,000 rows per load; when a cap is hit, the page says older weeks may be undercounted.
+
+## Study insights (`/analytics/study`)
+Rules in `features/analytics/study-domain.ts`, reads in `study-service.ts`. It counts every session in the learning log, timed or typed in, and has no scores.
+- **Days.** Local dates in the profile timezone; weeks Monday–Sunday. A session counts in full on the day it started, as on `/analytics`, so the two pages agree. Sessions dated after today are left out.
+- **Heatmap.** 53 weeks. Four levels with round limits, chosen so that three quarters of the studied days fit under the third one; one very long day changes nothing.
+- **Periods.** Day, week or month, back to 2000, with sessions and time by subject. With more than eight rows the smallest subjects are added together; sessions without a subject keep their own row.
+- **This week and last week.** Last week is counted up to the same weekday and clock time.
+- **Usual start and finish.** The median first start and last finish of the days studied in the last 12 weeks; shown from five studied days.
+- **Failed reads** show an error page, never "no study". Limit: 20,000 sessions per load, newest first; the page says when older ones are uncounted.
+
+## Rankings
+These count something else than analytics: only focus recorded by the timer (`focus_records`), never typed time, minutes from "I started earlier", breaks or pauses.
+- **Periods.** Today, this week (from Monday), this month and this year, in UTC for everyone.
+- **Counted time.** A timer across midnight UTC is split over the days by how much of each it covered. A day counts 16 hours at most. A session in Recently deleted does not count, and shortening a session lowers its time. A place needs at least one minute.
+- **Places.** To the second; equal times share a place.
+- **Badges on a profile.** "#1" for first place; "Top X%" (place ÷ people on that board, rounded up) from 20 people; below that the place, such as "#3 of 12". The people are those on the leaderboard with time in that period, not all users of LifeOS, and the badge says so.

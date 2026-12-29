@@ -1,6 +1,6 @@
 # LifeOS
 
-A personal productivity app: tasks, habits, a daily planner, goals, learning, notes, a link library and weekly reviews in one place. Built with Next.js (App Router), TypeScript and Supabase.
+A personal productivity app: tasks, habits, a daily planner, goals, learning, notes, a link library and weekly reviews in one place, with a focus timer, study groups and a leaderboard for people who choose to share. Built with Next.js (App Router), TypeScript and Postgres: Supabase for development and tests, [Neon](docs/NEON.md) for the live site.
 
 Signed-out visitors see a public landing page at `/`; signed-in users see Home there.
 
@@ -22,6 +22,8 @@ Create `.env.local` before starting (git ignores it):
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase public (anon) key |
 | `NEXT_PUBLIC_SITE_URL` | When deployed | Links in sign-up and recovery emails, and the public address in the sitemap and link previews; defaults to `http://localhost:3000` |
 | `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` | No | Overrides the address those emails return to |
+
+To run on Neon instead, set the variables in [docs/NEON.md](docs/NEON.md).
 
 Never add a service-role key: the app reads and writes as the signed-in user. The Google Calendar connection uses Vercel's own variables and only works when deployed.
 
@@ -58,5 +60,5 @@ Before the first `pnpm test:e2e`, run `pnpm exec playwright install chromium`. S
 - [Product overview](docs/PRODUCT_OVERVIEW.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md)
 - [Architecture](docs/ARCHITECTURE.md), [database schema](docs/DATABASE_SCHEMA.md) and [security](docs/SECURITY.md)
 - [Testing](docs/TESTING.md)
-- [Production migrations](docs/PRODUCTION_MIGRATION_PLAN.md)
+- [Live database on Neon](docs/NEON.md), including how to change its schema, and the earlier [Supabase production migrations](docs/PRODUCTION_MIGRATION_PLAN.md)
 - [Integrations](docs/INTEGRATIONS.md) and the [Chrome extension](extension/README.md)

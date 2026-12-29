@@ -13,9 +13,11 @@ What should I do today? Am I progressing towards my goals? Am I consistent? Wher
 - Saving or importing a resource is collection, not learning. Only learning sessions count as learning effort.
 - Structured and exploratory learning are both first-class; exploratory quests never get a forced percentage.
 - Users control their data and integrations; every integration can be disconnected.
+- Everything is private until the user shares it. Sharing covers a public name and timed focus (and, inside a group, whether a timer is running and its subject if allowed), never tasks, notes, habits, session notes, project names or email.
+- Rankings count only time recorded by the timer, never time typed in.
 - Every visible control works; empty states are honest; no fabricated data.
 
 ## Modules
-Home · Tasks · Habits · Goals · Daily planner · Calendar · Side Quests · Learning sessions · Resource Library · Knowledge vault · Imports (Chrome, YouTube, X) · Physical · Life Analytics · Settings.
+Home · Tasks · Habits · Goals · Daily planner · Calendar · Side Quests · Learning sessions · Focus timer · Exams · Study groups · Leaderboard and profiles · Resource Library · Knowledge vault · Imports (Chrome, YouTube, X) · Physical · Life Analytics (with Study insights) · Settings.
 
 Current state per module: see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).

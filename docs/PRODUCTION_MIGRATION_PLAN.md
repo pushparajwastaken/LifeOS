@@ -1,5 +1,7 @@
 # Production migration plan: M1–M9 schema
 
+**The live site moved to Neon on 2026-12-26. For changes to the live database follow [NEON.md](NEON.md); this page is the record of the earlier Supabase project.**
+
 Status: **executed 2026-11-28 with owner approval.** All six files applied in order, each succeeded.
 Production project: `qebolligppjfthobviqr`. Prepared 2026-11-28 from read-only checks.
 

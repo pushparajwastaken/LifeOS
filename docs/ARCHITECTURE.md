@@ -1,7 +1,7 @@
 # Architecture
 
 ## Stack
-Next.js (App Router, Turbopack) · TypeScript (strict) · Supabase Postgres + Auth · Vercel · Vercel Connect (OAuth tokens for Google) · shadcn-style components in `components/ui` · Recharts via `components/ui/chart.tsx`.
+Next.js (App Router, Turbopack) · TypeScript (strict) · Postgres + sign-in from Neon (live site) or Supabase (development and tests) · Vercel · Vercel Connect (OAuth tokens for Google) · shadcn-style components in `components/ui` · Recharts via `components/ui/chart.tsx`.
 
 ## Code layout
 ```
@@ -18,6 +18,7 @@ lib/profile.ts          reads the profile timezone; tells "not saved" from "coul
 lib/paging.ts           reads past the API's 1,000-row cap
 lib/site-url.ts         the public address, for the sitemap and link previews
 lib/supabase/           browser, server and proxy Supabase clients; route-decision.ts says who sees which page
+lib/neon/               the same client, answered by Neon when LIFEOS_BACKEND=neon (see NEON.md)
 app/welcome/            the landing page, shown at `/` to signed-out visitors by the proxy (features/landing/)
 supabase/migrations/    the schema's source of truth
 tests/                  node:test unit and static tests; tests/integration/ for staging-only tests
@@ -31,13 +32,16 @@ tests/                  node:test unit and static tests; tests/integration/ for 
 - **Dates need the profile**: an action that depends on the user's date calls `localClock`. "No timezone saved" means UTC; "the profile could not be read" stops the action with `save-failed`, and pages throw to their `error.tsx`. Never fall back to UTC on a failed read.
 - **More than 1,000 rows**: the API returns at most 1,000 rows whatever `.limit()` says (`max_rows` in `supabase/config.toml`). Use `fetchAllRows` for any list that can pass that; it adds a stable order and a real `truncated` flag. A test refuses larger `.limit()` values.
 - **Two writes that belong together** go in a `security invoker` database function (`lifeos_complete_repeating_task`). The app must cope with the function not being there yet, and say so if the second write fails.
+- **Reading or ranking other people** happens only in the `security definer` functions of the sharing migration (see SECURITY.md). Never add a policy that lets one user read another's rows.
+- **Actions that answer in place**: the timer bar's actions and the group page's refresh return data instead of redirecting, because a redirect would take the user off the page they are on.
 - **Domain modules stay import-free** (except `zod` and other domain modules imported with an explicit `.ts` extension, allowed by `allowImportingTsExtensions`) so tests run with plain `node --test`. Shared pillar rules: `features/pillars/pillar-domain.ts` (validation, dates, plurals). Constants that mirror database check constraints have contract tests that read the migration file.
 - **No service-role key** in the application. All database access runs as the signed-in user under RLS.
 
 ## Environments and migrations
+- **Live site**: Neon, since 2026-12-26. Its schema is changed by hand, one file at a time, with the owner's approval: [NEON.md](NEON.md). The Supabase projects below are paused (checked 2026-12-29) and have none of the migrations from December 2026.
 - **Staging** `vexgemyvefxhizavhpqc` is rebuilt from `supabase/migrations/` with the pinned CLI: `npx supabase@3.1.0 db push --remote=vexgemyvefxhizavhpqc`.
-- **Production** `qebolligppjfthobviqr` recorded its original migrations under different version numbers (`20261111175517`, `20261112093505`, plus seven read-only verification records). **Do not run `db push` against production** until its history is realigned in a separately approved step; it would try to re-apply the core migrations.
-- Later migrations are applied to production one file at a time, unchanged, with the Supabase `apply_migration` call (owner-approved per rollout). Production version ↔ repository file (2026-11-28 rollout; recorded statements verified identical to the files, ignoring comments and whitespace):
+- **Former production** `qebolligppjfthobviqr` recorded its original migrations under different version numbers (`20261111175517`, `20261112093505`, plus seven read-only verification records). **Do not run `db push` against production** until its history is realigned in a separately approved step; it would try to re-apply the core migrations.
+- Later migrations were applied to that project one file at a time, unchanged, with the Supabase `apply_migration` call (owner-approved per rollout). Production version ↔ repository file (2026-11-28 rollout; recorded statements verified identical to the files, ignoring comments and whitespace):
 
   | Production version | Name | Repository file |
   |---|---|---|
@@ -54,3 +58,20 @@ tests/                  node:test unit and static tests; tests/integration/ for 
 - Side Quests own `side_quests`, `quest_objectives`, `quest_milestones`, `quest_notes`.
 - Notes are owned by the knowledge vault (`knowledge_notes`); quests only link to them. Deleting a quest removes links, never notes.
 - The notes UI reuses the quest styles (`features/quests/quests.module.css`) and submit button.
+
+## Study features
+How they fit together: the timer writes ordinary sessions, so the learning log, planner, analytics and project time need no second source. Rankings read a separate record that only the timer can write.
+
+| Feature | Code | Pages | Notes |
+|---|---|---|---|
+| Focus timer | `features/focus/` | Start on `/learning`; bar on every signed-in page | One timer per user, kept in the database, so any device can pause or stop it and a closed browser loses nothing. The display counts from the saved start time; Pomodoro phases follow from the elapsed time. Study time becomes a learning session, work time a coding session |
+| Day timeline | `features/planner/timeline-*`, `block-actions.ts` | `/planner?view=timeline` | Planned blocks, tasks with a time of day and learning sessions. Blocks can repeat on weekdays; one day can be skipped |
+| Study insights | `features/analytics/study-*` | `/analytics/study` | Reads only; rules in ANALYTICS_METRICS.md |
+| Exams | `features/academic/exam-*` | `/academic`; the next one on Home | A result is an ordinary assessment that takes the exam's id, so saving twice never adds a second one |
+| Sharing | `features/settings/` | `/settings#sharing` | Public name, leaderboard and profile, subject shown to groups |
+| Leaderboard and profiles | `features/leaderboard/` | `/leaderboard`, `/people/[profileId]` | Day, week, month and year; all, study or work |
+| Study groups | `features/groups/` | `/groups`, `/groups/[groupId]`, `/groups/join/[token]` | The member list refreshes every 30 seconds while the page is visible |
+
+- `features/focus/focus-control.ts` decides how the bar reacts to every answer, including none. A failed stop keeps the timer and offers a retry; a stop without an answer is treated as "may have been saved", never as lost.
+- Rankings use UTC days and Monday weeks for everyone, so all users have the same periods. The user's own pages use the profile timezone.
+- Stopping asks before it saves in two cases: under a minute of focus (discard it?) and over four hours (what was the real length? It can only be made shorter). Minutes from "I started earlier" are saved in the log and never ranked.

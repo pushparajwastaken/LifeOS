@@ -14,6 +14,7 @@ Each milestone lands as its own reviewable branch with migrations tested on stag
 | M7 | Chrome extension (optional bookmarks permission, page-to-extension messaging) | Done on branch `feature/m7-chrome-extension` (manual check in real Chrome still to do) | M4 |
 | M8 | X integration feasibility | Done: review in `docs/X_FEASIBILITY.md`; recommendation is links only, no API sync for now | Paid API, OAuth path |
 | M9 | Advanced analytics and product polish | Done (merged); pillar pages, weekly reviews, knowledge connections, repeating tasks and body measurements added on `feature/pillar-pages`. Earlier: last-week-vs-usual comparisons, parallel analytics loading, Home weekly summary, the Tasks page, Goals, Settings, the Daily planner, Physical and the Calendar month view done; Google Calendar event read/sync needs a deployed test environment | M5 |
+| Study features | Focus timer, day timeline, study insights, exam countdowns, leaderboard with profiles, study groups | Done, live since 2026-12-29 | M2, M5, M9, live database on Neon |
 
 ## Existing modules still to complete (in parallel)
 - **Tasks**: task page with edit, delete, reopen, due dates, filters, search.

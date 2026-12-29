@@ -12,8 +12,13 @@ Source of truth: `supabase/migrations/`. Applied in this order (text order of ve
 | 20261126120000 | `20261126120000_resource_library.sql` | Resource Library tables, `learning_sessions.resource_id`, guard and view updated for it |
 | 20261126130000 | `20261126130000_resource_imports.sql` | `import_runs`, `import_candidates`, `resource_source_records.import_run_id` |
 | 20261128090000 | `20261128090000_harden_core_table_grants.sql` | Grants only: revokes everything from `anon` and `authenticated` on the 37 pre-M1 tables (core and Google Calendar), then grants `select, insert, update, delete` to `authenticated`. Legacy `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` deliberately unchanged. Applied to staging and production (2026-11-28). |
-| 20261222100000 | `20261222100000_complete_repeating_task.sql` | Function `lifeos_complete_repeating_task(task id, expected due time, next due time)`: marks the caller's open repeating task as done and creates the next one, both or neither (`security invoker`, not executable by `anon`). **Not applied yet**; the app works without it. |
-| 20261222110000 | `20261222110000_rls_initplan.sql` | Rewrites all 51 owner policies from `auth.uid()` to `(select auth.uid())` with the same meaning, including the Google Calendar and the four legacy tables. **Not applied yet.** |
+| 20261222100000 | `20261222100000_complete_repeating_task.sql` | Function `lifeos_complete_repeating_task(task id, expected due time, next due time)`: marks the caller's open repeating task as done and creates the next one, both or neither (`security invoker`, not executable by `anon`). On the live Neon database, not on the Supabase projects; the app works without it. |
+| 20261222110000 | `20261222110000_rls_initplan.sql` | Rewrites all 51 owner policies from `auth.uid()` to `(select auth.uid())` with the same meaning, including the Google Calendar and the four legacy tables. On the live Neon database, not on the Supabase projects. |
+| 20261229100000 | `20261229100000_study_features.sql` | `learning_sessions.subject_id` (guard and view updated for it), `focus_timers`, `focus_records`, `plan_blocks`, `exams` and the timer functions. Live since 2026-12-29. |
+| 20261229110000 | `20261229110000_sharing_and_rankings.sql` | `public_profiles`, `study_groups`, `group_members`, `group_invites`, and the ranking, profile and group functions. Changes no existing object. Live since 2026-12-29. |
+| 20261229120000 | `20261229120000_public_name_lookalikes.sql` | Function `lifeos_name_key`; the unique index on public names now uses it, and names nobody can see are refused. Live since 2026-12-29. |
+
+The live database is on Neon, where accounts are in `neon_auth."user"` and signed-out callers have the role `anonymous`: see [NEON.md](NEON.md).
 
 ## Ownership pattern (every user-owned table)
 - `user_id uuid not null references auth.users on delete cascade`
@@ -35,7 +40,7 @@ Grants: `anon` none; `authenticated` select/insert/update/delete (select/insert/
 ## Learning sessions (M2)
 | Object | Details |
 |---|---|
-| `learning_sessions` | quest_id (optional; FK `(quest_id, user_id)` → side_quests **on delete set null (quest_id)**), topic (≤160; required when there is no quest), pillar (standalone only), session_type (study/practice/build/watch/read/other), started_at, duration_minutes (1–1440), notes (≤4000), deleted_at. resource_id (optional; FK `(resource_id, user_id)` → learning_resources **on delete set null (resource_id)**, added in M3). |
+| `learning_sessions` | quest_id (optional; FK `(quest_id, user_id)` → side_quests **on delete set null (quest_id)**), topic (≤160; required when there is no quest), pillar (standalone only), session_type (study/practice/build/watch/read/other), started_at, duration_minutes (1–1440), notes (≤4000), deleted_at. resource_id (optional; FK `(resource_id, user_id)` → learning_resources **on delete set null (resource_id)**, added in M3). subject_id (optional; FK `(subject_id, user_id)` → subjects **on delete set null (subject_id)**, added with the study features). |
 | `lifeos_session_guard` (BEFORE INSERT OR UPDATE) | Inserts start active; soft delete stamps `deleted_at = now()`; restore only within 30 days by the database clock and only without other edits; deleted rows cannot be edited except the system changes (quest_id → null, empty topic filled). |
 | `lifeos_preserve_session_topics` (BEFORE DELETE on side_quests) | Copies the quest title into empty session topics so deleting a quest never invalidates or destroys sessions. Runs with the caller's privileges. |
 | `active_learning_sessions` view | `security_invoker = true`; all normal reads and analytics use it. Only "Recently deleted" reads the table directly. |
@@ -58,10 +63,51 @@ Canonical URLs (`canonicalizeUrl` in `features/resources/resource-domain.ts`): h
 | `import_runs` | provider (chrome_html/chrome_extension/youtube/x), status (staged/completed/failed/cancelled/expired), file_name (≤255), items_seen/staged/skipped/imported/duplicate (≥0), error_code (slug only), expires_at (default now()+24h), completed_at (set ⇔ completed) | One row per upload; kept as import history. `updated_at` trigger. |
 | `import_candidates` | import_run_id (FK `(import_run_id, user_id)` **on delete cascade**), position, url (http(s)), canonical_url (https; **unique per run**), title (≤500), folder_path (≤1000), resource_type, source_added_at, already_in_library | Short-lived staging rows; deleted when the run is confirmed, cancelled or expires. No UPDATE grant. |
 
+## Study features
+| Table | Key columns | Notes |
+|---|---|---|
+| `focus_timers` | user_id (primary key: at most one timer each), kind (study/work), subject_id, quest_id, project_id, topic (≤160), session_type, mode (stopwatch/pomodoro), focus_minutes (5–180), break_minutes (1–60), earlier_minutes (0–720), started_at, running_since (null while paused), elapsed_seconds | A work timer may link only to a project, a study timer only to a subject and a quest. `authenticated` may only read |
+| `focus_records` | kind, learning_session_id or coding_session_id (exactly one; cascade), record_date (UTC day), focused_seconds (1–86400), session_seconds | Timed focus, one row per session and UTC day. The only source for rankings. Goes when its session is permanently deleted. `authenticated` may only read |
+| `plan_blocks` | title (1–160), block_date, start_time, duration_minutes (5–1440), subject_id, task_id, repeat_days (1 = Monday to 7 = Sunday), repeat_until, skipped_dates (≤400) | Dates and times are local to the profile timezone. A series is one row; `repeat_until` needs `repeat_days` |
+| `exams` | title (1–180), exam_date, exam_time (optional), subject_id, assessment_id (the result), result_skipped, notes (≤2000) | Local dates. Deleting the subject or the assessment keeps the exam |
+
+Links to subjects, quests, projects, tasks and assessments include `user_id` and are cleared when the target is deleted.
+
+| Timer function | Does |
+|---|---|
+| `lifeos_focus_start(…)` | Starts the caller's timer; null when one exists, so two devices cannot start two |
+| `lifeos_focus_set_running(timer, running)` | Pauses or continues |
+| `lifeos_focus_finish(timer, minutes, notes)` | In one step saves a learning session (study) or coding session (work), writes the focus records and removes the timer. Answers `saved`, `missing`, `too_short` (under a minute) or `confirm_length` (over four hours). `minutes` can only shorten |
+| `lifeos_focus_discard(timer)` | Removes the timer without saving |
+| `lifeos_focus_seconds(…)` | Internal: focus in an elapsed time, without Pomodoro breaks. Mirrored by `focusSeconds` in `focus-domain.ts` |
+
+## Sharing and rankings
+| Table | Key columns | Notes |
+|---|---|---|
+| `public_profiles` | user_id (primary key), profile_id (the id other people see), public_name (2–40), on_leaderboard (default false), show_subject (default false) | Names are unique by `lifeos_name_key`: letter case, width, kinds of space and invisible characters do not make a different name. No DELETE grant |
+| `study_groups` | user_id (the manager), name (1–80) | Written only by functions |
+| `group_members` | PK (group_id, user_id); user_id → public_profiles, so members have a public name | At most 50 per group and 20 groups per user, enforced by the functions |
+| `group_invites` | group_id (primary key: one working invitation each), token, expires_at (null = never) | Making a new one, removing a member or a change of manager ends the old one |
+
+| Function | Returns or does |
+|---|---|
+| `lifeos_leaderboard(period, kind, group)` | The first 100 places plus the caller's own row; app-wide when `group` is null. Equal times share a place. Empty for a group the caller is not in |
+| `lifeos_public_profile(profile)` | One row per period. No rows for an unknown or hidden profile; owners always see their own |
+| `lifeos_group_create`, `_rename`, `_delete`, `_invite_reset`, `_remove` | Create a group; the other four work only for its manager |
+| `lifeos_group_invite_info`, `lifeos_group_join`, `lifeos_group_leave` | Reading an invitation never joins. When the manager leaves, the longest-standing member takes over; the last member out deletes the group |
+| `lifeos_my_groups()`, `lifeos_group_status(group)` | The caller's groups; the members of one of them with their timer state |
+| `lifeos_period_start(period)`, `lifeos_focus_totals(since, kind)` | Internal, not callable by clients. Periods are UTC, weeks start on Monday; a day counts 16 hours at most; sessions in Recently deleted do not count; shortening a session lowers its time |
+
+Access rules for these functions: [SECURITY.md](SECURITY.md).
+
 ## Legacy tables kept unchanged
 `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` are preserved and unused by the app. `knowledge_notes` is reused by the Notes page.
 
 ## Rollback notes
+The three study migrations are undone in reverse order. Export the data first; the live database is in use.
+- 20261229120000: drop `public_profiles_name_seen_check` and `study_groups_name_seen_check`, drop the index `public_profiles_name_key` and create it again on `lower(public_name)`, then drop `lifeos_name_key(text)`. Creating the old index fails if two saved names have become equal under it.
+- 20261229110000: drop the ranking, profile and group functions, then `group_invites`, `group_members`, `study_groups` and `public_profiles`. Sharing choices and groups are lost; no other record is.
+- 20261229100000: only after the one above. Drop the `lifeos_focus_*` functions, `focus_records`, `focus_timers`, `plan_blocks` and `exams`; drop the view, restore the view and guard from `20261126120000`, then drop `learning_sessions.subject_id`. Sessions saved by the timer stay; planned blocks, exams, timed focus and subject links are lost.
 - 20261222110000: nothing to undo for behaviour; to restore the old text, run the same `alter policy` statements with `auth.uid()`.
 - 20261222100000: `drop function public.lifeos_complete_repeating_task(uuid, timestamptz, timestamptz);` The app falls back to two separate writes.
 - 20261126130000: drop the `resource_source_records.import_run_id` column (and its FK and index), then `import_candidates` and `import_runs`. Resources created by imports are unaffected.
