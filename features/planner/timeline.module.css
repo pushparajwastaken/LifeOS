@@ -1,0 +1,91 @@
+/*
+ * Day timeline. Positions are in minutes from the first hour drawn; --minute turns them into pixels.
+ * The kind of an item is always written out as well, so the colours carry no meaning of their own.
+ */
+
+/* Many items side by side need more room than a phone has: the timeline then scrolls sideways inside its panel. */
+.scroller { overflow-x: auto; }
+
+.canvas {
+  --minute: 1.2px;
+  --axis: 64px;
+  position: relative;
+  min-width: calc(var(--axis) + var(--lanes) * 120px);
+  height: calc(var(--length) * var(--minute));
+  margin: 10px 0;
+}
+
+.hour {
+  position: absolute;
+  top: calc(var(--top) * var(--minute));
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.hour > span, .now > span {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  padding-right: 6px;
+  color: var(--muted-foreground);
+  background: var(--card);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.entries { position: absolute; inset: 0 0 0 var(--axis); margin: 0; padding: 0; list-style: none; }
+
+.entry {
+  position: absolute;
+  top: calc(var(--top) * var(--minute));
+  left: calc(var(--lane) * 100% / var(--lanes));
+  width: calc(100% / var(--lanes));
+  height: calc(var(--height) * var(--minute));
+  padding: 1px 4px 1px 0;
+}
+
+.card {
+  display: block;
+  overflow: hidden;
+  height: 100%;
+  padding: 4px 8px;
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.card:hover { background: var(--accent); }
+.card:focus-visible { outline-offset: -5px; }
+.card[aria-current] { background: var(--accent); }
+.card[data-kind='task'] { border-style: dashed; }
+.card[data-kind='session'] { border-color: #111111; color: var(--done-foreground); background: var(--done); }
+.card[data-kind='session']:hover { text-decoration: underline; }
+.card[data-kind='session']:focus-visible { outline-color: var(--done-foreground); }
+
+.title { font-weight: 700; overflow-wrap: anywhere; }
+.facts { display: block; color: var(--muted-foreground); font-size: 13px; overflow-wrap: anywhere; }
+.card[data-kind='session'] .facts { color: inherit; }
+
+.card[data-line='one'] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card[data-line='one'] .facts { display: inline; }
+
+.now { position: absolute; z-index: 1; top: calc(var(--top) * var(--minute)); right: 0; left: 0; height: 0; border-top: 2px solid var(--danger-text); pointer-events: none; }
+.now > span { color: var(--danger-text); font-weight: 700; }
+
+.scope { margin-bottom: 16px; }
+.remove { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+.weekdays { display: flex; min-width: 0; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; border: 0; }
+.weekdays legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 600; }
+
+/* Fingers need more height: a half-hour block is 45 pixels tall here. */
+@media (max-width: 640px) {
+  .canvas { --minute: 1.5px; }
+}

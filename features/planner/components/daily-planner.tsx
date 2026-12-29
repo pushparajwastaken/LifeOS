@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, CalendarCheck, Check, ChevronLeft, ChevronRight, Plus, Undo2 } from 'lucide-react'
+import { ArrowRight, CalendarCheck, Check, Plus, Undo2 } from 'lucide-react'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -14,14 +14,11 @@ import { TASK_LIMITS, TASK_PRIORITY_LABELS, type TaskPriority } from '@/features
 import { planTaskAction, saveDailyReviewAction } from '../planner-actions'
 import { PLANNER_LIMITS, REVIEW_PROMPTS, addDays, plannedLoad, plannerHref, type PlanIntent } from '../planner-domain'
 import type { PlannerData, PlannerTask } from '../planner-service'
+import { PlannerHeader, dayLabel } from './planner-header'
 
 type Props = { data: PlannerData; today: string; timeZone: string; notice?: string }
 
 const HABIT_STATUS: Record<string, string> = { completed: 'Done', complete: 'Done', partial: 'Partly done', skipped: 'Skipped', rest: 'Rest day' }
-
-function dayLabel(date: string, options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) {
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(new Date(`${date}T00:00:00Z`))
-}
 
 function PlanButton({ task, intent, date, label, children }: { task: PlannerTask; intent: PlanIntent; date: string; label: string; children: React.ReactNode }) {
   return (
@@ -68,22 +65,12 @@ export function DailyPlanner({ data, today, timeZone, notice }: Props) {
 
   return (
     <div className={styles.page}>
-      <header className={styles.hero}>
-        <div>
-          <h1>{dayLabel(date)}</h1>
-          <p className={styles.statLine}>
-            {data.planned.length} {data.planned.length === 1 ? 'task' : 'tasks'} planned
-            {load.minutes ? ` · about ${formatDuration(load.minutes)} estimated${load.unestimated ? ` (+${load.unestimated} without an estimate)` : ''}` : ''}
-            {data.habits.length ? ` · ${habitsDone} of ${data.habits.length} habits done` : ''}
-            {learned ? ` · ${formatDuration(learned)} learning` : ''}
-          </p>
-        </div>
-        <nav className={styles.inlineForm} aria-label="Change day">
-          <Link href={plannerHref(addDays(date, -1), today)} className={styles.subtleLink} aria-label="Previous day"><ChevronLeft size={16} aria-hidden="true" /> {dayLabel(addDays(date, -1), { weekday: 'short' })}</Link>
-          {!isToday ? <Link href="/planner" className={styles.subtleLink}>Today</Link> : null}
-          <Link href={plannerHref(addDays(date, 1), today)} className={styles.subtleLink} aria-label="Next day">{dayLabel(addDays(date, 1), { weekday: 'short' })} <ChevronRight size={16} aria-hidden="true" /></Link>
-        </nav>
-      </header>
+      <PlannerHeader date={date} today={today} view="list">
+        {data.planned.length} {data.planned.length === 1 ? 'task' : 'tasks'} planned
+        {load.minutes ? ` · about ${formatDuration(load.minutes)} estimated${load.unestimated ? ` (+${load.unestimated} without an estimate)` : ''}` : ''}
+        {data.habits.length ? ` · ${habitsDone} of ${data.habits.length} habits done` : ''}
+        {learned ? ` · ${formatDuration(learned)} learning` : ''}
+      </PlannerHeader>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Part of this day could not be loaded. Refresh to try again; nothing was changed.</p> : null}

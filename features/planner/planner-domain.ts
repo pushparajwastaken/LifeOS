@@ -1,5 +1,5 @@
-// Daily planner domain. The planner owns no data of its own except the daily review: a task is planned for a
-// day by its due date, habits come from their schedules, learning from sessions. Pure TypeScript (node:test).
+// Daily planner domain. The planner's own data is the daily review and the planned blocks (timeline-domain.ts): a task
+// is planned for a day by its due date, habits come from their schedules, learning from sessions. Pure TypeScript (node:test).
 import { z } from 'zod'
 
 export const PLANNER_LIMITS = { reviewField: 2000, backlog: 15, rangeDays: 366 } as const
