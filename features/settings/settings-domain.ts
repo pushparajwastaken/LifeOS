@@ -1,4 +1,4 @@
-// Settings domain: profile validation and the data-export table list. Pure TypeScript (node:test loads it).
+// Settings domain: profile and sharing validation, and the data-export table list. Pure TypeScript (node:test loads it).
 import { z } from 'zod'
 
 export const PROFILE_LIMITS = { displayName: 80 } as const
@@ -42,6 +42,24 @@ export const profileInputSchema = z.object({
     .pipe(z.string().max(PROFILE_LIMITS.displayName))
     .transform((value) => value || DEFAULT_DISPLAY_NAME),
   timeZone: z.string().trim().refine(isValidTimeZone, 'Unknown timezone'),
+})
+
+/** Mirrors the checks on public_profiles.public_name. */
+export const PUBLIC_NAME_LIMITS = { min: 2, max: 40 } as const
+/** Control, invisible and text-reversing characters, which could make one name look like another. */
+const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/
+/** Something other than blanks, fillers and joiners. */
+const VISIBLE_CHARACTER = /[^\s\u00A0\u115F\u1160\u200C\u200D\u2800\u3164\uFFA0]/
+
+export const sharingInputSchema = z.object({
+  publicName: z.string().trim()
+    .refine((value) => !HIDDEN_CHARACTERS.test(value) && VISIBLE_CHARACTER.test(value), 'Not a readable name')
+    // Repeated spaces and split accents would let two names look the same.
+    .transform((value) => value.normalize('NFC').replace(/\s+/g, ' '))
+    // Counted in characters, like the database, not in UTF-16 units.
+    .refine((value) => [...value].length >= PUBLIC_NAME_LIMITS.min && [...value].length <= PUBLIC_NAME_LIMITS.max, 'Wrong length'),
+  onLeaderboard: z.boolean(),
+  showSubject: z.boolean(),
 })
 
 /**

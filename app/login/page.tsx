@@ -3,7 +3,7 @@ import { AuthPage } from '@/features/auth/components/auth-page'
 
 export const metadata: Metadata = {
   title: 'Sign in',
-  description: 'Sign in to your private LifeOS workspace.',
+  description: 'Sign in to your LifeOS workspace.',
   robots: { index: false, follow: false },
 }
 

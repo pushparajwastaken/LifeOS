@@ -8,7 +8,7 @@ import { siteUrl } from '@/lib/site-url'
 
 export const metadata: Metadata = {
   title: { default: 'LifeOS', template: '%s | LifeOS' },
-  description: 'Tasks, habits, plans, goals and notes in one private place.',
+  description: 'Tasks, habits, plans, goals and notes in one place.',
   applicationName: 'LifeOS',
   metadataBase: new URL(siteUrl()),
   // The share image is app/opengraph-image.png. Its title and description come from each page.

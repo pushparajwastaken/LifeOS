@@ -14,8 +14,8 @@ type AuthPageProps = {
 }
 
 const COPY = {
-  login: { title: 'Sign in', intro: 'Your records are private to your account.' },
-  'sign-up': { title: 'Create your account', intro: 'It takes an email address and a password.' },
+  login: { title: 'Sign in', intro: 'Your records are private unless you choose to share your focus time.' },
+  'sign-up': { title: 'Create your account', intro: 'It takes an email address and a password. Your records are private unless you choose to share your focus time.' },
   'forgot-password': { title: 'Reset your password', intro: 'Enter the email address of your account. If one matches, we’ll send a link to choose a new password.' },
   ready: { title: 'Choose a new password', intro: 'You will sign in with it from now on.' },
   updated: { title: 'Password updated', intro: 'Sign in with your new password to continue.' },
