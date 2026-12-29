@@ -32,6 +32,7 @@ import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
 import { CommandButton } from '@/features/quick-add/components/command-button'
 import styles from './app-shell.module.css'
+import { Logo } from './logo'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
 import { ThemeButton } from './theme-button'
 
@@ -119,7 +120,7 @@ export function AppShell({ children, userName, userEmail }: { children: React.Re
     <div className={styles.frame}>
       <a className={styles.skipLink} href="#main-content">Skip to main content</a>
       <aside className={styles.sidebar} aria-label="Main navigation">
-        <Link href="/" className={styles.brand} aria-label="LifeOS home">LifeOS</Link>
+        <Link href="/" className={styles.brand} aria-label="LifeOS home"><Logo /></Link>
         <nav className={styles.sideNav} aria-label="Pages">
           {NAV_GROUPS.map((group) => {
             const links = group.links.map((link) => <PageLink key={link.href} {...link} pathname={pathname} />)
@@ -141,7 +142,7 @@ export function AppShell({ children, userName, userEmail }: { children: React.Re
 
       <div className={styles.column}>
         <header className={styles.topbar}>
-          <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home">LifeOS</Link>
+          <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home"><Logo /></Link>
           <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
             {/* Wide screens. CSS shows only one of the two buttons at a time. */}

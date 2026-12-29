@@ -1,0 +1,2 @@
+.logo { display: inline-flex; align-items: center; gap: 0.36em; white-space: nowrap; }
+.mark { width: auto; height: 1.3em; flex: none; aspect-ratio: 56 / 64; }
