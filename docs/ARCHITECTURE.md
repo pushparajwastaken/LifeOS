@@ -60,13 +60,13 @@ tests/                  node:test unit and static tests; tests/integration/ for 
 - The notes UI reuses the quest styles (`features/quests/quests.module.css`) and submit button.
 
 ## Two layouts
-The classic layout has a menu with every page. The simpler one, for students, has four places (Today, Calendar, Subjects, You) and one Add button. It is off by default (`DEFAULT_LAYOUT` in `features/settings/preferences-domain.ts`); each user switches it in Settings, and the choice is kept in `profiles.preferences`.
+The classic layout has a menu with every page. The simpler one, for students, has four places (Today, Calendar, Subjects, You) and one Add button. Everyone who never chose a layout gets the simpler one (`DEFAULT_LAYOUT` in `features/settings/preferences-domain.ts`); each user can switch in Settings, and the choice is kept in `profiles.preferences`.
 
 - `lib/page-session.ts` reads the layout with the profile, and every page passes it to `AppShell` (a test checks this). Loading and error screens can't read the profile, so the shell uses the last layout it was given and shows no menu until it knows one.
 - No page belongs to one layout. `components/layout/student-nav.ts` says which of the four places an address belongs to, and a test checks that every page can still be reached.
 - `PageName` gives a page its name in the current layout, such as "Subjects" for "Academic". The browser tab does the same through `pageMetadata` (`lib/page-metadata.ts`); a test finds pages that forgot it.
 - The landing page follows `DEFAULT_LAYOUT` too: `app/welcome/page.tsx` shows `landing-page.tsx` for the classic layout and `student-landing.tsx` for the simpler one, with its own title and share image, so visitors never see an app that new accounts don't get.
-- Changing the default: set `DEFAULT_LAYOUT`, change the test of the default in `tests/preferences.test.mjs`, and give the shared browser test users the classic layout, because their tests use the classic menu. The classic landing page (`landing-page.tsx`, `home-preview.tsx`, `preview-domain.ts` and their tests) can then be deleted.
+- Changing the default back: set `DEFAULT_LAYOUT`, and change the test of the default in `tests/preferences.test.mjs` and `newAccount` in `tests/e2e/signed-in/students.spec.ts`. The shared browser test users save the classic layout when they sign in (`tests/e2e/auth.setup.ts`), because their tests use the classic menu. The classic landing page (`landing-page.tsx`, `home-preview.tsx`, `preview-domain.ts` and their tests) is kept only for changing back.
 
 | Part | Code | Notes |
 |---|---|---|

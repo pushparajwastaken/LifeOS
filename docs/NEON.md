@@ -37,7 +37,7 @@ Every change needs the owner's approval. Run the database change before the code
 
 1. Add the migration to `supabase/migrations/` and test it on a local Supabase database ([TESTING.md](TESTING.md)).
 2. Make a Neon copy of the file. Replace `auth.users` with `neon_auth."user"`, and the role `anon` with `anonymous`. Compare the two files: nothing else may differ.
-3. Try the copy on a separate PostgreSQL 17 database that has the live schema, never on the live project.
+3. Try the copy on a separate PostgreSQL 18 database that has the live schema, never on the live project. The live version was 18.7 on 2026-12-30; `show server_version;` gives the current one.
 4. Neon Console > SQL Editor. Check that the branch and database are the live ones. Run one file at a time, in version order, with `begin;` before it and `commit;` after it, so a failure changes nothing. Stop at the first failure.
 5. **Neon Console > Postgres database > Data API > Refresh schema cache.** Until this is done the API may not know new tables, columns or functions, and the app fails as if the change had never been made.
 6. Check that the change is there, for example:
@@ -54,6 +54,7 @@ Every change needs the owner's approval. Run the database change before the code
 |---|---|
 | 2026-12-25 | All migrations up to `20261222110000`, as one file (51 tables). It leaves out the Supabase sign-up trigger, and `20261126090000`, which only concerns that trigger's function |
 | 2026-12-29 | `20261229100000_study_features`, `20261229110000_sharing_and_rankings`, `20261229120000_public_name_lookalikes`, one transaction each |
+| 2026-12-30 | `20261230090000_subject_links`, one transaction |
 
 These files are run by hand, so this list is the only record of what the live database has.
 

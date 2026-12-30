@@ -22,7 +22,7 @@ const addText = (page: Page) => addBox(page).getByRole('textbox', { name: /what 
 
 const question = (page: Page) => heading(page, 'What do you need to get done?')
 
-/** A new account with the simpler layout switched on, looking at Settings. */
+/** A new account, which gets the simpler layout without choosing it, looking at Settings. */
 async function newAccount(page: Page, label: string) {
   if (!staging.ready) return
   const user = await signUpLocalUser({ url: staging.url, key: staging.anonKey, label })
@@ -30,8 +30,7 @@ async function newAccount(page: Page, label: string) {
   await page.getByRole('textbox', { name: /email/i }).fill(user.email)
   await page.getByLabel(/^password/i).fill(user.password)
   await page.getByRole('button', { name: /^sign in$/i }).click()
-  await page.getByRole('button', { name: /use the simpler layout/i }).click()
-  await expect(page).toHaveURL(/notice=layout-on/)
+  await expect(page.getByRole('button', { name: /go back to the classic layout/i })).toBeVisible()
 }
 
 /** The same, after skipping the first question, looking at Today. */
@@ -236,6 +235,11 @@ test('the classic menu never flashes, and switching back brings it back', async 
   await expect(place(page, 'Planner')).toBeVisible()
   await page.goto('/')
   await expect(heading(page, /^good (morning|afternoon|evening)/i)).toBeVisible()
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: /use the simpler layout/i }).click()
+  await expect(page).toHaveURL(/notice=layout-on/)
+  await expect(place(page, 'Subjects')).toBeVisible()
 })
 
 test('the first question, Today, You, More tools and the Add box have no automated WCAG AA violations', async ({ page }) => {

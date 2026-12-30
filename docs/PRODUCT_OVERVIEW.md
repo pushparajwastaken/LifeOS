@@ -4,7 +4,7 @@ LifeOS is a personal operating system: one place to plan the day, keep habits, p
 
 It is a product for other people, mainly students. The landing page describes only what the app does today: no prices, user numbers or reviews that do not exist.
 
-Students get a simpler layout: homework, timer, exams, calendar and subjects come first, and every other tool is one step further away. A new account starts with one question, "What do you need to get done?". The layout is still optional: until it is the default for new accounts, each user switches it on in Settings and visitors see the classic landing page.
+Students get a simpler layout: homework, timer, exams, calendar and subjects come first, and every other tool is one step further away. A new account starts with one question, "What do you need to get done?". It is the default for everyone who never chose a layout, and visitors see the landing page for students. The classic layout, with a menu of every page, can be chosen in Settings.
 
 ## Questions it should answer
 What should I do today? Am I progressing towards my goals? Am I consistent? Where does my time go? What am I learning and becoming capable of? What am I neglecting?

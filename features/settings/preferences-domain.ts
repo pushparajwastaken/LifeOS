@@ -5,7 +5,7 @@ export const layoutSchema = z.enum(['classic', 'students'])
 export type Layout = z.infer<typeof layoutSchema>
 
 /** What someone who never chose gets. */
-export const DEFAULT_LAYOUT: Layout = 'classic'
+export const DEFAULT_LAYOUT: Layout = 'students'
 
 export type Preferences = {
   layout: Layout

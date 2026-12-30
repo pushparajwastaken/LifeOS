@@ -27,8 +27,9 @@ function interfere(client, times, change) {
   })
 }
 
-test('the layout stays classic until the owner decides otherwise', () => {
-  assert.equal(DEFAULT_LAYOUT, 'classic')
+test('someone who never chose gets the simpler layout, and a saved classic layout stays', () => {
+  assert.equal(DEFAULT_LAYOUT, 'students')
+  assert.equal(readPreferences({ layout: 'classic' }).layout, 'classic')
 })
 
 test('anything unreadable becomes the default', () => {
