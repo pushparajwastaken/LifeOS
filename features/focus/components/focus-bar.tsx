@@ -1,14 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { Pause, Play, Square, X } from 'lucide-react'
-import { useEffect, useId, useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { Maximize2, Pause, Play, Square, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDuration } from '@/features/learning/learning-domain'
 import { discardFocusAction, finishFocusAction, setFocusRunningAction } from '../focus-actions'
-import type { FocusStep } from '../focus-control'
+import type { FocusAction, FocusStep } from '../focus-control'
 import { elapsedSeconds, focusSeconds, formatClock, phaseAt, timerLabel, type FocusTimer } from '../focus-domain'
 import { dismissFocusStep, refreshFocus, runFocusAction, useFocus, useSeconds } from './focus-store'
+import { FocusScreen } from './focus-screen'
 import styles from './focus.module.css'
 import { SubjectQuestion } from './subject-question'
 
@@ -63,6 +64,12 @@ export function FocusBar({ userEmail }: { userEmail?: string }) {
     wasBusy.current = busy
   }, [busy, timer])
 
+  // Kept as the timer's id, so the view closes when that timer ends and the next one starts in the bar.
+  const [fullScreenId, setFullScreenId] = useState<string | null>(null)
+  const fullScreenButton = useRef<HTMLButtonElement>(null)
+  const leaveFullScreen = useCallback(() => setFullScreenId(null), [])
+  const fullScreen = timer !== null && timer.id === fullScreenId
+
   if (!timer && !step) return null
 
   function close() {
@@ -71,28 +78,52 @@ export function FocusBar({ userEmail }: { userEmail?: string }) {
     ;(stopButton.current ?? document.getElementById('main-content'))?.focus({ preventScroll: true })
   }
 
+  // One place at a time: a question that comes up in full screen is answered there, unless the timer has ended.
+  const stepRow = step ? <Step box={stepBox} step={step} timer={timer} busy={busy !== null} onClose={close} /> : null
+
   return (
     <section ref={bar} className={styles.bar} aria-label="Focus timer" tabIndex={-1}>
       {timer ? (
         <div className={styles.row}>
           <TimerFace timer={timer} clockOffset={clockOffset} />
           <div className={styles.controls}>
-            <button
-              type="button" className={styles.control} aria-disabled={busy !== null}
-              onClick={() => void runFocusAction('running', () => setFocusRunningAction({ timerId: timer.id, running: !timer.runningSince }))}
-            >
-              {timer.runningSince ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-              <span className={styles.controlText}>{timer.runningSince ? 'Pause' : 'Continue'}</span>
+            <button ref={fullScreenButton} type="button" className={styles.control} onClick={() => setFullScreenId(timer.id)}>
+              <Maximize2 size={18} aria-hidden="true" />
+              <span className={styles.controlText}>Full screen</span>
             </button>
-            <button ref={stopButton} type="button" className={styles.control} data-main="" aria-disabled={busy !== null} onClick={() => void stop(timer)}>
-              <Square size={16} fill="currentColor" aria-hidden="true" />
-              <span className={styles.controlText}>{busy === 'finish' ? 'Saving…' : 'Stop'}</span>
-            </button>
+            <TimerButtons timer={timer} busy={busy} stopRef={fullScreen ? undefined : stopButton} />
           </div>
         </div>
       ) : null}
-      {step ? <Step box={stepBox} step={step} timer={timer} busy={busy !== null} onClose={close} /> : null}
+      {fullScreen ? null : stepRow}
+      <FocusScreen open={fullScreen} onClose={leaveFullScreen} returnTo={() => stepBox.current ?? fullScreenButton.current ?? document.getElementById('main-content')}>
+        {fullScreen ? (
+          <>
+            <TimerFace timer={timer} clockOffset={clockOffset} />
+            <div className={styles.controls}><TimerButtons timer={timer} busy={busy} stopRef={stopButton} /></div>
+            {stepRow}
+          </>
+        ) : null}
+      </FocusScreen>
     </section>
+  )
+}
+
+function TimerButtons({ timer, busy, stopRef }: { timer: FocusTimer; busy: FocusAction | null; stopRef?: RefObject<HTMLButtonElement | null> }) {
+  return (
+    <>
+      <button
+        type="button" className={styles.control} aria-disabled={busy !== null}
+        onClick={() => void runFocusAction('running', () => setFocusRunningAction({ timerId: timer.id, running: !timer.runningSince }))}
+      >
+        {timer.runningSince ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+        <span className={styles.controlText}>{timer.runningSince ? 'Pause' : 'Continue'}</span>
+      </button>
+      <button ref={stopRef} type="button" className={styles.control} data-main="" aria-disabled={busy !== null} onClick={() => void stop(timer)}>
+        <Square size={16} fill="currentColor" aria-hidden="true" />
+        <span className={styles.controlText}>{busy === 'finish' ? 'Saving…' : 'Stop'}</span>
+      </button>
+    </>
   )
 }
 

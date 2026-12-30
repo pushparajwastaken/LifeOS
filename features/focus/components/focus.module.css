@@ -31,6 +31,7 @@
   background: var(--card);
   font-size: 15px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .control:hover { background: var(--accent); }
 .control[data-main] { color: var(--primary-foreground); background: var(--primary); }
@@ -53,6 +54,36 @@
 .question { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .subjectName { width: 180px; }
 
+/* ---- Full screen ---- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--background);
+  overscroll-behavior: contain;
+}
+
+.screen:focus { outline: none; }
+/* Both classes, because the phone rule below makes every other timer button an icon. */
+.screen .exit { width: auto; min-height: 44px; flex: none; align-self: flex-end; padding: 0 14px; }
+
+/* Auto margins centre it and, unlike centring the column, never cut off the top on a low screen. */
+.full { display: flex; width: 100%; max-width: 1100px; flex-direction: column; align-items: center; gap: 24px; margin: auto; padding: 16px 0; text-align: center; }
+/* "1:01:15" is seven characters, about 4.2em wide, so it fits any width. The second value is for phones held sideways. */
+.full .clock { font-size: min(20vw, 38vh, 260px); line-height: 1; }
+.full .about { flex: none; max-width: 100%; }
+.full .label { font-size: 24px; }
+.full .meta { margin-top: 6px; font-size: 17px; }
+.full .control { width: auto; min-height: 52px; padding: 0 22px; font-size: 17px; }
+.full .controlText { position: static; width: auto; height: auto; clip-path: none; }
+.full .step { max-width: 640px; justify-content: center; }
+.full .stepActions { justify-content: center; }
+
 /* ---- Start form ---- */
 
 .running { margin: 0; overflow-wrap: anywhere; }
@@ -66,9 +97,24 @@
 .choice input:focus-visible + span { outline: 3px solid var(--ring); outline-offset: 3px; }
 .problem { margin: 0; color: var(--danger-text); font-weight: 600; }
 
-@media (max-width: 640px) {
-  .bar { top: calc(60px + env(safe-area-inset-top, 0px)); padding: 8px 16px; }
-  .row { gap: 12px; }
+/* Beside the sidebar there is no room for three buttons with text, so they become icons before the phone layout does. */
+@media (max-width: 900px) {
   .control { width: 44px; min-height: 44px; padding: 0; }
   .controlText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  .bar { top: calc(60px + env(safe-area-inset-top, 0px)); padding: 8px 16px; }
+  /* What the time is for goes under the clock: beside it, "1:01:15" would leave no room. */
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+  .row .controls { grid-row: 1 / span 2; grid-column: 2; }
+}
+
+/* Phones held sideways: everything fits without scrolling. */
+@media (max-height: 480px) {
+  .full { gap: 12px; padding: 0; }
+  .full .clock { font-size: min(20vw, 32vh); }
+  .full .label { font-size: 18px; }
+  .full .meta { margin-top: 2px; font-size: 15px; }
+  .full .control { min-height: 44px; }
 }

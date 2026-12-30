@@ -81,7 +81,7 @@ How they fit together: the timer writes ordinary sessions, so the learning log, 
 
 | Feature | Code | Pages | Notes |
 |---|---|---|---|
-| Focus timer | `features/focus/` | "Start timer" in the top bar of every signed-in page (one tap, nothing to fill in; the subject is asked after the stop); all options on `/learning`; bar on every signed-in page | One timer per user, kept in the database, so any device can pause or stop it and a closed browser loses nothing. The display counts from the saved start time; Pomodoro phases follow from the elapsed time. Study time becomes a learning session, work time a coding session |
+| Focus timer | `features/focus/` | "Start timer" in the top bar of every signed-in page (one tap, nothing to fill in; the subject is asked after the stop); all options on `/learning`; bar on every signed-in page, with a full screen view (`focus-screen.tsx`; it fills the window where a browser has no full screen of its own) | One timer per user, kept in the database, so any device can pause or stop it and a closed browser loses nothing. The display counts from the saved start time; Pomodoro phases follow from the elapsed time. Study time becomes a learning session, work time a coding session |
 | Day timeline | `features/planner/timeline-*`, `block-actions.ts` | `/planner?view=timeline` | Planned blocks, tasks with a time of day and learning sessions. Blocks can repeat on weekdays; one day can be skipped |
 | Study insights | `features/analytics/study-*` | `/analytics/study` | Reads only; rules in ANALYTICS_METRICS.md |
 | Exams | `features/academic/exam-*` | `/academic`; the next one on Home | A result is an ordinary assessment that takes the exam's id, so saving twice never adds a second one |

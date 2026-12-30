@@ -194,7 +194,52 @@ test('a tap on Start timer before the page has finished loading still counts', a
   await expect(page).toHaveURL((url) => url.pathname === '/calendar')
 })
 
-test('an exam shows on Today and in the calendar, where study time can be planned', async ({ page }) => {
+test('the running timer fills the screen and answers there, until it ends', async ({ page }) => {
+  await newStudent(page, 'fullscreen')
+  await page.getByRole('banner').getByRole('button', { name: /^start timer$/i }).click()
+  const open = timer(page).getByRole('button', { name: /^full screen$/i })
+  const view = page.getByRole('dialog', { name: /focus timer, full screen/i })
+  const inBrowserFullScreen = () => page.evaluate(() => document.fullscreenElement !== null)
+
+  await open.click()
+  await expect(view.getByRole('timer')).toBeVisible()
+  await expect.poll(inBrowserFullScreen).toBe(true)
+  await view.getByRole('button', { name: /^pause$/i }).click()
+  await expect(view.getByRole('status')).toHaveText('Paused')
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).include('[role="dialog"]').analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+
+  // The browser leaves its full screen by itself, as it does for Esc, and the timer goes on in the bar.
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(view).toHaveCount(0)
+  await expect(open).toBeFocused()
+  await expect(timer(page).getByRole('button', { name: /^continue$/i })).toBeVisible()
+
+  for (const width of [901, 700, 320]) {
+    await page.setViewportSize({ width, height: 640 })
+    expect(await timer(page).evaluate((element) => element.scrollWidth <= element.clientWidth), `bar at ${width}`).toBe(true)
+  }
+  await open.click()
+  await expect(view.getByRole('timer')).toBeVisible()
+  expect(await view.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await view.getByRole('button', { name: /^exit full screen$/i }).click()
+  await expect(view).toHaveCount(0)
+  await expect.poll(inBrowserFullScreen).toBe(false)
+
+  // A question about a timer that still exists stays in this view. Once the timer is gone, so is the view.
+  await open.click()
+  await view.getByRole('button', { name: /^stop$/i }).click()
+  await view.getByRole('button', { name: /^keep going$/i }).click()
+  await expect(view.getByRole('button', { name: /^stop$/i })).toBeFocused()
+  await view.getByRole('button', { name: /^stop$/i }).click()
+  await view.getByRole('button', { name: /^discard$/i }).click()
+  await expect(view).toHaveCount(0)
+  await expect.poll(inBrowserFullScreen).toBe(false)
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  await expect(page.getByRole('banner').getByRole('button', { name: /^start timer$/i })).toBeVisible()
+})
+
+test('an exam shows on Today and in the calendar, where study time can be planned',async ({ page }) => {
   await newStudent(page, 'calendar')
   await openAdd(page)
   await submitAdd(page, 'Maths final tomorrow', 'Exam')
