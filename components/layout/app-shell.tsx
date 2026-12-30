@@ -192,7 +192,7 @@ export function AppShell({ children, userName, userEmail, layout: given, bare = 
           <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home"><Logo /></Link>
           <p className={styles.topbarTitle}>{students ? studentPageLabel(pathname) : pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
-            {bare ? null : <QuickStart />}
+            {bare ? null : <QuickStart loading={!userEmail} />}
             {/* Wide screens; in the simpler layout phones too. Otherwise CSS shows only one of the two buttons at a time. */}
             {bare ? <PageOwner userEmail={userEmail} /> : <div className={students ? styles.searchSlot : styles.commandSlot}><CommandButton userEmail={userEmail} label={students ? 'Search' : undefined} /></div>}
             <ThemeButton />

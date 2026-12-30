@@ -178,6 +178,22 @@ test('one tap starts the timer from any page, on a phone too', async ({ page }) 
   }
 })
 
+test('a tap on Start timer before the page has finished loading still counts', async ({ page }) => {
+  await newStudent(page, 'early')
+  let loadScripts = () => {}
+  const held = new Promise<void>((resolve) => { loadScripts = resolve })
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/calendar', { waitUntil: 'commit' })
+  await page.getByRole('banner').getByRole('button', { name: /^start timer$/i }).click({ noWaitAfter: true })
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  loadScripts()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await expect(page).toHaveURL((url) => url.pathname === '/calendar')
+})
+
 test('an exam shows on Today and in the calendar, where study time can be planned', async ({ page }) => {
   await newStudent(page, 'calendar')
   await openAdd(page)
