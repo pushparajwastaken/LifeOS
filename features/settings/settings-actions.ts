@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { actionSession, field, finisher, type ActionSession, type Finish } from '@/features/pillars/pillar-actions-kit'
+import { layoutSchema } from './preferences-domain'
+import { changePreferences } from './preferences-service'
 import { profileInputSchema, sharingInputSchema } from './settings-domain'
 
 const finish: Finish = finisher('/settings')
@@ -17,6 +19,18 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
   // Every page reads the name and timezone, so refresh the whole app.
   revalidatePath('/', 'layout')
   finish('/settings', error || !data ? 'save-failed' : 'profile-saved', '#profile')
+}
+
+/** Turns the simpler layout on or off. */
+export async function setLayoutAction(formData: FormData): Promise<void> {
+  const layout = layoutSchema.safeParse(field(formData, 'layout'))
+  if (!layout.success) finish('/settings', 'save-failed')
+  const { supabase, userId } = await actionSession()
+  const saved = await changePreferences(supabase, userId, { layout: layout.data })
+  // Every page has the menu.
+  revalidatePath('/', 'layout')
+  if (!saved) finish('/settings', 'save-failed')
+  finish('/settings', layout.data === 'students' ? 'layout-on' : 'layout-off')
 }
 
 // The address names the section, so its message appears there and not at the top of the page.

@@ -10,8 +10,9 @@ const { completeTaskAction } = await load('features/dashboard/dashboard-actions.
 const { QUEST_NOTICES } = await load('features/quests/quest-notices.ts')
 
 const ID = '11111111-1111-4111-8111-111111111111'
+const SUBJECT = '22222222-2222-4222-8222-222222222222'
 const FUNCTION = 'lifeos_complete_repeating_task'
-const repeating = (extra) => ({ id: ID, user_id: 'user-1', title: 'Water plants', description: 'Balcony', priority: 'high', pillar: 'physical', estimated_minutes: 10, status: 'todo', due_at: '2026-01-05T09:00:00Z', recurrence: { every: 'daily' }, completed_at: null, ...extra })
+const repeating = (extra) => ({ id: ID, user_id: 'user-1', title: 'Water plants', description: 'Balcony', priority: 'high', pillar: 'physical', estimated_minutes: 10, status: 'todo', due_at: '2026-01-05T09:00:00Z', recurrence: { every: 'daily' }, subject_id: SUBJECT, completed_at: null, ...extra })
 const setup = (task) => fakeSupabase({ profiles: [], tasks: [task] })
 
 /** What the migration's function does, for the fake client. */
@@ -48,6 +49,7 @@ for (const [page, action, fields, notice] of pages) {
     assert.equal(done.status, 'done')
     assert.ok(done.completed_at)
     assert.deepEqual([next.title, next.description, next.priority, next.pillar, next.estimated_minutes, next.status, next.recurrence], ['Water plants', 'Balcony', 'high', 'physical', 10, 'todo', { every: 'daily' }])
+    assert.equal(next.subject_id, SUBJECT)
     assert.match(next.due_at, /T09:00:00/)
     assert.ok(Date.parse(next.due_at) > Date.now() - 86_400_000)
   })

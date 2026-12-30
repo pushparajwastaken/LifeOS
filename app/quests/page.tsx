@@ -18,7 +18,7 @@ export default async function QuestsPage({ searchParams }: PageProps) {
   const data = await getQuestListData(session.supabase, session.userId, filter)
   const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <QuestOverview data={data} filter={filter} notice={notice} />
     </AppShell>
   )

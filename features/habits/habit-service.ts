@@ -1,4 +1,5 @@
 import { fetchAllRows } from '@/lib/paging'
+import type { Layout } from '@/features/settings/preferences-domain'
 import { requireProfile } from '@/lib/profile'
 import type { createClient } from '@/lib/supabase/server'
 import {
@@ -23,6 +24,7 @@ export type HabitManagementData = {
   logs: HabitLog[]
   relatedHabits: Array<{ id: string; name: string; active: boolean }>
   profileName: string | null
+  layout: Layout
   timeZone: string
   today: string
   hasLoadError: boolean
@@ -86,7 +88,7 @@ export async function getHabitManagementData(
   supabase: HabitSupabaseClient,
   userId: string,
 ): Promise<HabitManagementData> {
-  const [{ displayName, timeZone }, habitsResult] = await Promise.all([
+  const [{ displayName, timeZone, preferences }, habitsResult] = await Promise.all([
     requireProfile(supabase, userId),
     loadAllHabits(supabase, userId),
   ])
@@ -99,6 +101,7 @@ export async function getHabitManagementData(
     logs: logsResult.logs.map(mapLog),
     relatedHabits: habits.map(({ id, name, active }) => ({ id, name, active })),
     profileName: displayName || null,
+    layout: preferences.layout,
     timeZone,
     today,
     hasLoadError: habitsResult.hasError || logsResult.hasError,
@@ -111,7 +114,7 @@ export async function getHabitDetailData(
   userId: string,
   habitId: string,
 ): Promise<{ data: HabitManagementData; habit: Habit } | null> {
-  const [{ displayName, timeZone }, habitResult, relatedResult] = await Promise.all([
+  const [{ displayName, timeZone, preferences }, habitResult, relatedResult] = await Promise.all([
     requireProfile(supabase, userId),
     supabase
       .from('habits')
@@ -144,6 +147,7 @@ export async function getHabitDetailData(
       logs: logsResult.logs.map(mapLog),
       relatedHabits,
       profileName: displayName || null,
+      layout: preferences.layout,
       timeZone,
       today,
       hasLoadError: Boolean(relatedResult.error) || logsResult.hasError,

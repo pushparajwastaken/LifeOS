@@ -24,14 +24,14 @@ const dateLabel = (key: string) => new Intl.DateTimeFormat('en-US', { timeZone: 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const resultFormHref = (exam: ExamRow) => `/academic/${exam.subject_id}?exam=${exam.id}#add-assessment`
 
-function ExamFields({ prefix, subjects, exam }: { prefix: string; subjects: readonly Subject[]; exam?: ExamRow }) {
+function ExamFields({ prefix, subjects, exam, subjectId }: { prefix: string; subjects: readonly Subject[]; exam?: ExamRow; subjectId?: string }) {
   return (
     <div className={styles.fieldGrid}>
       <Field className={styles.fieldWide}><FieldLabel htmlFor={`${prefix}-title`}>Exam</FieldLabel><Input id={`${prefix}-title`} name="title" required maxLength={EXAM_LIMITS.title} defaultValue={exam?.title} placeholder="Maths final" /></Field>
       <Field><FieldLabel htmlFor={`${prefix}-date`}>Date</FieldLabel><Input id={`${prefix}-date`} name="date" type="date" required defaultValue={exam?.exam_date} /></Field>
       <Field><FieldLabel htmlFor={`${prefix}-time`}>Time (optional)</FieldLabel><Input id={`${prefix}-time`} name="time" type="time" defaultValue={examTimeValue(exam?.exam_time ?? null)} /></Field>
       <Field className={styles.fieldWide}><FieldLabel htmlFor={`${prefix}-subject`}>Subject (optional)</FieldLabel>
-        <select id={`${prefix}-subject`} name="subjectId" className={styles.nativeSelect} defaultValue={exam?.subject_id ?? ''}>
+        <select id={`${prefix}-subject`} name="subjectId" className={styles.nativeSelect} defaultValue={(exam ? exam.subject_id : subjectId) ?? ''}>
           <option value="">No subject</option>
           {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
         </select>
@@ -102,9 +102,11 @@ type ExamPanelProps = {
   addOpen: boolean
   /** The exam whose last edit failed; its form opens again. */
   editingId?: string
+  /** The subject a new exam starts with. */
+  newSubjectId?: string
 }
 
-export function ExamPanel({ exams, subjects, assessments, today, addOpen, editingId }: ExamPanelProps) {
+export function ExamPanel({ exams, subjects, assessments, today, addOpen, editingId, newSubjectId }: ExamPanelProps) {
   const results = new Map(assessments.map((item) => [item.id, item]))
   const pastItem = (exam: Exams['past'][number]) => {
     const result = exam.assessment_id ? results.get(exam.assessment_id) : undefined
@@ -134,7 +136,7 @@ export function ExamPanel({ exams, subjects, assessments, today, addOpen, editin
       <div className={s.examAdd}>
         <AddPanel label="Add exam" open={addOpen}>
           <form action={addExamAction} className={styles.editorForm}>
-            <ExamFields prefix="new-exam" subjects={subjects} />
+            <ExamFields prefix="new-exam" subjects={subjects} subjectId={newSubjectId} />
             <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus size={15} aria-hidden="true" /> Add exam</SubmitButton></div>
           </form>
         </AddPanel>

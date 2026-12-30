@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { formatMinutes, percent, plural } from '@/features/pillars/pillar-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import s from '../academic.module.css'
 import { createSubjectAction } from '../academic-actions'
@@ -26,16 +27,16 @@ export function SubjectDot({ color }: { color: keyof typeof SUBJECT_COLOR_VALUES
   return <span aria-hidden="true" className={s.subjectDot} style={{ background: SUBJECT_COLOR_VALUES[color] ?? SUBJECT_COLOR_VALUES.sage }} />
 }
 
-type AcademicOverviewProps = { data: Data; exams: Awaited<ReturnType<typeof getExams>>; today: string; notice?: string; editingExamId?: string }
+type AcademicOverviewProps = { data: Data; exams: Awaited<ReturnType<typeof getExams>>; today: string; notice?: string; editingExamId?: string; newExamSubjectId?: string }
 
-export function AcademicOverview({ data, exams, today, notice, editingExamId }: AcademicOverviewProps) {
+export function AcademicOverview({ data, exams, today, notice, editingExamId, newExamSubjectId }: AcademicOverviewProps) {
   const message = resolveNotice(notice)
   const examInvalid = notice === 'exam-invalid'
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Academic</h1>
+          <h1><PageName classic="Academic" /></h1>
           <StatLine parts={[`${data.dueCount} due for revision`, `${formatMinutes(data.minutesThisWeek)} study this week`, data.openErrorCount ? plural(data.openErrorCount, 'open mistake') : null]} />
         </div>
         <div className={styles.inlineForm}>
@@ -61,7 +62,7 @@ export function AcademicOverview({ data, exams, today, notice, editingExamId }: 
         </section>
       ) : null}
 
-      <ExamPanel exams={exams} subjects={data.subjects} assessments={data.assessments} today={today} addOpen={examInvalid && !editingExamId} editingId={editingExamId} />
+      <ExamPanel exams={exams} subjects={data.subjects} assessments={data.assessments} today={today} addOpen={(examInvalid && !editingExamId) || Boolean(newExamSubjectId)} editingId={editingExamId} newSubjectId={newExamSubjectId} />
 
       <section className={styles.panel} aria-labelledby="subjects-heading">
         <div className={styles.sectionHeader}><h2 id="subjects-heading">Subjects <span className={styles.count}>{data.subjects.length}</span></h2></div>

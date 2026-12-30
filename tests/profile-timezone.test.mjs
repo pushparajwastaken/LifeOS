@@ -4,6 +4,7 @@ import test from 'node:test'
 import { load, runAction } from './helpers/app-modules.mjs'
 import { fakeSupabase } from './helpers/fake-supabase.mjs'
 
+const { readPreferences } = await load('features/settings/preferences-domain.ts')
 const { readProfile } = await load('lib/profile.ts')
 const { getPageSession } = await load('lib/page-session.ts')
 const { getDashboardData } = await load('features/dashboard/dashboard-service.ts')
@@ -17,12 +18,13 @@ const own = (extra) => ({ id: ID, user_id: USER, created_at: LONG_AGO, ...extra 
 
 test('a saved timezone and name are read', async () => {
   const client = fakeSupabase({ profiles: [{ id: USER, timezone: 'Asia/Kolkata', display_name: ' Sam ' }] })
-  assert.deepEqual(await readProfile(client, USER), { timeZone: 'Asia/Kolkata', displayName: 'Sam' })
+  assert.deepEqual(await readProfile(client, USER), { timeZone: 'Asia/Kolkata', displayName: 'Sam', preferences: readPreferences(null) })
 })
 
 test('no saved timezone means UTC; a failed read is not the same thing', async () => {
-  assert.deepEqual(await readProfile(fakeSupabase({ profiles: [] }), USER), { timeZone: 'UTC', displayName: '' })
-  assert.deepEqual(await readProfile(fakeSupabase({ profiles: [{ id: USER, timezone: null }] }), USER), { timeZone: 'UTC', displayName: '' })
+  const nothingSaved = { timeZone: 'UTC', displayName: '', preferences: readPreferences(null) }
+  assert.deepEqual(await readProfile(fakeSupabase({ profiles: [] }), USER), nothingSaved)
+  assert.deepEqual(await readProfile(fakeSupabase({ profiles: [{ id: USER, timezone: null }] }), USER), nothingSaved)
   const broken = fakeSupabase({ profiles: [{ id: USER, timezone: 'Asia/Kolkata' }] })
   broken.fail({ table: 'profiles' })
   assert.equal(await readProfile(broken, USER), null)

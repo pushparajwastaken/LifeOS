@@ -8,7 +8,7 @@ import { nextDueDate, readRepeat } from './task-recurrence'
 import { COMPLETED_TASK_STATUS, DEFAULT_TASK_STATUS, OPEN_TASK_STATUSES, getTaskStatusUpdate, isOpenTaskStatus } from './task-status'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
-type Task = { title: string; description: string | null; status: string; priority: string; pillar: string | null; due_at: string | null; estimated_minutes: number | null; recurrence: unknown }
+type Task = { title: string; description: string | null; status: string; priority: string; pillar: string | null; due_at: string | null; estimated_minutes: number | null; recurrence: unknown; subject_id: string | null }
 
 export type CompletionResult =
   | 'completed' // done, now or by an earlier submit
@@ -23,7 +23,7 @@ const NO_FUNCTION = ['PGRST202', '42883']
 
 /** Completes an open task. A repeating task also gets its next occurrence, only from the submit that completed it. */
 export async function completeTask(supabase: Supabase, userId: string, taskId: string): Promise<CompletionResult> {
-  const read = await supabase.from('tasks').select('title,description,status,priority,pillar,due_at,estimated_minutes,recurrence').eq('id', taskId).eq('user_id', userId).maybeSingle()
+  const read = await supabase.from('tasks').select('title,description,status,priority,pillar,due_at,estimated_minutes,recurrence,subject_id').eq('id', taskId).eq('user_id', userId).maybeSingle()
   if (read.error) return 'failed'
   if (!read.data) return 'not-found'
   const task = read.data as Task
@@ -50,8 +50,8 @@ export async function completeTask(supabase: Supabase, userId: string, taskId: s
   const { data: done, error: doneError } = await markDone()
   if (doneError) return 'failed'
   if (!done) return currentResult(supabase, userId, taskId)
-  const { title, description, priority, pillar, estimated_minutes, recurrence } = task
-  const { error: insertError } = await supabase.from('tasks').insert({ user_id: userId, title, description, priority, pillar, estimated_minutes, recurrence, status: DEFAULT_TASK_STATUS, due_at: dueAt })
+  const { title, description, priority, pillar, estimated_minutes, recurrence, subject_id } = task
+  const { error: insertError } = await supabase.from('tasks').insert({ user_id: userId, title, description, priority, pillar, estimated_minutes, recurrence, subject_id, status: DEFAULT_TASK_STATUS, due_at: dueAt })
   return insertError ? 'repeat-failed' : 'repeated'
 }
 

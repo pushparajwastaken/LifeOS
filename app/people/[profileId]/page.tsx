@@ -18,7 +18,7 @@ export default async function ProfilePage({ params }: PageProps) {
   const profile = await getPublicProfile(session.supabase, profileId)
   if (!profile) notFound()
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <PublicProfileView profile={profile} />
     </AppShell>
   )

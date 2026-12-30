@@ -30,6 +30,13 @@ export const LEGACY_TIME_ZONE_NAMES: Readonly<Record<string, string>> = {
   'Atlantic/Faeroe': 'Atlantic/Faroe',
 }
 
+/** The timezone a browser reported, under its current name. Null when there is nothing worth saving: not a known zone, or UTC, the default. */
+export function deviceTimeZone(reported: unknown): string | null {
+  if (typeof reported !== 'string' || !isValidTimeZone(reported)) return null
+  if (new Intl.DateTimeFormat('en-US', { timeZone: reported }).resolvedOptions().timeZone === 'UTC') return null
+  return LEGACY_TIME_ZONE_NAMES[reported] ?? reported
+}
+
 /** Sorted IANA timezones offered in the picker (current names, no legacy duplicates); the saved value is always included. */
 export function timeZoneOptions(current: string): string[] {
   const supported = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []

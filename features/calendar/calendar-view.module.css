@@ -1,3 +1,6 @@
+/* Beside a long heading in a small window, "November" would break in the middle. */
+.monthNav a { white-space: nowrap; }
+
 .grid {
   width: 100%;
   table-layout: fixed;
@@ -57,6 +60,7 @@
   background: var(--muted);
 }
 
+.chip[data-kind="exam"] { color: var(--primary-foreground); background: var(--primary); }
 .chip[data-kind="due"] { color: var(--background); background: var(--foreground); }
 .chip[data-kind="deadline"] { box-shadow: inset 0 0 0 1px var(--foreground); background: var(--card); }
 

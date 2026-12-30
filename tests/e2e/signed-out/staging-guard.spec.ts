@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { signUpLocalUser } from '../support/local-user'
 import { PRODUCTION_PROJECT_REF, readStaging } from '../support/staging'
 
 const complete = {
@@ -20,6 +21,12 @@ test('refuses a production key behind another address', () => {
 test('names what is missing', () => {
   const partial = readStaging({ ...complete, LIFEOS_TEST_USER_A_PASSWORD: undefined })
   expect(partial).toMatchObject({ ready: false, reason: expect.stringContaining('LIFEOS_TEST_USER_A_PASSWORD') })
+})
+
+test('new users are only ever signed up in a local database', async () => {
+  for (const url of [`https://${PRODUCTION_PROJECT_REF}.supabase.co`, complete.LIFEOS_TEST_SUPABASE_URL, 'http://localhost.example.com', '']) {
+    await expect(signUpLocalUser({ url, key: 'not-a-real-key', label: 'guard' }), url).rejects.toThrow(/not local/)
+  }
 })
 
 test('accepts a staging or a local database', () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { LANDING_HEADLINE } from '../support/landing'
 import { readStaging } from '../support/staging'
 
 // Every test that signs out belongs in this file. Signing out ends every session of that user, so these tests use the
@@ -11,7 +12,7 @@ const second = { email: process.env.LIFEOS_TEST_USER_B_EMAIL ?? '', password: pr
 test.skip(!staging.ready, staging.ready ? '' : staging.reason)
 test.skip(!second.email || !second.password, 'Needs a second test user: LIFEOS_TEST_USER_B_EMAIL and LIFEOS_TEST_USER_B_PASSWORD')
 
-const headline = (page: Page) => page.getByRole('heading', { level: 1, name: /plan your whole day in one app/i })
+const headline = (page: Page) => page.getByRole('heading', { level: 1, name: LANDING_HEADLINE })
 const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: /^good (morning|afternoon|evening)/i })
 
 async function signIn(page: Page, user: { email: string; password: string }) {

@@ -17,6 +17,7 @@ Source of truth: `supabase/migrations/`. Applied in this order (text order of ve
 | 20261229100000 | `20261229100000_study_features.sql` | `learning_sessions.subject_id` (guard and view updated for it), `focus_timers`, `focus_records`, `plan_blocks`, `exams` and the timer functions. Live since 2026-12-29. |
 | 20261229110000 | `20261229110000_sharing_and_rankings.sql` | `public_profiles`, `study_groups`, `group_members`, `group_invites`, and the ranking, profile and group functions. Changes no existing object. Live since 2026-12-29. |
 | 20261229120000 | `20261229120000_public_name_lookalikes.sql` | Function `lifeos_name_key`; the unique index on public names now uses it, and names nobody can see are refused. Live since 2026-12-29. |
+| 20261230090000 | `20261230090000_subject_links.sql` | Optional `subject_id` on `tasks` and `knowledge_notes`: foreign key `(subject_id, user_id)` to `subjects`, cleared when the subject is deleted. `lifeos_complete_repeating_task` now copies it to the next occurrence. **Not on the live database yet: apply it before deploying the code that reads it.** |
 
 The live database is on Neon, where accounts are in `neon_auth."user"` and signed-out callers have the role `anonymous`: see [NEON.md](NEON.md).
 
@@ -108,6 +109,7 @@ The three study migrations are undone in reverse order. Export the data first; t
 - 20261229120000: drop `public_profiles_name_seen_check` and `study_groups_name_seen_check`, drop the index `public_profiles_name_key` and create it again on `lower(public_name)`, then drop `lifeos_name_key(text)`. Creating the old index fails if two saved names have become equal under it.
 - 20261229110000: drop the ranking, profile and group functions, then `group_invites`, `group_members`, `study_groups` and `public_profiles`. Sharing choices and groups are lost; no other record is.
 - 20261229100000: only after the one above. Drop the `lifeos_focus_*` functions, `focus_records`, `focus_timers`, `plan_blocks` and `exams`; drop the view, restore the view and guard from `20261126120000`, then drop `learning_sessions.subject_id`. Sessions saved by the timer stay; planned blocks, exams, timed focus and subject links are lost.
+- 20261230090000: first deploy code that does not read the columns. Create `lifeos_complete_repeating_task` again from `20261222100000` with `create or replace`, then drop `tasks.subject_id` and `knowledge_notes.subject_id`. The to-dos and notes stay; only their subject is lost.
 - 20261222110000: nothing to undo for behaviour; to restore the old text, run the same `alter policy` statements with `auth.uid()`.
 - 20261222100000: `drop function public.lifeos_complete_repeating_task(uuid, timestamptz, timestamptz);` The app falls back to two separate writes.
 - 20261126130000: drop the `resource_source_records.import_run_id` column (and its FK and index), then `import_candidates` and `import_runs`. Resources created by imports are unaffected.

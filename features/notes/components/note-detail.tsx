@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
+import type { SubjectOption } from '@/features/academic/subject-options'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
 import styles from '@/components/layout/page.module.css'
@@ -10,7 +11,7 @@ import type { NoteConnections } from '../note-connections'
 import { NoteConnectionsPanel } from './note-connections-panel'
 import { NoteEditorForm } from './note-editor-form'
 
-export function NoteDetail({ data, connections, timeZone, notice }: { data: NoteDetailData; connections: NoteConnections; timeZone: string; notice?: string }) {
+export function NoteDetail({ data, subjects, connections, timeZone, notice }: { data: NoteDetailData; subjects: SubjectOption[]; connections: NoteConnections; timeZone: string; notice?: string }) {
   const { note } = data
   const message = resolveNotice(notice)
   const returnTo = `/knowledge/${note.id}`
@@ -41,7 +42,7 @@ export function NoteDetail({ data, connections, timeZone, notice }: { data: Note
           <section className={styles.panel} aria-labelledby="edit-note-title">
             <details className={styles.createDetails}>
               <summary id="edit-note-title">Edit note</summary>
-              <NoteEditorForm action={updateNoteAction} note={note} submitLabel="Save note" />
+              <NoteEditorForm action={updateNoteAction} note={note} subjects={subjects} submitLabel="Save note" />
             </details>
           </section>
         </div>

@@ -19,7 +19,7 @@ export default async function LibraryPage({ searchParams }: PageProps) {
   const filters = parseResourceFilters({ status: first(params.status), type: first(params.type), quest: first(params.quest), q: first(params.q) })
   const data = await getLibraryData(session.supabase, session.userId, filters)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <LibraryOverview data={data} filters={filters} notice={first(params.notice)} />
     </AppShell>
   )

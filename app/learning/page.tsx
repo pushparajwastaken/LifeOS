@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/page-metadata'
 import { AppShell } from '@/components/layout/app-shell'
 import { getFocusStartData } from '@/features/focus/focus-service'
 import { LearningLog } from '@/features/learning/components/learning-log'
@@ -6,10 +6,10 @@ import { getLearningLogData } from '@/features/learning/learning-service'
 import { uuidSchema } from '@/features/quests/quest-domain'
 import { getPageSession } from '@/lib/page-session'
 
-export const metadata: Metadata = {
+export const generateMetadata = pageMetadata('/learning', {
   title: 'Learning log',
   description: 'Your learning sessions: the time you actually spent studying, practising and building.',
-}
+})
 
 type PageProps = { searchParams: Promise<{ notice?: string | string[]; undo?: string | string[] }> }
 
@@ -23,7 +23,7 @@ export default async function LearningPage({ searchParams }: PageProps) {
   ])
   const undo = first(params.undo)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <LearningLog data={data} focus={focus} timeZone={session.timeZone} notice={first(params.notice)} undoId={undo && uuidSchema.safeParse(undo).success ? undo : undefined} />
     </AppShell>
   )

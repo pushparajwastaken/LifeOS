@@ -19,7 +19,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   const filter = parseGoalsFilter(first(params.status))
   const data = await getGoalsList(session.supabase, session.userId, filter)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <GoalsList data={data} filter={filter} today={getLocalDateKey(new Date(), session.timeZone)} notice={first(params.notice)} />
     </AppShell>
   )

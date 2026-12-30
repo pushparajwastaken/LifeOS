@@ -33,7 +33,7 @@ export default async function HabitsPage({ searchParams }: PageProps) {
     : fallbackName
 
   return (
-    <AppShell userName={userName} userEmail={user.email ?? ''}>
+    <AppShell userName={userName} userEmail={user.email ?? ''} layout={data.layout}>
       <HabitOverview data={data} notice={rawNotice} />
     </AppShell>
   )

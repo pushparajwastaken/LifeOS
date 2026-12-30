@@ -2,9 +2,11 @@ import Link from 'next/link'
 import { NotebookPen, Search } from 'lucide-react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
+import type { SubjectOption } from '@/features/academic/subject-options'
 import { resolveNotice } from '@/features/quests/quest-notices'
 import { AddPanel } from '@/components/ui/add-panel'
 import { addPanelOpen } from '@/features/pillars/add-panel-open'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { createNoteAction } from '../note-actions'
 import { NOTE_TYPE_LABELS, excerpt, type NoteFilter } from '../note-domain'
@@ -25,14 +27,16 @@ function filterHref(filter: NoteFilter, query: string | null): string {
   return search ? `/knowledge?${search}` : '/knowledge'
 }
 
-export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; timeZone: string; notice?: string }) {
+/** `newSubjectId` is the subject a new note starts with. */
+export function NoteOverview({ data, subjects, newSubjectId, timeZone, notice }: { data: NoteListData; subjects: SubjectOption[]; newSubjectId?: string; timeZone: string; notice?: string }) {
   const message = resolveNotice(notice)
-  const dateFormat = new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
+  const subjectNames = new Map(subjects.map((subject) => [subject.id, subject.name]))
+  const dateFormat =new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Knowledge vault</h1>
+          <h1><PageName classic="Knowledge vault" /></h1>
         </div>
       </header>
 
@@ -64,6 +68,7 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
                 <Link href={`/knowledge/${note.id}`}><h3>{note.title}</h3></Link>
                 <div className={styles.questMeta}>
                   <span>{NOTE_TYPE_LABELS[note.note_type]}</span>
+                  {note.subject_id && subjectNames.has(note.subject_id) ? <span>{subjectNames.get(note.subject_id)}</span> : null}
                   <span>Updated {dateFormat.format(new Date(note.updated_at))}</span>
                   <span>{note.quests.length > 0 ? `Linked to ${note.quests.map((quest) => quest.title).join(', ')}` : 'Not linked to a quest'}</span>
                 </div>
@@ -83,8 +88,8 @@ export function NoteOverview({ data, timeZone, notice }: { data: NoteListData; t
       </section>
 
       <section className={styles.panel} id="create-note" aria-labelledby="create-note-title">
-        <AddPanel label="Write a note" summaryId="create-note-title" open={addPanelOpen(message)}>
-          <NoteEditorForm action={createNoteAction} submitLabel="Save note" />
+        <AddPanel label="Write a note" summaryId="create-note-title" open={addPanelOpen(message) || Boolean(newSubjectId)}>
+          <NoteEditorForm action={createNoteAction} subjects={subjects} newSubjectId={newSubjectId} submitLabel="Save note" />
         </AddPanel>
       </section>
     </div>

@@ -15,7 +15,7 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
   const week = parseReviewWeek(first(params.week), session.today)
   const data = await getWeeklyReviewData(session.supabase, session.userId, week, session.timeZone)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <WeeklyReview data={data} week={week} today={session.today} notice={first(params.notice)} />
     </AppShell>
   )

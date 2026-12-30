@@ -3,7 +3,8 @@ import test from 'node:test'
 import { load, runAction } from './helpers/app-modules.mjs'
 import { fakeSupabase } from './helpers/fake-supabase.mjs'
 
-const { startFocusAction, loadFocusAction, setFocusRunningAction, finishFocusAction, discardFocusAction } = await load('features/focus/focus-actions.ts')
+const { startFocusAction, startTaskFocusAction, loadFocusAction, setFocusRunningAction, finishFocusAction, discardFocusAction } = await load('features/focus/focus-actions.ts')
+const { setSessionSubjectAction } = await load('features/focus/session-subject-actions.ts')
 const { getFocusStartData, readFocusTimer } = await load('features/focus/focus-service.ts')
 
 const id = (digit) => `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(12)}`
@@ -159,6 +160,131 @@ test('a very short or very long timer is kept until the user decides', async () 
   assert.deepEqual([long.status, long.minutes, long.snapshot.timer.id], ['confirm_length', 312, TIMER])
   await call(finishFocusAction, db, { timerId: TIMER, minutes: 90 })
   assert.equal(rpcCalls(db)[1].values.p_minutes, 90)
+})
+
+const TASK = id('6')
+const withTasks = (timers) => {
+  const db = workspace(timers)
+  db.tables.tasks = [
+    { id: TASK, user_id: 'user-1', title: 'Biology essay', subject_id: SUBJECT }, { id: QUEST, user_id: 'user-1', title: `${'x'.repeat(159)} yz`, subject_id: null },
+    { id: THEIRS, user_id: 'user-2', title: 'Secret', subject_id: null },
+  ]
+  db.functions.lifeos_focus_start = (values) => {
+    if (db.tables.focus_timers.length) return null
+    db.tables.focus_timers = [timerRow({ topic: values.p_topic, subject_id: values.p_subject_id })]
+    return TIMER
+  }
+  return db
+}
+
+test('a to-do starts a stopwatch with its title and subject', async () => {
+  const db = withTasks()
+  const reply = await call(startTaskFocusAction, db, { taskId: TASK })
+  assert.deepEqual([reply.status, reply.snapshot.timer.topic, reply.snapshot.timer.linkName], ['started', 'Biology essay', 'Maths'])
+  const { p_kind, p_mode, p_subject_id } = rpcCalls(db)[0].values
+  assert.deepEqual([p_kind, p_mode, p_subject_id], ['study', 'stopwatch', SUBJECT])
+  const plain = withTasks()
+  await call(startTaskFocusAction, plain, { taskId: QUEST })
+  assert.deepEqual([rpcCalls(plain)[0].values.p_subject_id, rpcCalls(plain)[0].values.p_topic], [null, 'x'.repeat(159)])
+})
+
+test("someone else's to-do starts nothing", async () => {
+  for (const taskId of [THEIRS, 'nonsense']) {
+    const db = withTasks()
+    assert.equal((await call(startTaskFocusAction, db, { taskId })).status, 'failed')
+    assert.equal(rpcCalls(db).length, 0)
+  }
+})
+
+test('starting while a timer runs shows that timer', async () => {
+  const reply = await call(startTaskFocusAction, withTasks([timerRow({ topic: 'Integrals' })]), { taskId: TASK })
+  assert.deepEqual([reply.status, reply.snapshot.timer.topic], ['already_running', 'Integrals'])
+  assert.match(reply.text, /already running/)
+})
+
+test('a start that failed says so', async () => {
+  for (const failure of [{ operation: 'rpc' }, { table: 'tasks' }]) {
+    const db = withTasks()
+    db.fail(failure)
+    assert.equal((await call(startTaskFocusAction, db, { taskId: TASK })).status, 'failed')
+  }
+})
+
+const savedSession = (values, input = {}) => {
+  const db = finishWith({ status: 'saved', minutes: 12, session_id: QUEST })
+  db.tables.active_learning_sessions = [{ id: QUEST, user_id: 'user-1', topic: 'Biology essay', subject_id: null, quest_id: null, ...values }]
+  return call(finishFocusAction, db, { timerId: TIMER, ask: true, ...input })
+}
+
+test('the subject is asked only when wanted, and only for a study session that belongs to nothing', async () => {
+  const { question } = await savedSession()
+  assert.deepEqual([question.sessionId, question.subjects.map(({ id: subject }) => subject), question.guess], [QUEST, [SUBJECT], { id: null, name: 'Biology' }])
+  assert.deepEqual((await savedSession({ topic: 'maths homework' })).question.guess, { id: SUBJECT, name: 'Maths' })
+  assert.equal((await savedSession({ topic: 'homework' })).question.guess, null)
+  for (const values of [{ subject_id: SUBJECT }, { quest_id: QUEST }, { user_id: 'user-2' }]) assert.equal((await savedSession(values)).question, null)
+  assert.equal((await savedSession({}, { ask: false })).question, undefined)
+})
+
+const answerQuestion = (db, input) => call(setSessionSubjectAction, db, { sessionId: QUEST, ...input })
+const studied = () => {
+  const db = withTasks()
+  db.tables.learning_sessions = [{ id: QUEST, user_id: 'user-1', subject_id: null, pillar: null }, { id: THEIRS, user_id: 'user-2', subject_id: null }]
+  return db
+}
+const mySubjects = (db) => db.tables.subjects.filter((subject) => subject.user_id === 'user-1')
+
+test('one tap makes the subject and links the session and its to-do', async () => {
+  const db = studied()
+  assert.deepEqual(await answerQuestion(db, { newName: 'Biology', taskId: QUEST }), { ok: true, text: 'Saved to Biology.' })
+  const made = mySubjects(db).find((subject) => subject.name === 'Biology')
+  assert.deepEqual([db.tables.learning_sessions[0].subject_id, db.tables.learning_sessions[0].pillar], [made.id, 'academic'])
+  assert.equal(db.tables.tasks[1].subject_id, made.id)
+  await answerQuestion(db, { newName: 'Biology', taskId: TASK })
+  assert.equal(db.tables.tasks[0].subject_id, SUBJECT, 'a subject the to-do already has is kept')
+  assert.equal(mySubjects(db).length, 2, 'a second answer makes no second subject')
+})
+
+test('a subject you have is used again, whatever its case', async () => {
+  const db = studied()
+  assert.equal((await answerQuestion(db, { newName: ' MATHS ' })).text, 'Saved to Maths.')
+  assert.equal(mySubjects(db).length, 1)
+  assert.equal((await answerQuestion(db, { subjectId: SUBJECT })).ok, true)
+})
+
+test('two clicks at once make one subject', async () => {
+  const db = studied()
+  const from = db.from
+  db.from = (table) => {
+    const query = from(table)
+    if (table !== 'subjects') return query
+    query.insert = (values) => {
+      db.tables.subjects.push({ id: TASK, ...values })
+      return { select: () => ({ single: async () => ({ data: null, error: { code: '23505' } }) }) }
+    }
+    return query
+  }
+  assert.deepEqual(await answerQuestion(db, { newName: 'Biology' }), { ok: true, text: 'Saved to Biology.' })
+  assert.equal(db.tables.learning_sessions[0].subject_id, TASK)
+})
+
+test("someone else's session, subject or to-do is left alone", async () => {
+  const db = studied()
+  assert.equal((await answerQuestion(db, { sessionId: THEIRS, newName: 'Biology' })).ok, false)
+  assert.equal((await answerQuestion(db, { subjectId: THEIRS })).ok, false)
+  assert.equal(mySubjects(db).length, 1)
+  await answerQuestion(db, { subjectId: SUBJECT, taskId: THEIRS })
+  assert.equal(db.tables.tasks[2].subject_id, null)
+  assert.equal((await answerQuestion(db, { subjectId: SUBJECT, newName: 'Biology' })).ok, false)
+})
+
+test('a subject that could not be saved says the time is safe', async () => {
+  for (const failure of [{ table: 'learning_sessions', operation: 'update' }, { table: 'subjects' }]) {
+    const db = studied()
+    db.fail(failure)
+    const result = await answerQuestion(db, { newName: 'Biology' })
+    assert.equal(result.ok, false)
+    assert.match(result.text, /time is safe/)
+  }
 })
 
 test('a failed stop says the time is safe', async () => {

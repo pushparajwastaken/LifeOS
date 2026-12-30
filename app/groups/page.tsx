@@ -15,7 +15,7 @@ export default async function GroupsPage({ searchParams }: PageProps) {
   const [session, params] = await Promise.all([getPageSession(), searchParams])
   const [groups, profile] = await Promise.all([getMyGroups(session.supabase), getSharingProfile(session.supabase, session.userId)])
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <GroupsList groups={groups} hasName={profile !== null} notice={Array.isArray(params.notice) ? params.notice[0] : params.notice} />
     </AppShell>
   )

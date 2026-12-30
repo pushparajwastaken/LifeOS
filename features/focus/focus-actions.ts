@@ -2,13 +2,15 @@
 
 import { revalidatePath } from 'next/cache'
 import { getOwnedSubject } from '@/features/academic/academic-service'
+import { guessSubject } from '@/features/academic/subject-match'
+import { getSubjectOptions } from '@/features/academic/subject-options'
 import { actionSession, field, finisher, type Finish } from '@/features/pillars/pillar-actions-kit'
 import { getOwnedProject } from '@/features/professional/professional-service'
 import { resolveNotice } from '@/features/quests/quest-notices'
 import { getOwnedQuest } from '@/features/quests/quest-service'
 import { getCommandSession, type CommandSession } from '@/features/search/command-session'
-import type { FocusReply, FocusSnapshot } from './focus-control'
-import { finishInputSchema, runningInputSchema, startInputSchema, timerIdSchema } from './focus-domain'
+import type { FocusReply, FocusSnapshot, SubjectQuestion } from './focus-control'
+import { FOCUS_DEFAULTS, FOCUS_LIMITS, finishInputSchema, runningInputSchema, startInputSchema, startTaskInputSchema, timerIdSchema } from './focus-domain'
 import { readFocusTimer } from './focus-service'
 
 // Starting is a normal form that redirects with a notice. The running-timer bar is on every page, so its actions
@@ -56,6 +58,37 @@ export async function startFocusAction(formData: FormData): Promise<void> {
   finish('/learning', timerId ? 'focus-started' : 'focus-already-running')
 }
 
+/** Starts the timer for a to-do from Today. It answers in place, like the bar's own buttons. */
+export async function startTaskFocusAction(input: { taskId: string }): Promise<FocusReply> {
+  const parsed = startTaskInputSchema.safeParse(input)
+  if (!parsed.success) return answer('failed', 'focus-invalid')
+  const session = await getCommandSession()
+  if (!session.ok) {
+    return failed(session.reason === 'signed-out'
+      ? 'You are signed out, so the timer did not start. Sign in from another tab, then try again.'
+      : 'Could not check that you are signed in, so the timer did not start. Try again.')
+  }
+  const { supabase, userId } = session
+  const { data: task, error } = await supabase.from('tasks').select('title,subject_id').eq('id', parsed.data.taskId).eq('user_id', userId).maybeSingle()
+  if (error) return answer('failed', 'save-failed')
+  if (!task) return answer('failed', 'record-not-found')
+  const { data: timerId, error: startError } = await supabase.rpc('lifeos_focus_start', {
+    p_kind: 'study',
+    p_subject_id: task.subject_id,
+    p_quest_id: null,
+    p_project_id: null,
+    p_topic: String(task.title).slice(0, FOCUS_LIMITS.topic).trim(),
+    p_session_type: 'study',
+    p_mode: 'stopwatch',
+    p_focus_minutes: FOCUS_DEFAULTS.focus,
+    p_break_minutes: FOCUS_DEFAULTS.break,
+    p_earlier_minutes: 0,
+  })
+  if (startError) return answer('failed', 'save-failed')
+  const snapshot = await readFocusTimer(supabase, userId)
+  return timerId ? answer('started', 'focus-started', snapshot) : answer('already_running', 'focus-already-running', snapshot)
+}
+
 type SignedIn = Extract<CommandSession, { ok: true }>
 
 const answer = (status: FocusReply['status'], notice: string, snapshot: FocusSnapshot | null = null, minutes: number | null = null): FocusReply =>
@@ -93,20 +126,31 @@ export async function setFocusRunningAction(input: { timerId: string; running: b
   })
 }
 
+/** The question for a study session that belongs to nothing yet. Null for any other session, or when it can't be read. */
+async function subjectQuestion({ supabase, userId }: SignedIn, sessionId: string): Promise<SubjectQuestion | null> {
+  const { data } = await supabase.from('active_learning_sessions').select('topic,subject_id,quest_id').eq('id', sessionId).eq('user_id', userId).maybeSingle()
+  if (!data || data.subject_id || data.quest_id) return null
+  const subjects = await getSubjectOptions(supabase, userId)
+  return { sessionId, subjects, guess: guessSubject(data.topic ?? '', subjects) }
+}
+
 /** Stops the timer and saves it. `minutes` is the real length, once the user has confirmed it. */
-export async function finishFocusAction(input: { timerId: string; minutes?: number | null }): Promise<FocusReply> {
+export async function finishFocusAction(input: { timerId: string; minutes?: number | null; ask?: boolean }): Promise<FocusReply> {
   const parsed = finishInputSchema.safeParse(input)
   if (!parsed.success) return answer('failed', 'focus-invalid')
   return signedIn(async (session) => {
     const { data, error } = await session.supabase.rpc('lifeos_focus_finish', { p_timer_id: parsed.data.timerId, p_minutes: parsed.data.minutes, p_notes: null })
     // A refusal from the database has a code. Without one the reply was lost, and the session may have been saved.
     if (error) return error.code ? answer('failed', 'focus-stop-failed') : { ...failed('No answer from the database. Your time is safe; try again.'), status: 'unknown' }
-    const result = data as { status?: string; minutes?: number } | null
+    const result = data as { status?: string; minutes?: number; session_id?: string } | null
     switch (result?.status) {
       case 'saved':
         for (const path of ['/learning', '/professional', '/academic', '/quests', '/planner', '/analytics']) revalidatePath(path, 'layout')
         revalidatePath('/')
-        return answer('saved', 'focus-saved', noTimer(), result.minutes ?? null)
+        return {
+          ...answer('saved', 'focus-saved', noTimer(), result.minutes ?? null),
+          ...(parsed.data.ask && result.session_id ? { question: await subjectQuestion(session, result.session_id) } : {}),
+        }
       case 'missing': return missing(session)
       case 'too_short': return answer('too_short', 'focus-too-short', await readFocusTimer(session.supabase, session.userId))
       case 'confirm_length': return answer('confirm_length', 'focus-confirm-length', await readFocusTimer(session.supabase, session.userId), result.minutes ?? null)

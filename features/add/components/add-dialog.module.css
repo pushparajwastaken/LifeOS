@@ -1,0 +1,5 @@
+/* The four kinds under the Add box. The rest of the box shares the search dialog's styles. */
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kind { min-height: 44px; border: 2px solid var(--border); border-radius: 4px; color: var(--foreground); background: var(--card); cursor: pointer; font-size: 14px; }
+.kind[aria-pressed='true'] { color: var(--primary-foreground); background: var(--primary); font-weight: 600; }
+.guess { min-height: 20px; margin: 0; color: var(--muted-foreground); font-size: 14px; }

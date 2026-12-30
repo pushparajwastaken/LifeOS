@@ -109,5 +109,9 @@ export type StartInput = z.infer<typeof startInputSchema>
 
 export const timerIdSchema = z.object({ timerId: uuidSchema })
 export const runningInputSchema = timerIdSchema.extend({ running: z.boolean() })
-/** `minutes` is the real length, given only when the timer ran for over four hours. */
-export const finishInputSchema = timerIdSchema.extend({ minutes: z.number().int().min(1).max(FOCUS_LIMITS.maxMinutes).nullable().default(null) })
+/** `minutes` is the real length, given only when the timer ran for over four hours. `ask` wants the subject question back. */
+export const finishInputSchema = timerIdSchema.extend({
+  minutes: z.number().int().min(1).max(FOCUS_LIMITS.maxMinutes).nullable().default(null),
+  ask: z.boolean().optional(),
+})
+export const startTaskInputSchema = z.object({ taskId: uuidSchema })

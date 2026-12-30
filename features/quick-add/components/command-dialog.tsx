@@ -6,8 +6,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { SearchPanel } from '@/features/search/components/search-panel'
 import type { SearchOutcome } from '@/features/search/search-actions'
 import type { AddKind } from '@/features/search/search-domain'
+import { withTimeout } from '@/lib/with-timeout'
 import type { QuickAddResult } from '../quick-add-actions'
-import { isOpenShortcut, readQuickAdd, type QuickAddInput } from '../quick-add-domain'
+import { NO_ANSWER, isOpenShortcut, readQuickAdd, type QuickAddInput } from '../quick-add-domain'
 import { connectCommandDialog, hasCommandButton, useIsMac, visibleCommandButton } from './command-button'
 import styles from './command-center.module.css'
 import { EMPTY_DRAFTS, QuickAddForm, type Added, type Drafts, type FormProblem, type TimeZoneState } from './quick-add-form'
@@ -21,16 +22,14 @@ export type CommandActions = {
 const SEARCH_WAIT_MS = 12_000
 const SAVE_WAIT_MS = 20_000
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), ms)
-  })
-  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
+type CommandDialogProps = {
+  actions: CommandActions
+  /** The simpler layout: this dialog only searches, and adding opens the Add box with what was typed. */
+  onAddInstead?: (from: HTMLElement | null, text: string) => void
 }
 
 /** The dialog with its server calls passed in, so it can be tried without a database. The app uses CommandCenter. */
-export function CommandDialog({ actions }: { actions: CommandActions }) {
+export function CommandDialog({ actions, onAddInstead }: CommandDialogProps) {
   const isMac = useIsMac()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<'search' | 'add'>('search')
@@ -95,6 +94,10 @@ export function CommandDialog({ actions }: { actions: CommandActions }) {
 
   function showAdd(next: AddKind) {
     const typed = text.trim()
+    if (onAddInstead) {
+      changeOpen(false)
+      return onAddInstead(returnTo.current, typed)
+    }
     if (typed) {
       setDrafts((current) => ({
         ...current,
@@ -125,7 +128,7 @@ export function CommandDialog({ actions }: { actions: CommandActions }) {
       result = undefined
     }
     if (!result) {
-      result = { ok: false, field: null, message: 'No answer from the server, so this may or may not have been saved. You may be offline or signed out. Check before you try again.' }
+      result = { ok: false, field: null, message: NO_ANSWER }
     }
     setSaving(false)
     if (!result.ok) return setProblem(result)
@@ -142,13 +145,13 @@ export function CommandDialog({ actions }: { actions: CommandActions }) {
         <Dialog.Popup className={styles.popup} initialFocus={inputRef} finalFocus={() => (returnTo.current?.isConnected ? returnTo.current : visibleCommandButton() ?? true)}>
           <div className={styles.header}>
             {view === 'add' ? <button type="button" className={styles.iconButton} onClick={showSearch} aria-label="Back to search"><ArrowLeft size={18} aria-hidden="true" /></button> : null}
-            <Dialog.Title className={styles.heading}>{view === 'add' ? 'Add' : 'Search or add'}</Dialog.Title>
+            <Dialog.Title className={styles.heading}>{view === 'add' ? 'Add' : onAddInstead ? 'Search' : 'Search or add'}</Dialog.Title>
             <Dialog.Close className={styles.iconButton} aria-label="Close"><X size={18} aria-hidden="true" /></Dialog.Close>
           </div>
           {view === 'search' ? (
             <SearchPanel
               text={text} onTextChange={setText} search={(query) => withTimeout(actions.search(query), SEARCH_WAIT_MS)}
-              onAdd={showAdd} onClose={() => changeOpen(false)} inputRef={inputRef} takeFocus={switched}
+              onAdd={showAdd} onClose={() => changeOpen(false)} inputRef={inputRef} takeFocus={switched} simpler={onAddInstead !== undefined}
             />
           ) : (
             <QuickAddForm

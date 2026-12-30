@@ -83,6 +83,23 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
 .navLink:hover { background: var(--accent); }
 .navLink[aria-current='page'] { color: var(--background); background: var(--foreground); }
 
+/* The simpler layout's Add button, above its four places. */
+.sideAdd {
+  composes: press from global;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 4px 4px 0;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sideAdd:hover { background: var(--primary-hover); }
+
 .sidebarBottom { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--foreground); }
 .userName { overflow: hidden; margin: 0 0 4px; padding: 0 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -107,7 +124,7 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
 .topbarBrand { display: none; }
 .topbarTitle { margin: 0; font-weight: 700; }
 .topbarActions { display: flex; min-width: 0; align-items: center; gap: 16px; }
-.commandSlot:empty, .commandSlotPhone { display: none; }
+.commandSlot:empty, .searchSlot:empty, .commandSlotPhone { display: none; }
 
 .themeButton {
   composes: press from global;
@@ -126,6 +143,11 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
 
 .main { max-width: 1144px; margin: 0 auto; padding: 40px 32px 72px; }
 .main:focus { outline: none; }
+
+/* The first visit has no menu, so the logo moves to the top bar on every screen. */
+.frame[data-bare] .column { margin-left: 0; padding-bottom: 0; }
+.frame[data-bare] .topbarBrand { display: inline-flex; }
+.frame[data-bare] .topbarTitle { display: none; }
 
 /* ---- Phone bar and "More" sheet ---- */
 
@@ -196,6 +218,7 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
     line-height: 1.1;
   }
 
+  .phoneAdd { color: var(--primary-foreground); background: var(--primary); font-weight: 700; }
   .phoneItem[aria-current='page'], .phoneItem[data-active] { color: var(--background); background: var(--foreground); }
   .phoneItem:focus-visible { outline-offset: -6px; }
   .phoneItem[aria-current='page']:focus-visible, .phoneItem[data-active]:focus-visible { outline-color: var(--background); }

@@ -13,7 +13,8 @@ import { BlockForm, FocusHeading } from './block-form'
 import { NowLine } from './now-line'
 import { PlannerHeader, dayLabel } from './planner-header'
 
-type Props = { data: TimelineData; today: string; timeZone: string; nowMs: number; notice?: string }
+/** `adding` opens the new block's form, for someone who came here to plan one. */
+type Props = { data: TimelineData; today: string; timeZone: string; nowMs: number; notice?: string; adding?: boolean }
 
 const KIND: Record<TimelineItem['kind'], string> = { block: 'Planned', task: 'Task', session: 'Learned' }
 /** Below this drawn length there is room for one line only. */
@@ -91,7 +92,7 @@ function EditBlock({ block, data, today }: { block: PlanBlock; data: TimelineDat
   )
 }
 
-export function DayTimeline({ data, today, timeZone, nowMs, notice }: Props) {
+export function DayTimeline({ data, today, timeZone, nowMs, notice, adding = false }: Props) {
   const message = resolveNotice(notice)
   const { date, editing } = data
   const day = dayWindow(date, timeZone)
@@ -124,7 +125,7 @@ export function DayTimeline({ data, today, timeZone, nowMs, notice }: Props) {
       {editing
         ? <EditBlock key={editing.id} block={editing} data={data} today={today} />
         : (
-          <AddPanel label="Add block" primary>
+          <AddPanel label="Add block" primary open={adding}>
             <BlockForm key={date} action={addBlockAction} date={date} time={isToday ? utcToZonedParts(new Date(nowMs).toISOString(), timeZone).time : '09:00'} today={today} subjects={data.subjects} tasks={data.tasks} />
           </AddPanel>
         )}

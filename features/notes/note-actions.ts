@@ -1,11 +1,12 @@
 'use server'
 
+import { chosenSubject } from '@/features/academic/subject-options'
 import { actionSession, field, finisher, isUuid, requireId, safeReturnPath, type Finish } from '@/features/pillars/pillar-actions-kit'
 import { getOwnedQuest } from '@/features/quests/quest-service'
 import { NOTE_TYPES, QUEST_NOTE_TYPE, noteInputSchema, noteInputToRow } from './note-domain'
 import { getOwnedNote } from './note-service'
 
-const finish: Finish = finisher('/knowledge', '/quests')
+const finish: Finish = finisher('/knowledge', '/quests', '/academic')
 const returnPath = (formData: FormData) => safeReturnPath(field(formData, 'returnTo'), ['quests', 'knowledge'], '/knowledge')
 
 function readNoteInput(formData: FormData) {
@@ -28,10 +29,12 @@ export async function createNoteAction(formData: FormData): Promise<void> {
   if (questId && !isUuid(questId)) finish(returnTo, 'record-not-found')
   const quest = questId ? await getOwnedQuest(supabase, userId, questId) : null
   if (questId && !quest) finish(returnTo, 'record-not-found')
+  const subject = await chosenSubject(formData, { supabase, userId })
+  if (!subject) finish(returnTo, 'record-not-found')
 
   const { data, error } = await supabase
     .from('knowledge_notes')
-    .insert({ user_id: userId, ...noteInputToRow(parsed.data) })
+    .insert({ user_id: userId, ...noteInputToRow(parsed.data), ...subject })
     .select('id')
     .single()
   if (error || !data) finish(returnTo, 'save-failed')
@@ -49,9 +52,11 @@ export async function updateNoteAction(formData: FormData): Promise<void> {
   const parsed = readNoteInput(formData)
   if (!parsed.success) finish(`/knowledge/${noteId}`, 'input-invalid')
   const { supabase, userId } = await actionSession()
+  const subject = await chosenSubject(formData, { supabase, userId })
+  if (!subject) finish(`/knowledge/${noteId}`, 'record-not-found')
   const { data, error } = await supabase
     .from('knowledge_notes')
-    .update({ ...noteInputToRow(parsed.data), updated_at: new Date().toISOString() })
+    .update({ ...noteInputToRow(parsed.data), ...subject, updated_at: new Date().toISOString() })
     .eq('id', noteId)
     .eq('user_id', userId)
     .select('id')

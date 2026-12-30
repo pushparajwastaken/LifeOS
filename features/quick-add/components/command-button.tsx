@@ -40,6 +40,9 @@ export function changeOwner(next: (current: CommandOwner) => CommandOwner) {
   ownerListeners.forEach((listener) => listener())
 }
 
+/** Whose page is on screen, or null while that is not known. */
+export const currentUser = () => owner.user
+
 function subscribeToOwner(listener: () => void) {
   ownerListeners.add(listener)
   return () => { ownerListeners.delete(listener) }
@@ -48,27 +51,37 @@ function subscribeToOwner(listener: () => void) {
 /** Changes when the dialog must forget what it holds, because someone else may be using this tab. */
 export const useOwnerEpoch = () => useSyncExternalStore(subscribeToOwner, () => owner.epoch, () => NO_OWNER.epoch)
 
+function useSeenOwner(userEmail?: string) {
+  useEffect(() => {
+    if (userEmail) changeOwner((current) => ownerSeen(current, userEmail))
+  }, [userEmail])
+}
+
+/** Says whose page this is where there is no CommandButton to do it. Shows nothing. */
+export function PageOwner({ userEmail }: { userEmail?: string }) {
+  useSeenOwner(userEmail)
+  return null
+}
+
 /**
  * Opens search and quick add. The dialog itself is in the root layout, so it stays open when the page behind it changes.
  * `userEmail` is missing on loading and error screens, which do not know the user; that never clears the dialog.
  */
-export function CommandButton({ userEmail }: { userEmail?: string }) {
+export function CommandButton({ userEmail, label = 'Search or add' }: { userEmail?: string; label?: string }) {
   const isMac = useIsMac()
   useEffect(() => {
     mountedButtons += 1
     return () => { mountedButtons -= 1 }
   }, [])
-  useEffect(() => {
-    if (userEmail) changeOwner((current) => ownerSeen(current, userEmail))
-  }, [userEmail])
+  useSeenOwner(userEmail)
 
   return (
     <button
-      type="button" data-command-button="" className={styles.trigger} aria-label="Search or add" aria-haspopup="dialog"
+      type="button" data-command-button="" className={styles.trigger} aria-label={label} aria-haspopup="dialog"
       aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'} onClick={(event) => openDialog?.(event.currentTarget)}
     >
       <Search size={18} aria-hidden="true" />
-      <span className={styles.triggerText}>Search or add</span>
+      <span className={styles.triggerText}>{label}</span>
       <kbd className={styles.keys}>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
     </button>
   )

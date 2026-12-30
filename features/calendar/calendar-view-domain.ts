@@ -45,23 +45,25 @@ export function parseSelectedDay(raw: unknown, month: string, today: string): st
   return today.startsWith(month) ? today : `${month}-01`
 }
 
-export type CalendarItemKind = 'task_due' | 'task_done' | 'learning' | 'workout' | 'rest' | 'run' | 'goal_end' | 'goal_milestone' | 'quest_milestone'
+export type CalendarItemKind = 'exam' | 'block' | 'task_due' | 'task_done' | 'learning' | 'workout' | 'rest' | 'run' | 'goal_end' | 'goal_milestone' | 'quest_milestone'
 
 export type CalendarItem = { kind: CalendarItemKind; date: string; title: string; detail?: string; href?: string; minutes?: number; at?: string }
 
 export const KIND_LABELS: Record<CalendarItemKind, string> = {
-  task_due: 'Due', task_done: 'Done', learning: 'Learning', workout: 'Workout', rest: 'Rest day', run: 'Run',
+  exam: 'Exam', block: 'Planned', task_due: 'Due', task_done: 'Done', learning: 'Learning', workout: 'Workout', rest: 'Rest day', run: 'Run',
   goal_end: 'Goal ends', goal_milestone: 'Goal milestone', quest_milestone: 'Quest milestone',
 }
 
-export type DaySummary = { due: number; done: number; learningMinutes: number; training: number; rest: number; deadlines: number; total: number }
+export type DaySummary = { exams: number; due: number; done: number; blocks: number; learningMinutes: number; training: number; rest: number; deadlines: number; total: number }
 
 /** Counts per day for the month cells. Deadlines are goal ends and open milestone dates. */
 export function summarizeDays(items: readonly CalendarItem[]): Map<string, DaySummary> {
   const days = new Map<string, DaySummary>()
   for (const item of items) {
-    const day = days.get(item.date) ?? { due: 0, done: 0, learningMinutes: 0, training: 0, rest: 0, deadlines: 0, total: 0 }
-    if (item.kind === 'task_due') day.due += 1
+    const day = days.get(item.date) ?? { exams: 0, due: 0, done: 0, blocks: 0, learningMinutes: 0, training: 0, rest: 0, deadlines: 0, total: 0 }
+    if (item.kind === 'exam') day.exams += 1
+    else if (item.kind === 'block') day.blocks += 1
+    else if (item.kind === 'task_due') day.due += 1
     else if (item.kind === 'task_done') day.done += 1
     else if (item.kind === 'learning') day.learningMinutes += item.minutes ?? 0
     else if (item.kind === 'workout' || item.kind === 'run') day.training += 1
@@ -77,6 +79,8 @@ export function summarizeDays(items: readonly CalendarItem[]): Map<string, DaySu
 export function describeDay(summary: DaySummary | undefined): string {
   if (!summary || summary.total === 0) return 'Nothing recorded'
   return [
+    summary.exams ? `${summary.exams} ${summary.exams === 1 ? 'exam' : 'exams'}` : null,
+    summary.blocks ? `${summary.blocks} planned ${summary.blocks === 1 ? 'block' : 'blocks'}` : null,
     summary.due ? `${summary.due} ${summary.due === 1 ? 'task' : 'tasks'} due` : null,
     summary.done ? `${summary.done} done` : null,
     summary.learningMinutes ? `${summary.learningMinutes} min learning` : null,

@@ -1,0 +1,33 @@
+/* Today shares classic Home's styles; these are the parts it adds. */
+.row { align-items: center; }
+.note { margin: 2px 0 0; }
+.ticked { color: var(--foreground); background: var(--accent); }
+/* Keeps the titles in line where a row has nothing to tick. */
+.noTick { width: 28px; flex: none; }
+
+/* ---- First visit ---- */
+
+.firstVisit { display: flex; width: 100%; max-width: 560px; flex-direction: column; gap: 28px; margin: clamp(0px, 8vh, 96px) auto 0; }
+.firstVisit h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.25rem); font-weight: 850; font-stretch: 125%; letter-spacing: -0.03em; line-height: 1.04; }
+
+/* In line with the box above it. */
+.firstVisit .skip { padding-inline: 0; }
+
+/* ---- Suggestion ---- */
+
+.suggestion { padding: 20px; border: 2px solid var(--foreground); border-radius: var(--radius); background: var(--card); }
+.suggestion h2 { margin: 0; font-size: 20px; }
+.suggestionActions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 16px; }
+
+.add {
+  composes: press from global;
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-size: 16px;
+  font-weight: 700;
+}

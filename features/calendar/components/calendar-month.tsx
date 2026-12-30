@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { formatDuration } from '@/features/learning/learning-domain'
 import styles from '@/components/layout/page.module.css'
 import c from '../calendar-view.module.css'
@@ -11,15 +11,17 @@ type Props = {
   today: string
   timeZone: string
   data: { grid: string[]; items: CalendarItem[]; truncated: boolean; hasLoadError: boolean }
+  /** The simpler layout, where the planner is reached only through "Plan study time". */
+  simpler: boolean
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const monthLabel = (month: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${month}-01T00:00:00Z`))
 const dayLabel = (day: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${day}T00:00:00Z`))
 
-const KIND_ORDER: CalendarItem['kind'][] = ['goal_end', 'goal_milestone', 'quest_milestone', 'task_due', 'workout', 'run', 'rest', 'learning', 'task_done']
+const KIND_ORDER: CalendarItem['kind'][] = ['exam', 'goal_end', 'goal_milestone', 'quest_milestone', 'task_due', 'block', 'workout', 'run', 'rest', 'learning', 'task_done']
 
-export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
+export function CalendarMonth({ month, day, today, timeZone, data, simpler }: Props) {
   const todayMonth = today.slice(0, 7)
   const summaries = summarizeDays(data.items)
   const weeks = Array.from({ length: 6 }, (_, index) => data.grid.slice(index * 7, index * 7 + 7))
@@ -33,9 +35,11 @@ export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
         <div>
           <p className={styles.kicker}>Calendar · {timeZone.replaceAll('_', ' ')}</p>
           <h1>{monthLabel(month)}</h1>
-          <p className={styles.heroCopy}>Everything in LifeOS that has a date: tasks due and done, learning, training, goal and milestone dates. Choose a day to see it in full or plan it.</p>
+          <p className={styles.heroCopy}>{simpler
+            ? 'Exams, to-dos, planned study and what you have done. Choose a day to see it in full.'
+            : 'Everything in LifeOS that has a date: exams, tasks due and done, planned blocks, learning, training, goal and milestone dates. Choose a day to see it in full or plan it.'}</p>
         </div>
-        <nav className={styles.inlineForm} aria-label="Change month">
+        <nav className={`${styles.inlineForm} ${c.monthNav}`} aria-label="Change month">
           <Link href={calendarHref(shiftMonth(month, -1), null, todayMonth)} className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> {monthLabel(shiftMonth(month, -1)).split(' ')[0]}</Link>
           {month !== todayMonth ? <Link href="/calendar" className={styles.subtleLink}>This month</Link> : null}
           <Link href={calendarHref(shiftMonth(month, 1), null, todayMonth)} className={styles.subtleLink}>{monthLabel(shiftMonth(month, 1)).split(' ')[0]} <ChevronRight size={16} aria-hidden="true" /></Link>
@@ -69,8 +73,10 @@ export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
                         <span className={c.dayNumber}>{Number(date.slice(8))}</span>
                         {summary ? (
                           <span className={c.chips} aria-hidden="true">
+                            {summary.exams ? <span className={c.chip} data-kind="exam">{summary.exams} exam{summary.exams === 1 ? '' : 's'}</span> : null}
                             {summary.deadlines ? <span className={c.chip} data-kind="deadline">{summary.deadlines} due date{summary.deadlines === 1 ? '' : 's'}</span> : null}
                             {summary.due ? <span className={c.chip} data-kind="due">{summary.due} to do</span> : null}
+                            {summary.blocks ? <span className={c.chip}>{summary.blocks} planned</span> : null}
                             {summary.done ? <span className={c.chip}>{summary.done} done</span> : null}
                             {summary.training ? <span className={c.chip}>{summary.training} training</span> : null}
                             {summary.rest ? <span className={c.chip}>rest</span> : null}
@@ -85,13 +91,19 @@ export function CalendarMonth({ month, day, today, timeZone, data }: Props) {
             ))}
           </tbody>
         </table>
-        <p className={c.legend}><span>“To do” = open tasks due that day</span><span>“Due dates” = goal ends and open milestones</span><span>Training = workouts and runs</span></p>
+        <p className={c.legend}>
+          <span>“To do” = open tasks due that day</span><span>“Planned” = study time you planned</span>
+          {simpler ? null : <><span>“Due dates” = goal ends and open milestones</span><span>Training = workouts and runs</span></>}
+        </p>
       </section>
 
       <section className={styles.panel} aria-labelledby="day-heading">
         <div className={styles.sectionHeader}>
           <h2 id="day-heading">{dayLabel(day)}{day === today ? ' (today)' : ''}</h2>
-          <Link href={day === today ? '/planner' : `/planner?date=${day}`} className={styles.subtleLink}><CalendarDays size={14} aria-hidden="true" /> Open in planner</Link>
+          <div className={styles.inlineForm}>
+            <Link href={`/planner?view=timeline&date=${day}&add=block`} className={styles.subtleLink}><Plus size={14} aria-hidden="true" /> Plan study time</Link>
+            {simpler ? null : <Link href={day === today ? '/planner' : `/planner?date=${day}`} className={styles.subtleLink}><CalendarDays size={14} aria-hidden="true" /> Open in planner</Link>}
+          </div>
         </div>
         {dayItems.length ? (
           <ul className={styles.itemList}>

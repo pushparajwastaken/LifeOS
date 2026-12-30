@@ -22,7 +22,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
     getSharingProfile(session.supabase, session.userId),
   ])
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <LeaderboardBoard board={board} period={period} kind={kind} sharing={sharing?.onLeaderboard ?? false} now={new Date()} timeZone={session.timeZone} />
     </AppShell>
   )

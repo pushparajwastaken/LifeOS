@@ -10,6 +10,7 @@ export type NoteListItem = {
   title: string
   note_type: NoteType
   body: string
+  subject_id: string | null
   updated_at: string
   quests: NoteQuestLink[]
 }
@@ -27,6 +28,7 @@ type NoteRow = {
   title: string
   note_type: NoteType
   body: string
+  subject_id: string | null
   updated_at: string
   quest_notes: Array<{ side_quests: NoteQuestLink | null }> | null
 }
@@ -39,6 +41,7 @@ function mapNote(row: NoteRow): NoteListItem {
     title: row.title,
     note_type: row.note_type,
     body: row.body,
+    subject_id: row.subject_id,
     updated_at: row.updated_at,
     quests: (row.quest_notes ?? []).map((link) => link.side_quests).filter((quest): quest is NoteQuestLink => quest !== null),
   }
@@ -48,7 +51,7 @@ export async function getNoteListData(supabase: Supabase, userId: string, filter
   const query = normalizeSearchQuery(rawQuery)
   let request = supabase
     .from('knowledge_notes')
-    .select('id,title,note_type,body,updated_at,quest_notes(side_quests(id,title))')
+    .select('id,title,note_type,body,subject_id,updated_at,quest_notes(side_quests(id,title))')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false })
     .limit(LIST_LIMIT)
@@ -69,6 +72,7 @@ export type NoteDetail = {
   note_type: NoteType
   body: string
   source_url: string | null
+  subject_id: string | null
   created_at: string
   updated_at: string
 }
@@ -76,7 +80,7 @@ export type NoteDetail = {
 export async function getOwnedNote(supabase: Supabase, userId: string, noteId: string): Promise<NoteDetail | null> {
   const { data, error } = await supabase
     .from('knowledge_notes')
-    .select('id,title,note_type,body,source_url,created_at,updated_at')
+    .select('id,title,note_type,body,source_url,subject_id,created_at,updated_at')
     .eq('id', noteId)
     .eq('user_id', userId)
     .maybeSingle()

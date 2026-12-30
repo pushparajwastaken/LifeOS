@@ -18,5 +18,11 @@
 .examAdd { margin-top: 16px; }
 .formNote { margin: 0 0 16px; color: var(--muted-foreground); font-size: 15px; overflow-wrap: anywhere; }
 
+/* "Add to this subject": links and folded forms in one line. An open form takes the full width. */
+.addLine { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.addLine > details[open] { flex-basis: 100%; }
+.addLink { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 18px 0 14px; background: var(--card); font-weight: 700; }
+.addLink:hover { background: var(--accent); }
+
 /* The colour the user picked for a subject. It always sits next to the subject's name. */
 .subjectDot { display: inline-block; width: 14px; height: 14px; flex: none; border: 2px solid var(--foreground); border-radius: 2px; }

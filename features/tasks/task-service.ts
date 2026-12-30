@@ -18,17 +18,18 @@ export type TaskView = {
   dueTime: string | null
   estimatedMinutes: number | null
   repeat: TaskRepeat
+  subjectId: string | null
   completedAt: string | null
   createdAt: string
 }
 
 export type TasksPageData = { tasks: TaskView[]; counts: { open: number; done: number }; truncated: boolean; hasLoadError: boolean }
 
-const SELECT = 'id,title,description,status,priority,pillar,due_at,estimated_minutes,recurrence,completed_at,created_at'
+const SELECT = 'id,title,description,status,priority,pillar,due_at,estimated_minutes,recurrence,subject_id,completed_at,created_at'
 
 type TaskRow = {
   id: string; title: string; description: string | null; status: string; priority: string; pillar: string | null
-  due_at: string | null; estimated_minutes: number | null; recurrence: unknown; completed_at: string | null; created_at: string
+  due_at: string | null; estimated_minutes: number | null; recurrence: unknown; subject_id: string | null; completed_at: string | null; created_at: string
 }
 
 export async function getTasksPageData(supabase: Supabase, userId: string, filters: TaskFilters, timeZone: string): Promise<TasksPageData> {
@@ -61,6 +62,7 @@ export async function getTasksPageData(supabase: Supabase, userId: string, filte
       dueTime: due?.time ?? null,
       estimatedMinutes: row.estimated_minutes,
       repeat: readRepeat(row.recurrence),
+      subjectId: row.subject_id,
       completedAt: row.completed_at,
       createdAt: row.created_at,
     }

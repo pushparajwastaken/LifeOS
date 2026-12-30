@@ -3,6 +3,7 @@ import { AppShell } from '@/components/layout/app-shell'
 import { CalendarSettings } from '@/features/calendar/calendar-settings'
 import { getCalendarSettingsData } from '@/features/calendar/calendar-service'
 import { AccountSettings } from '@/features/settings/components/account-settings'
+import { LayoutSettings } from '@/features/settings/components/layout-settings'
 import { SharingSettings } from '@/features/settings/components/sharing-settings'
 import { getSharingProfile } from '@/features/settings/settings-service'
 import styles from '@/components/layout/page.module.css'
@@ -26,9 +27,10 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   const notice = first(params.notice)
   const aboutSharing = first(params.section) === 'sharing'
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <div className={styles.page}>
         <AccountSettings displayName={session.profileDisplayName} timeZone={session.timeZone} email={session.userEmail} notice={aboutSharing ? undefined : notice} />
+        <LayoutSettings layout={session.layout} />
         <SharingSettings profile={sharing} notice={aboutSharing ? notice : undefined} />
         {calendar ? <CalendarSettings connection={calendar.connection} authorizationNotice={first(params.authorization)} /> : null}
       </div>

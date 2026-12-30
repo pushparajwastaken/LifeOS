@@ -1,5 +1,6 @@
 'use server'
 
+import { chosenSubject } from '@/features/academic/subject-options'
 import { zonedLocalToUtcIso } from '@/features/learning/learning-domain'
 import { actionSession, field, finisher, isUuid, localClock, requireId, type ActionSession, type Finish } from '@/features/pillars/pillar-actions-kit'
 import { TASK_INTENTS, TASK_TRANSITIONS, dueWallClock, safeTasksReturn, taskInputSchema, type TaskIntent } from './task-domain'
@@ -7,7 +8,7 @@ import { getTaskStatusUpdate } from './task-status'
 import { recurrenceFor } from './task-recurrence'
 import { completeTask, type CompletionResult } from './task-recurrence-server'
 
-const finish: Finish = finisher('/tasks', '/', '/analytics')
+const finish: Finish = finisher('/tasks', '/', '/analytics', '/academic')
 
 const COMPLETION_NOTICES: Record<CompletionResult, string> = {
   completed: 'task-complete',
@@ -50,8 +51,10 @@ export async function createTaskPageAction(formData: FormData): Promise<void> {
   const parsed = parseInput(formData)
   if (!parsed.success) finish(returnTo, 'task-invalid', '#add-task')
   const session = await actionSession()
+  const subject = await chosenSubject(formData, session)
+  if (!subject) finish(returnTo, 'record-not-found')
   const row = await columns(parsed.data, session, returnTo)
-  const { error } = await session.supabase.from('tasks').insert({ user_id: session.userId, status: 'todo', ...row })
+  const { error } = await session.supabase.from('tasks').insert({ user_id: session.userId, status: 'todo', ...row, ...subject })
   finish(returnTo, error ? 'save-failed' : 'task-created')
 }
 
@@ -61,8 +64,10 @@ export async function updateTaskAction(formData: FormData): Promise<void> {
   const parsed = parseInput(formData)
   if (!parsed.success) finish(returnTo, 'task-invalid')
   const session = await actionSession()
+  const subject = await chosenSubject(formData, session)
+  if (!subject) finish(returnTo, 'record-not-found')
   const row = await columns(parsed.data, session, returnTo)
-  const { data, error } = await session.supabase.from('tasks').update(row)
+  const { data, error } = await session.supabase.from('tasks').update({ ...row, ...subject })
     .eq('id', taskId).eq('user_id', session.userId).select('id').maybeSingle()
   finish(returnTo, error ? 'save-failed' : data ? 'task-updated' : 'record-not-found')
 }

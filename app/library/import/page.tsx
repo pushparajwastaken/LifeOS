@@ -16,7 +16,7 @@ export default async function ImportPage({ searchParams }: PageProps) {
   const history = await getImportHistory(session.supabase, session.userId)
   const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <ImportHome runs={history.runs} hasLoadError={history.hasLoadError} timeZone={session.timeZone} notice={notice} />
     </AppShell>
   )

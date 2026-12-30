@@ -44,11 +44,19 @@ test('day summaries and descriptions', () => {
     { kind: 'goal_end', date: '2026-11-30', title: 'h' },
     { kind: 'quest_milestone', date: '2026-11-30', title: 'i' },
   ])
-  assert.deepEqual(days.get(TODAY), { due: 2, done: 1, learningMinutes: 45, training: 1, rest: 0, deadlines: 0, total: 6 })
+  assert.deepEqual(days.get(TODAY), { exams: 0, due: 2, done: 1, blocks: 0, learningMinutes: 45, training: 1, rest: 0, deadlines: 0, total: 6 })
   assert.equal(describeDay(days.get(TODAY)), '2 tasks due, 1 done, 45 min learning, 1 training session')
   assert.equal(describeDay(days.get('2026-11-26')), 'rest day')
   assert.equal(describeDay(days.get('2026-11-30')), '2 deadlines')
   assert.equal(describeDay(undefined), 'Nothing recorded')
+})
+
+test('exams and planned blocks are counted and named', () => {
+  const days = summarizeDays([
+    { kind: 'exam', date: TODAY, title: 'Maths final' }, { kind: 'block', date: TODAY, title: 'Revise', minutes: 45 }, { kind: 'block', date: TODAY, title: 'Read', minutes: 30 },
+  ])
+  assert.deepEqual([days.get(TODAY).exams, days.get(TODAY).blocks, days.get(TODAY).learningMinutes], [1, 2, 0])
+  assert.equal(describeDay(days.get(TODAY)), '1 exam, 2 planned blocks')
 })
 
 test('links omit the current month', () => {

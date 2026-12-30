@@ -134,6 +134,8 @@ export const QUEST_NOTICES: Record<string, { text: string; tone: 'info' | 'error
   'goal-milestone-deleted': { text: 'Milestone removed.', tone: 'info' },
   'profile-saved': { text: 'Profile saved. Days, weeks and due dates now follow your timezone.', tone: 'info' },
   'profile-invalid': { text: 'Choose a timezone from the list and keep the name under 80 characters. Nothing was saved.', tone: 'error' },
+  'layout-on': { text: 'You are using the simpler layout. Every page and record is still here: look under You, then More tools.', tone: 'info' },
+  'layout-off': { text: 'You are back to the classic layout.', tone: 'info' },
   'planner-plan': { text: 'Task planned for this day.', tone: 'info' },
   'planner-next-day': { text: 'Task moved to the next day.', tone: 'info' },
   'planner-already': { text: 'That task had already been moved, so it was left where it is.', tone: 'info' },

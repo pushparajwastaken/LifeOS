@@ -21,7 +21,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps) 
   if (!data) notFound()
   const notice = Array.isArray(search.notice) ? search.notice[0] : search.notice
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <ResourceDetail data={data} timeZone={session.timeZone} today={getLocalDateKey(new Date(), session.timeZone)} notice={notice} />
     </AppShell>
   )

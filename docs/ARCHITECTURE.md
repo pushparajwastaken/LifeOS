@@ -29,7 +29,7 @@ tests/                  node:test unit and static tests; tests/integration/ for 
 - **Validation**: every action parses input with zod and re-checks ownership on the server (`getOwned…`) before writing; every query also filters by `user_id`.
 - **Feedback**: actions redirect with a `?notice=` code; each page maps codes to messages (`features/quests/quest-notices.ts`).
 - **Shared action kit**: every `*-actions.ts` file except Google Calendar uses `features/pillars/pillar-actions-kit.ts` for form fields, ids, the session (`actionSession`), the closing redirect (`finisher`) and return paths (`safeReturnPath`). Don't write these again in a module.
-- **Dates need the profile**: an action that depends on the user's date calls `localClock`. "No timezone saved" means UTC; "the profile could not be read" stops the action with `save-failed`, and pages throw to their `error.tsx`. Never fall back to UTC on a failed read.
+- **Dates need the profile**: an action that depends on the user's date calls `localClock`. "No timezone saved" means UTC; "the profile could not be read" stops the action with `save-failed`, and pages throw to their `error.tsx`. Never fall back to UTC on a failed read. A new account starts on UTC; the app shell sends the device's timezone, which is saved only while the profile has never been edited.
 - **More than 1,000 rows**: the API returns at most 1,000 rows whatever `.limit()` says (`max_rows` in `supabase/config.toml`). Use `fetchAllRows` for any list that can pass that; it adds a stable order and a real `truncated` flag. A test refuses larger `.limit()` values.
 - **Two writes that belong together** go in a `security invoker` database function (`lifeos_complete_repeating_task`). The app must cope with the function not being there yet, and say so if the second write fails.
 - **Reading or ranking other people** happens only in the `security definer` functions of the sharing migration (see SECURITY.md). Never add a policy that lets one user read another's rows.
@@ -58,6 +58,23 @@ tests/                  node:test unit and static tests; tests/integration/ for 
 - Side Quests own `side_quests`, `quest_objectives`, `quest_milestones`, `quest_notes`.
 - Notes are owned by the knowledge vault (`knowledge_notes`); quests only link to them. Deleting a quest removes links, never notes.
 - The notes UI reuses the quest styles (`features/quests/quests.module.css`) and submit button.
+
+## Two layouts
+The classic layout has a menu with every page. The simpler one, for students, has four places (Today, Calendar, Subjects, You) and one Add button. It is off by default (`DEFAULT_LAYOUT` in `features/settings/preferences-domain.ts`); each user switches it in Settings, and the choice is kept in `profiles.preferences`.
+
+- `lib/page-session.ts` reads the layout with the profile, and every page passes it to `AppShell` (a test checks this). Loading and error screens can't read the profile, so the shell uses the last layout it was given and shows no menu until it knows one.
+- No page belongs to one layout. `components/layout/student-nav.ts` says which of the four places an address belongs to, and a test checks that every page can still be reached.
+- `PageName` gives a page its name in the current layout, such as "Subjects" for "Academic". The browser tab does the same through `pageMetadata` (`lib/page-metadata.ts`); a test finds pages that forgot it.
+- The landing page follows `DEFAULT_LAYOUT` too: `app/welcome/page.tsx` shows `landing-page.tsx` for the classic layout and `student-landing.tsx` for the simpler one, with its own title and share image, so visitors never see an app that new accounts don't get.
+- Changing the default: set `DEFAULT_LAYOUT`, change the test of the default in `tests/preferences.test.mjs`, and give the shared browser test users the classic layout, because their tests use the classic menu. The classic landing page (`landing-page.tsx`, `home-preview.tsx`, `preview-domain.ts` and their tests) can then be deleted.
+
+| Part | Code | Notes |
+|---|---|---|
+| Today | `features/today/` | Home in the simpler layout: one thing to do first, then the rest of today in one list |
+| First visit, suggestion | `features/today/suggestion-domain.ts`, `welcome-actions.ts` | An account with no records sees one question, without the menu, until it adds something or skips. After the first finished to-do, Today suggests a habit once. Both answers are kept in `profiles.preferences`; a failed read never shows the question |
+| Add | `features/add/` | One text box. Fixed word rules in `add-domain.ts` suggest a to-do, exam, habit or note; the user sees the suggestion and can change it before saving |
+| You and More tools | `features/you/` | Progress, friends and settings; the other tools, with those in use first |
+| Subject question | `features/focus/session-subject-actions.ts` | After a stop, asks for the subject of a session without one. The session is saved before the question appears, so skipping loses nothing |
 
 ## Study features
 How they fit together: the timer writes ordinary sessions, so the learning log, planner, analytics and project time need no second source. Rankings read a separate record that only the timer can write.

@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { requireProfile } from '@/lib/profile'
 import { classifyAuth } from '@/lib/supabase/route-decision'
@@ -14,10 +15,13 @@ export async function requireUser() {
   redirect('/login')
 }
 
-/** Signed-in context for an app page. Actions use `actionSession` and `localClock` from the actions kit instead. */
-export async function getPageSession() {
+/**
+ * Signed-in context for an app page. Actions use `actionSession` and `localClock` from the actions kit instead.
+ * Read once per request, although a page and its title both ask for it.
+ */
+export const getPageSession = cache(async () => {
   const { supabase, user } = await requireUser()
-  const { displayName, timeZone } = await requireProfile(supabase, user.id)
+  const { displayName, timeZone, preferences } = await requireProfile(supabase, user.id)
 
   const metadataName = user.user_metadata?.display_name
   const fallbackName = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : 'Your space'
@@ -30,5 +34,8 @@ export async function getPageSession() {
     /** The stored profile name exactly as saved (may be the 'Your space' default or empty). */
     profileDisplayName: displayName || null,
     timeZone,
+    preferences,
+    /** Which menu and screens to show, for `<AppShell layout>`. */
+    layout: preferences.layout,
   }
-}
+})

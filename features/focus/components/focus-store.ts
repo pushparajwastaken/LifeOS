@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from 'react'
 import { useOwnerEpoch } from '@/features/quick-add/components/command-button'
+import { withTimeout } from '@/lib/with-timeout'
 import { loadFocusAction } from '../focus-actions'
-import { NO_FOCUS, begin, dismiss, receive, settle, type FocusAction, type FocusReply, type FocusSnapshot, type FocusState } from '../focus-control'
+import { NO_FOCUS, answered, begin, dismiss, receive, settle, type FocusAction, type FocusReply, type FocusSnapshot, type FocusState } from '../focus-control'
 
 // The shell is drawn again on every page, so what it knows about the timer is kept here: the bar stays on screen
 // while pages change, and only the first page has to wait for it. It is forgotten when someone else may be using
@@ -35,14 +36,6 @@ function belongsTo(current: number): boolean {
   return true
 }
 
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), ANSWER_WAIT_MS)
-  })
-  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
-}
-
 /** Takes a reading that a page already made. */
 export function takeFocusReading(current: number, snapshot: FocusSnapshot) {
   if (!belongsTo(current)) return
@@ -54,7 +47,7 @@ export function takeFocusReading(current: number, snapshot: FocusSnapshot) {
 export async function refreshFocus(current: number, maxAgeMs: number) {
   if (!belongsTo(current) || reading || state.busy || Date.now() - readAt < maxAgeMs) return
   reading = true
-  const snapshot = await withTimeout(loadFocusAction()).catch(() => null)
+  const snapshot = await withTimeout(loadFocusAction(), ANSWER_WAIT_MS).catch(() => null)
   if (current !== epoch) return
   reading = false
   if (snapshot) takeFocusReading(current, snapshot)
@@ -65,11 +58,38 @@ export async function runFocusAction(action: FocusAction, send: () => Promise<Fo
   if (state.busy) return
   const current = epoch
   change(begin(state, action))
-  const reply = await withTimeout(send()).catch(() => undefined)
+  const reply = await withTimeout(send(), ANSWER_WAIT_MS).catch(() => undefined)
   if (current === epoch) change(settle(state, action, reply, Date.now(), minutes))
 }
 
 export const dismissFocusStep = () => change(dismiss(state))
+export const answerSubjectQuestion = (sessionId: string, text: string) => change(answered(state, sessionId, text))
+
+// The timer in the database doesn't know its to-do, so this browser remembers it. Without it, only the session gets
+// the subject. The server checks that the to-do is the user's.
+const TASK_KEY = 'lifeos-focus-task'
+
+/** Starts the timer for a to-do. */
+export function startTaskFocus(taskId: string, send: () => Promise<FocusReply>) {
+  return runFocusAction('start', async () => {
+    const reply = await send()
+    const timerId = reply.status === 'started' ? reply.snapshot?.timer?.id : null
+    try {
+      if (timerId) localStorage.setItem(TASK_KEY, JSON.stringify({ timerId, taskId }))
+    } catch { /* Storage can be full or turned off. */ }
+    return reply
+  })
+}
+
+/** The to-do that `timerId` was started for, when it was started in this browser. */
+export function taskOfTimer(timerId: string | null): string | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TASK_KEY) ?? 'null') as { timerId?: unknown; taskId?: unknown } | null
+    return timerId && saved?.timerId === timerId && typeof saved.taskId === 'string' ? saved.taskId : undefined
+  } catch {
+    return undefined
+  }
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

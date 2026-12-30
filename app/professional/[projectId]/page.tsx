@@ -18,7 +18,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   if (!data) notFound()
   const notice = Array.isArray(search.notice) ? search.notice[0] : search.notice
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <ProjectDetail data={data} today={session.today} timeZone={session.timeZone} nowTime={utcToZonedParts(new Date().toISOString(), session.timeZone).time} notice={notice} />
     </AppShell>
   )

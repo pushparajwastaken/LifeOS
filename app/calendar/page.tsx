@@ -8,7 +8,7 @@ import { getPageSession } from '@/lib/page-session'
 
 export const metadata: Metadata = {
   title: 'Calendar',
-  description: 'A month of tasks, learning, training and goal dates in one view.',
+  description: 'A month of exams, tasks, planned blocks, learning, training and goal dates in one view.',
 }
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -22,8 +22,8 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const day = parseSelectedDay(first(params.day), month, today)
   const data = await getCalendarMonth(session.supabase, session.userId, month, session.timeZone)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
-      <CalendarMonth month={month} day={day} today={today} timeZone={session.timeZone} data={data} />
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
+      <CalendarMonth month={month} day={day} today={today} timeZone={session.timeZone} data={data} simpler={session.layout === 'students'} />
     </AppShell>
   )
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { NO_FOCUS, begin, dismiss, receive, settle } from '../features/focus/focus-control.ts'
+import { NO_FOCUS, answered, begin, dismiss, receive, settle } from '../features/focus/focus-control.ts'
 
 const timer = (values = {}) => ({
   id: 'timer-1', kind: 'study', topic: null, linkName: 'Maths', sessionType: 'study', mode: 'stopwatch',
@@ -63,6 +63,28 @@ test('short and long timers ask before anything is saved', () => {
   assert.deepEqual([short.timer.id, short.step], ['timer-1', { type: 'too-short', text: 'Under a minute.' }])
   const long = settle(begin(running, 'finish'), 'finish', reply({ status: 'confirm_length', text: 'Over four hours.', minutes: 312 }), 0)
   assert.deepEqual([long.timer.id, long.step], ['timer-1', { type: 'confirm-length', text: 'Over four hours.', max: 312 }])
+})
+
+const QUESTION = { sessionId: 'session-1', subjects: [], guess: { id: null, name: 'Biology' } }
+
+test('the subject question stays until it is answered, skipped or a new timer starts', () => {
+  const asked = settle(begin(running, 'finish'), 'finish', reply({ status: 'saved', minutes: 12, question: QUESTION, snapshot: { timer: null, at: 5_000 } }), 0)
+  assert.deepEqual([asked.timer, asked.step], [null, { type: 'subject', minutes: 12, timerId: 'timer-1', question: QUESTION }])
+  assert.equal(receive(asked, { timer: null, at: 6_000 }, 0).step.type, 'subject')
+  assert.equal(receive(asked, { timer: timer({ id: 'timer-2' }), at: 6_000 }, 0).step, null)
+  assert.deepEqual(answered(asked, 'session-1', 'Saved to Biology.').step, { type: 'message', tone: 'info', text: 'Saved to Biology.' })
+  assert.equal(answered(asked, 'session-2', 'x'), asked, 'a late answer to another question changes nothing')
+  assert.equal(dismiss(asked).step, null)
+})
+
+test('starting shows the timer, or why there is none', () => {
+  const start = (answer) => settle(begin(NO_FOCUS, 'start'), 'start', answer, 0)
+  const started = start(reply({ status: 'started', text: 'Timer started.', snapshot: { timer: timer(), at: 5_000 } }))
+  assert.deepEqual([started.timer.id, started.step, started.busy], ['timer-1', null, null])
+  assert.equal(start(reply({ status: 'started', text: 'Timer started.' })).step.text, 'Timer started.')
+  const other = start(reply({ status: 'already_running', text: 'A timer is already running.', snapshot: { timer: timer(), at: 5_000 } }))
+  assert.deepEqual([other.timer.id, other.step.tone], ['timer-1', 'error'])
+  assert.match(start(undefined).step.text, /may not have started/)
 })
 
 test('a failed pause keeps the timer and says so', () => {

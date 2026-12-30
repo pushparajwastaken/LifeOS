@@ -2,7 +2,11 @@ import type { createClient } from '@/lib/supabase/server'
 import { fetchAllRows } from '@/lib/paging'
 import { localDateKey } from '@/features/analytics/analytics-domain'
 import { weekStartOf } from '@/features/pillars/pillar-domain'
+import { rankHomeTasks } from '@/features/dashboard/home-tasks'
+import type { NoteType } from '@/features/notes/note-domain'
+import { OPEN_TASK_STATUSES } from '@/features/tasks/task-status'
 import { averagePercent, isDue, type ErrorStatus, type SubjectColor, type TopicStatus } from './academic-domain'
+import { examClock, splitExams } from './exam-domain'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
@@ -82,10 +86,33 @@ export async function getOwnedSubject(supabase: Supabase, userId: string, subjec
   return error || !data ? null : (data as SubjectRow)
 }
 
-export async function getSubjectDetail(supabase: Supabase, userId: string, subjectId: string) {
+export type SubjectTask = { id: string; title: string; priority: string; due_at: string | null; created_at: string }
+export type SubjectExam = { id: string; title: string; exam_date: string; exam_time: string | null }
+export type SubjectNote = { id: string; title: string; note_type: NoteType; updated_at: string }
+export type SubjectSession = { id: string; topic: string | null; started_at: string; duration_minutes: number }
+
+const NEWEST_NOTES = 20
+const NEWEST_SESSIONS = 10
+
+/** Study time linked to one subject, newest session first. The week starts on Monday in the user's timezone. */
+function summarizeStudy(sessions: readonly SubjectSession[], now: Date, timeZone: string) {
+  const monday = weekStartOf(localDateKey(now.toISOString(), timeZone))
+  const minutes = (rows: readonly SubjectSession[]) => rows.reduce((sum, row) => sum + row.duration_minutes, 0)
+  return {
+    minutesThisWeek: minutes(sessions.filter((row) => localDateKey(row.started_at, timeZone) >= monday)),
+    minutesTotal: minutes(sessions),
+    sessions: sessions.slice(0, NEWEST_SESSIONS),
+  }
+}
+
+export async function getSubjectDetail(supabase: Supabase, userId: string, subjectId: string, timeZone: string, now = new Date()) {
   const subject = await getOwnedSubject(supabase, userId, subjectId)
   if (!subject) return null
-  const [topicResult, revisionResult, assessmentResult, errorResult] = await Promise.all([
+  const [taskResult, examResult, noteResult, sessionResult, topicResult, revisionResult, assessmentResult, errorResult] = await Promise.all([
+    fetchAllRows(() => supabase.from('tasks').select('id,title,priority,due_at,created_at').eq('user_id', userId).eq('subject_id', subjectId).in('status', [...OPEN_TASK_STATUSES]), { max: 2000 }),
+    fetchAllRows(() => supabase.from('exams').select('id,title,exam_date,exam_time').eq('user_id', userId).eq('subject_id', subjectId), { max: 2000 }),
+    supabase.from('knowledge_notes').select('id,title,note_type,updated_at', { count: 'exact' }).eq('user_id', userId).eq('subject_id', subjectId).order('updated_at', { ascending: false }).limit(NEWEST_NOTES),
+    fetchAllRows(() => supabase.from('active_learning_sessions').select('id,topic,started_at,duration_minutes').eq('user_id', userId).eq('subject_id', subjectId).order('started_at', { ascending: false }), { max: 10000 }),
     supabase.from('subject_topics').select('id,subject_id,name,status').eq('user_id', userId).eq('subject_id', subjectId).order('created_at', { ascending: true }).limit(500),
     fetchAllRows(() => supabase.from('revision_items').select(REVISION_SELECT).eq('user_id', userId).eq('subject_id', subjectId).order('next_review_at', { ascending: true, nullsFirst: true }), { max: 5000 }),
     supabase.from('assessments').select(ASSESSMENT_SELECT).eq('user_id', userId).eq('subject_id', subjectId).order('assessed_on', { ascending: false }).limit(500),
@@ -94,11 +121,16 @@ export async function getSubjectDetail(supabase: Supabase, userId: string, subje
   const assessments = ((assessmentResult.data ?? []) as AssessmentRow[]).map(normalizeAssessment)
   return {
     subject,
+    tasks: rankHomeTasks(taskResult.data as SubjectTask[], { now, timeZone, limit: Infinity }),
+    exams: splitExams(examResult.data as SubjectExam[], examClock(now, timeZone)).upcoming,
+    notes: (noteResult.data ?? []) as SubjectNote[],
+    noteCount: noteResult.count ?? 0,
+    study: summarizeStudy(sessionResult.data as SubjectSession[], now, timeZone),
     topics: (topicResult.data ?? []) as TopicRow[],
     revisions: ((revisionResult.data ?? []) as RevisionRow[]).map(normalizeRevision),
     assessments,
     average: averagePercent(assessments),
     errors: (errorResult.data ?? []) as ErrorRow[],
-    hasLoadError: Boolean(topicResult.error || revisionResult.error || assessmentResult.error || errorResult.error),
+    hasLoadError: [taskResult, examResult, noteResult, sessionResult, topicResult, revisionResult, assessmentResult, errorResult].some((result) => result.error),
   }
 }

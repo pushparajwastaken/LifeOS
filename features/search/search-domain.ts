@@ -132,7 +132,9 @@ export type SearchSection = { id: 'page' | 'add' | RecordType; label: string; op
 
 const ADD_LABELS: Record<AddKind, string> = { task: 'Add a task', note: 'Add a note', session: 'Log a learning session', link: 'Save a link' }
 
-function addSection(query: string): SearchSection {
+function addSection(query: string, simpler: boolean): SearchSection {
+  // The simpler layout's Add box works out the kind itself.
+  if (simpler) return { id: 'add', label: 'Add', more: false, options: [{ id: 'add-task', kind: 'add', addKind: 'task', title: query ? `Add “${query}”` : 'Add something new' }] }
   const kinds: AddKind[] = query === ''
     ? ['task', 'note', 'session', 'link']
     : canonicalizeUrl(query).ok ? ['link', 'task', 'note', 'session'] : ['task', 'note', 'session']
@@ -146,12 +148,12 @@ function addSection(query: string): SearchSection {
  * Groups for the results list. While a newer search is running, earlier results stay only if they still match
  * what is typed, so Enter can never open something unrelated.
  */
-export function buildSections(query: string, links: readonly PageLink[], response: SearchResponse | null): SearchSection[] {
+export function buildSections(query: string, links: readonly PageLink[], response: SearchResponse | null, simpler = false): SearchSection[] {
   const pages: SearchSection = {
     id: 'page', label: 'Pages', more: false,
     options: searchPages(query, links).map((page) => ({ id: `page-${page.href}`, kind: 'link', detail: null, ...page })),
   }
-  if (query === '') return [addSection(query), pages]
+  if (query === '') return [addSection(query, simpler), pages]
   const records = SEARCH_SOURCES.map((source): SearchSection => {
     const result = response?.sources.find((entry) => entry.type === source.type)
     const items = (result?.items ?? []).filter((item) => response?.query === query || contains(item.title, query))
@@ -160,7 +162,7 @@ export function buildSections(query: string, links: readonly PageLink[], respons
       options: items.map((item) => ({ id: `${item.type}-${item.id}`, kind: 'link', title: item.title, detail: item.detail, href: item.href })),
     }
   })
-  return [pages, ...records].filter((section) => section.options.length > 0).concat(addSection(query))
+  return [pages, ...records].filter((section) => section.options.length > 0).concat(addSection(query, simpler))
 }
 
 /** The option Enter uses before any arrow key: the first match, or adding once nothing was found. */

@@ -15,7 +15,7 @@ export default async function StudyInsightsPage({ searchParams }: PageProps) {
   const [session, params] = await Promise.all([getPageSession(), searchParams])
   const data = await getStudyInsights(session.supabase, session.userId, session.timeZone, params)
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <StudyInsights data={data} />
     </AppShell>
   )

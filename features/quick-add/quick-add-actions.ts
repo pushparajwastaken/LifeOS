@@ -7,7 +7,7 @@ import { titleFromUrl } from '@/features/resources/resource-domain'
 import { findResourceByCanonical } from '@/features/resources/resource-service'
 import { getCommandSession, readTimeZone, type CommandSession } from '@/features/search/command-session'
 import { dueWallClock } from '@/features/tasks/task-domain'
-import { addedLink, readQuickAdd, type QuickAddField, type QuickAddInput, type QuickAddParsed } from './quick-add-domain'
+import { NO_TIME_ZONE, addedLink, notSavedMessage, readQuickAdd, signInMessage, type QuickAddField, type QuickAddInput, type QuickAddParsed } from './quick-add-domain'
 
 export type QuickAddResult =
   | { ok: true; title: string; href: string; existed: boolean }
@@ -17,11 +17,7 @@ type SignedIn = Extract<CommandSession, { ok: true }>
 type Parsed<K extends QuickAddParsed['kind']> = Extract<QuickAddParsed, { kind: K }>
 
 const failed = (message: string): QuickAddResult => ({ ok: false, field: null, message })
-/** A refusal from the database has a code. Without one the reply was lost, and the row may exist. */
-const notSaved = (error: { code?: string } | null): QuickAddResult => failed(error?.code
-  ? 'Could not save. Nothing was added; try again.'
-  : 'No answer from the database, so this may or may not have been saved. Check before you try again.')
-const NO_TIME_ZONE = 'Could not read your time zone, so the date might have been wrong. Nothing was added; try again.'
+const notSaved = (error: { code?: string } | null): QuickAddResult => failed(notSavedMessage(error))
 
 function refresh(...paths: string[]) {
   for (const path of paths) revalidatePath(path)
@@ -83,11 +79,7 @@ export async function quickAddAction(input: QuickAddInput): Promise<QuickAddResu
   const parsed = readQuickAdd(input)
   if (!parsed.ok) return parsed
   const session = await getCommandSession()
-  if (!session.ok) {
-    return failed(session.reason === 'signed-out'
-      ? 'You are signed out. Nothing was added. Sign in from another tab, then try again.'
-      : 'Could not check that you are signed in. Nothing was added; try again.')
-  }
+  if (!session.ok) return failed(signInMessage(session.reason))
   switch (parsed.kind) {
     case 'task': return addTask(session, parsed)
     case 'note': return addNote(session, parsed)

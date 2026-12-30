@@ -13,6 +13,7 @@ import {
   type Habit,
   type HabitSchedule,
 } from './habit-domain'
+import { cadenceForDays, habitRow } from './habit-row'
 
 const finish: Finish = finisher('/habits', '/')
 
@@ -174,12 +175,6 @@ function toSchedule(
   }
 }
 
-function cadenceForDays(days: number[]): Habit['cadence_type'] {
-  if (days.length === 7) return 'daily'
-  if (days.length === 1) return 'weekly'
-  return 'custom'
-}
-
 async function validateRelatedHabits(
   supabase: ActionSession['supabase'],
   userId: string,
@@ -232,21 +227,9 @@ export async function createHabitAction(formData: FormData): Promise<void> {
     finish('/habits', 'reference-invalid')
   }
 
-  const schedule = toSchedule(input, null)
   const { data, error } = await context.supabase
     .from('habits')
-    .insert({
-      user_id: context.userId,
-      name: input.name,
-      description: input.description || null,
-      pillar: input.pillar,
-      cadence_type: cadenceForDays(input.daysOfWeek),
-      schedule,
-      tracking_type: input.trackingType,
-      target_value: input.trackingType === 'boolean' ? null : input.targetValue,
-      unit: input.trackingType === 'boolean' ? null : input.unit,
-      active: true,
-    })
+    .insert({ user_id: context.userId, ...habitRow(input, toSchedule(input, null)) })
     .select('id')
     .single()
 

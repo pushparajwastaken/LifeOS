@@ -1,6 +1,7 @@
 import { normalizeTimeZone } from '../features/habits/habit-domain.ts'
+import { readPreferences, type Preferences } from '../features/settings/preferences-domain.ts'
 
-type ProfileResult = { data: { display_name?: unknown; timezone?: unknown } | null; error: unknown }
+type ProfileResult = { data: { display_name?: unknown; timezone?: unknown; preferences?: unknown } | null; error: unknown }
 type ProfileQuery = { select(columns: string): { eq(column: string, value: string): { maybeSingle(): PromiseLike<ProfileResult> } } }
 
 export type Profile = {
@@ -8,6 +9,7 @@ export type Profile = {
   displayName: string
   /** UTC when the user has not saved a timezone. */
   timeZone: string
+  preferences: Preferences
 }
 
 /**
@@ -16,11 +18,12 @@ export type Profile = {
  */
 export async function readProfile(supabase: { from(table: string): unknown }, userId: string): Promise<Profile | null> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const { data, error } = await (supabase.from('profiles') as ProfileQuery).select('display_name,timezone').eq('id', userId).maybeSingle()
+    const { data, error } = await (supabase.from('profiles') as ProfileQuery).select('display_name,timezone,preferences').eq('id', userId).maybeSingle()
     if (error) continue
     return {
       displayName: typeof data?.display_name === 'string' ? data.display_name.trim() : '',
       timeZone: normalizeTimeZone(typeof data?.timezone === 'string' ? data.timezone : null),
+      preferences: readPreferences(data?.preferences),
     }
   }
   return null

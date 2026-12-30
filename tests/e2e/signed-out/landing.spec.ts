@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { LANDING_HEADLINE, STUDENT_LANDING } from '../support/landing'
 
 test('a signed-out visitor sees the landing page at / without being redirected', async ({ page }) => {
   const response = await page.goto('/')
   expect(response?.status()).toBe(200)
   expect(response?.request().redirectedFrom()).toBeNull()
   await expect(page).toHaveURL((url) => url.pathname === '/')
-  await expect(page.getByRole('heading', { level: 1, name: /plan your whole day in one app/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: LANDING_HEADLINE })).toBeVisible()
 })
 
 test('/welcome sends everyone to /', async ({ request, baseURL }) => {
@@ -42,7 +43,40 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 375, height: 812 
   })
 }
 
+test('the student’s sample day works from the keyboard, says what changed and saves nothing', async ({ page }) => {
+  test.skip(!STUDENT_LANDING, 'This build shows the classic landing page')
+  await page.goto('/')
+  const preview = page.getByRole('group', { name: /sample day/i })
+  const status = preview.getByRole('status')
+  const sent: string[] = []
+  page.on('request', (request) => { if (request.method() !== 'GET') sent.push(request.url()) })
+  await expect(preview).toContainText('Maths final in 12 days')
+
+  await preview.getByRole('button', { name: /^start biology essay$/i }).press('Enter')
+  await expect(status).toHaveText('Biology essay: timer started.')
+  await expect(preview).toContainText('Biology essay 2 min')
+  await preview.getByRole('button', { name: /^start maths problem set$/i }).press('Enter')
+  await expect(status).toHaveText('A timer is already running.')
+  await preview.getByRole('button', { name: /^stop$/i }).press('Enter')
+  await expect(status).toHaveText(/^biology essay: \d+ min saved\.$/i)
+  await expect(preview.locator(':focus')).toHaveText(/min saved\.$/)
+
+  // A ticked row disappears, so focus moves to the list's heading instead of getting lost.
+  await preview.getByRole('button', { name: /^mark biology essay done$/i }).press('Enter')
+  await expect(preview.getByRole('heading', { name: /^then$/i })).toBeFocused()
+  await preview.getByRole('button', { name: /^mark done: maths problem set$/i }).press('Enter')
+  await expect(preview.getByRole('button', { name: /^mark done: read chapter 4$/i })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Read chapter 4: done. All done for today.')
+  await expect(preview.getByRole('button', { name: /^start again$/i })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(preview.getByRole('button', { name: /^start biology essay$/i })).toBeVisible()
+
+  expect(sent).toEqual([])
+})
+
 test('the preview works from the keyboard, says what changed and saves nothing', async ({ page }) => {
+  test.skip(STUDENT_LANDING, 'This build shows the students’ landing page')
   await page.goto('/')
   const preview = page.getByRole('group', { name: /sample day/i })
   const status = preview.getByRole('status')
@@ -87,11 +121,12 @@ test('search engines and link previews can read what they need without signing i
   expect((await sitemap.text()).match(/<loc>/g)).toHaveLength(1)
 
   await page.goto('/')
-  await expect(page).toHaveTitle(/^LifeOS: tasks, habits and plans in one app$/)
+  await expect(page).toHaveTitle(STUDENT_LANDING ? 'LifeOS: homework, study timer and exams in one app' : 'LifeOS: tasks, habits and plans in one app')
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
   expect(new URL(canonical!).pathname).toBe('/')
   const image = new URL((await page.locator('meta[property="og:image"]').getAttribute('content'))!)
+  expect(image.pathname).toMatch(STUDENT_LANDING ? /^\/share-students\.png$/ : /^\/opengraph-image/)
   const picture = await request.get(`${image.pathname}${image.search}`, { maxRedirects: 0 })
   expect(picture.status()).toBe(200)
   expect(picture.headers()['content-type']).toBe('image/png')

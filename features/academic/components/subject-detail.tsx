@@ -1,32 +1,26 @@
 import Link from 'next/link'
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { Textarea } from '@/components/ui/textarea'
 import { percent, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import {
-  addAssessmentAction, addErrorAction, addRevisionAction, addTopicAction, deleteAssessmentAction, deleteErrorAction,
-  deleteRevisionAction, deleteSubjectAction, deleteTopicAction, setErrorStatusAction, setRevisionStatusAction,
-  setTopicStatusAction, updateSubjectAction,
+  deleteAssessmentAction, deleteErrorAction, deleteRevisionAction, deleteSubjectAction, deleteTopicAction,
+  setErrorStatusAction, setRevisionStatusAction, setTopicStatusAction, updateSubjectAction,
 } from '../academic-actions'
 import { ACADEMIC_LIMITS, ERROR_STATUSES, ERROR_STATUS_LABELS, SUBJECT_COLORS, TOPIC_STATUSES, TOPIC_STATUS_LABELS, isDue, scorePercent } from '../academic-domain'
-import type { getSubjectDetail } from '../academic-service'
 import type { ExamRow } from '../exam-service'
-import s from '../academic.module.css'
 import { SubjectDot } from './academic-overview'
 import { ReviewButtons } from './review-buttons'
+import { AddAssessmentForm, AddCardForm, AddMistakeForm, AddTopicForm, Hidden } from './subject-forms'
+import { AddToSubject, SubjectExams, SubjectNotes, SubjectStudy, SubjectTasks, type SubjectDetailData } from './subject-sections'
 
-type Detail = NonNullable<Awaited<ReturnType<typeof getSubjectDetail>>>
 const dateLabel = (key: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${key}T00:00:00Z`))
-
-function Hidden({ subjectId }: { subjectId: string }) {
-  return <input type="hidden" name="subjectId" value={subjectId} />
-}
 
 function nextReviewLabel(iso: string | null, now: Date, timeZone: string): string {
   if (!iso) return 'New card'
@@ -37,64 +31,38 @@ function nextReviewLabel(iso: string | null, now: Date, timeZone: string): strin
 }
 
 /** `exam` is a finished exam whose result is being added; it fills in the assessment form. */
-export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: Detail; today: string; timeZone: string; notice?: string; exam?: ExamRow | null }) {
+export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: SubjectDetailData; today: string; timeZone: string; notice?: string; exam?: ExamRow | null }) {
   const { subject } = data
   const message = resolveNotice(notice)
   const now = new Date()
   const mastered = data.topics.filter((topic) => topic.status === 'mastered').length
   const topicName = new Map(data.topics.map((topic) => [topic.id, topic.name]))
   const dueCount = data.revisions.filter((item) => isDue(item, now)).length
+  const summary = [
+    data.topics.length ? `${mastered} of ${plural(data.topics.length, 'topic')} mastered` : null,
+    data.revisions.length ? `${plural(dueCount, 'card')} due` : null,
+    data.average !== null ? `average ${data.average}% across ${plural(data.assessments.length, 'assessment')}` : null,
+  ].filter(Boolean).join(' · ')
   return (
     <div className={styles.page}>
-      <Link href="/academic" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Academic</Link>
+      <Link href="/academic" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> <PageName classic="Academic" /></Link>
       <header className={styles.hero}>
         <div>
           <p className={styles.kicker}><SubjectDot color={subject.color} /> Subject</p>
           <h1>{subject.name}</h1>
-          <p className={styles.heroCopy}>{[data.topics.length ? `${mastered} of ${plural(data.topics.length, 'topic')} mastered` : 'No topics yet', plural(dueCount, 'card') + ' due', data.average !== null ? `average ${data.average}% across ${plural(data.assessments.length, 'assessment')}` : null].filter(Boolean).join(' · ')}</p>
+          {summary ? <p className={styles.heroCopy}>{summary}</p> : null}
         </div>
       </header>
 
       {message ? <p className={message.tone === 'error' ? styles.errorNotice : styles.notice} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
       {data.hasLoadError ? <p className={styles.errorNotice} role="alert">Part of this subject could not be loaded. Refresh to try again.</p> : null}
 
-      <section className={styles.panel} id="topics" aria-labelledby="topics-heading">
-        <div className={styles.sectionHeader}><h2 id="topics-heading">Topics <span className={styles.count}>{data.topics.length}</span></h2></div>
-        {data.topics.length ? <Progress value={percent(mastered, data.topics.length)} aria-label="Topics mastered" /> : null}
-        {data.topics.length ? (
-          <ul className={styles.itemList}>
-            {data.topics.map((topic) => (
-              <li key={topic.id} className={styles.checkItem} data-done={topic.status === 'mastered' ? 'true' : undefined}>
-                <span className={styles.itemTitle}>{topic.name}</span>
-                <form action={setTopicStatusAction}>
-                  <Hidden subjectId={subject.id} />
-                  <input type="hidden" name="topicId" value={topic.id} />
-                  <label className="sr-only" htmlFor={`topic-status-${topic.id}`}>Status of {topic.name}</label>
-                  <select id={`topic-status-${topic.id}`} name="status" className={styles.nativeSelect} defaultValue={topic.status}>
-                    {TOPIC_STATUSES.map((status) => <option key={status} value={status}>{TOPIC_STATUS_LABELS[status]}</option>)}
-                  </select>
-                  <SubmitButton variant="outline" size="sm" pendingLabel="…">Set</SubmitButton>
-                </form>
-                <form action={deleteTopicAction}>
-                  <Hidden subjectId={subject.id} />
-                  <input type="hidden" name="topicId" value={topic.id} />
-                  <IconSubmitButton label={`Delete topic “${topic.name}”`}><Trash2 size={14} aria-hidden="true" /></IconSubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
-        ) : <p className={styles.mutedNote}>Break the subject into topics to track what you have mastered.</p>}
-        <form action={addTopicAction} className={styles.searchForm}>
-          <Hidden subjectId={subject.id} />
-          <label className="sr-only" htmlFor="topic-name">New topic</label>
-          <Input id="topic-name" name="name" required maxLength={ACADEMIC_LIMITS.topic} placeholder="Add a topic" />
-          <SubmitButton variant="outline" size="sm" pendingLabel="Adding…"><Plus size={14} aria-hidden="true" /> Add topic</SubmitButton>
-        </form>
-      </section>
+      <SubjectTasks data={data} timeZone={timeZone} now={now} />
+      <SubjectExams data={data} today={today} />
 
-      <section className={styles.panel} id="revision" aria-labelledby="revision-heading">
-        <div className={styles.sectionHeader}><h2 id="revision-heading">Revision cards <span className={styles.count}>{dueCount} due</span></h2></div>
-        {data.revisions.length ? (
+      {data.revisions.length ? (
+        <section className={styles.panel} id="revision" aria-labelledby="revision-heading">
+          <div className={styles.sectionHeader}><h2 id="revision-heading">Revision cards <span className={styles.count}>{dueCount} due</span></h2></div>
           <ul className={styles.itemList}>
             {data.revisions.map((item) => (
               <li key={item.id} className={styles.checkItem}>
@@ -118,64 +86,68 @@ export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: D
               </li>
             ))}
           </ul>
-        ) : <p className={styles.mutedNote}>Add a question or fact you want to remember; it comes back for review right away, then at growing intervals.</p>}
-        <form action={addRevisionAction} className={styles.searchForm}>
-          <Hidden subjectId={subject.id} />
-          <label className="sr-only" htmlFor="revision-title">New card</label>
-          <Input id="revision-title" name="title" required maxLength={ACADEMIC_LIMITS.revision} placeholder="What is an eigenvector?" />
-          {data.topics.length ? (
-            <>
-              <label className="sr-only" htmlFor="revision-topic">Topic</label>
-              <select id="revision-topic" name="topicId" className={styles.nativeSelect} defaultValue="">
-                <option value="">No topic</option>
-                {data.topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
-              </select>
-            </>
-          ) : null}
-          <SubmitButton variant="outline" size="sm" pendingLabel="Adding…"><Plus size={14} aria-hidden="true" /> Add card</SubmitButton>
-        </form>
-      </section>
+          <AddCardForm subjectId={subject.id} topics={data.topics} />
+        </section>
+      ) : null}
 
-      <section className={styles.panel} id="assessments" aria-labelledby="assessments-heading">
-        <div className={styles.sectionHeader}><h2 id="assessments-heading">Tests and quizzes {data.average === null ? null : <span className={styles.count}>average {data.average}%</span>}</h2></div>
-        {data.assessments.length ? (
+      <SubjectNotes data={data} timeZone={timeZone} />
+
+      {data.assessments.length || exam ? (
+        <section className={styles.panel} id="assessments" aria-labelledby="assessments-heading">
+          <div className={styles.sectionHeader}><h2 id="assessments-heading">Marks {data.average === null ? null : <span className={styles.count}>average {data.average}%</span>}</h2></div>
+          {data.assessments.length ? (
+            <ul className={styles.itemList}>
+              {data.assessments.map((item) => (
+                <li key={item.id} className={styles.checkItem}>
+                  <span className={styles.statusBadge}>{scorePercent(item.score, item.max_score)}%</span>
+                  <span className={styles.itemTitle}>{item.title}<span className={styles.itemMeta}>{[dateLabel(item.assessed_on), `${item.score} / ${item.max_score}`, item.question_count ? plural(item.question_count, 'question') : null, item.notes].filter(Boolean).join(' · ')}</span></span>
+                  <form action={deleteAssessmentAction}>
+                    <Hidden subjectId={subject.id} />
+                    <input type="hidden" name="assessmentId" value={item.id} />
+                    <IconSubmitButton label={`Delete assessment “${item.title}”`}><Trash2 size={14} aria-hidden="true" /></IconSubmitButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <AddAssessmentForm subjectId={subject.id} today={today} exam={exam} />
+        </section>
+      ) : null}
+
+      <SubjectStudy data={data} timeZone={timeZone} />
+
+      {data.topics.length ? (
+        <section className={styles.panel} id="topics" aria-labelledby="topics-heading">
+          <div className={styles.sectionHeader}><h2 id="topics-heading">Topics <span className={styles.count}>{data.topics.length}</span></h2></div>
+          <Progress value={percent(mastered, data.topics.length)} aria-label="Topics mastered" />
           <ul className={styles.itemList}>
-            {data.assessments.map((item) => (
-              <li key={item.id} className={styles.checkItem}>
-                <span className={styles.statusBadge}>{scorePercent(item.score, item.max_score)}%</span>
-                <span className={styles.itemTitle}>{item.title}<span className={styles.itemMeta}>{[dateLabel(item.assessed_on), `${item.score} / ${item.max_score}`, item.question_count ? plural(item.question_count, 'question') : null, item.notes].filter(Boolean).join(' · ')}</span></span>
-                <form action={deleteAssessmentAction}>
+            {data.topics.map((topic) => (
+              <li key={topic.id} className={styles.checkItem} data-done={topic.status === 'mastered' ? 'true' : undefined}>
+                <span className={styles.itemTitle}>{topic.name}</span>
+                <form action={setTopicStatusAction}>
                   <Hidden subjectId={subject.id} />
-                  <input type="hidden" name="assessmentId" value={item.id} />
-                  <IconSubmitButton label={`Delete assessment “${item.title}”`}><Trash2 size={14} aria-hidden="true" /></IconSubmitButton>
+                  <input type="hidden" name="topicId" value={topic.id} />
+                  <label className="sr-only" htmlFor={`topic-status-${topic.id}`}>Status of {topic.name}</label>
+                  <select id={`topic-status-${topic.id}`} name="status" className={styles.nativeSelect} defaultValue={topic.status}>
+                    {TOPIC_STATUSES.map((status) => <option key={status} value={status}>{TOPIC_STATUS_LABELS[status]}</option>)}
+                  </select>
+                  <SubmitButton variant="outline" size="sm" pendingLabel="…">Set</SubmitButton>
+                </form>
+                <form action={deleteTopicAction}>
+                  <Hidden subjectId={subject.id} />
+                  <input type="hidden" name="topicId" value={topic.id} />
+                  <IconSubmitButton label={`Delete topic “${topic.name}”`}><Trash2 size={14} aria-hidden="true" /></IconSubmitButton>
                 </form>
               </li>
             ))}
           </ul>
-        ) : null}
-        <form key={exam?.id ?? 'assessment'} action={addAssessmentAction} className={styles.editorForm} id="add-assessment">
-          <Hidden subjectId={subject.id} />
-          {exam ? (
-            <>
-              <input type="hidden" name="examId" value={exam.id} />
-              <p className={s.formNote}>Adding the result of “{exam.title}”.</p>
-            </>
-          ) : null}
-          <div className={styles.fieldGrid}>
-            <Field className={styles.fieldWide}><FieldLabel htmlFor="assessment-title">Assessment</FieldLabel><Input id="assessment-title" name="title" required maxLength={ACADEMIC_LIMITS.assessment} placeholder="Midterm practice paper" defaultValue={exam?.title} /></Field>
-            <Field><FieldLabel htmlFor="assessment-date">Date</FieldLabel><Input id="assessment-date" name="date" type="date" required max={today} defaultValue={exam?.exam_date ?? today} /></Field>
-            <Field><FieldLabel htmlFor="assessment-questions">Questions (optional)</FieldLabel><Input id="assessment-questions" name="questions" inputMode="numeric" maxLength={5} /></Field>
-            <Field><FieldLabel htmlFor="assessment-score">Score</FieldLabel><Input id="assessment-score" name="score" inputMode="decimal" required maxLength={10} /></Field>
-            <Field><FieldLabel htmlFor="assessment-max">Out of</FieldLabel><Input id="assessment-max" name="maxScore" inputMode="decimal" required maxLength={10} defaultValue="100" /></Field>
-            <Field className={styles.fieldWide}><FieldLabel htmlFor="assessment-notes">Notes</FieldLabel><Input id="assessment-notes" name="notes" maxLength={ACADEMIC_LIMITS.notes} /></Field>
-          </div>
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> {exam ? 'Save result' : 'Add assessment'}</SubmitButton></div>
-        </form>
-      </section>
+          <AddTopicForm subjectId={subject.id} />
+        </section>
+      ) : null}
 
-      <section className={styles.panel} id="errors" aria-labelledby="errors-heading">
-        <div className={styles.sectionHeader}><h2 id="errors-heading">Mistakes to learn from <span className={styles.count}>{data.errors.filter((item) => item.status !== 'resolved').length} open</span></h2></div>
-        {data.errors.length ? (
+      {data.errors.length ? (
+        <section className={styles.panel} id="errors" aria-labelledby="errors-heading">
+          <div className={styles.sectionHeader}><h2 id="errors-heading">Mistakes to learn from <span className={styles.count}>{data.errors.filter((item) => item.status !== 'resolved').length} open</span></h2></div>
           <ul className={styles.itemList}>
             {data.errors.map((item) => (
               <li key={item.id} className={styles.checkItem} data-done={item.status === 'resolved' ? 'true' : undefined}>
@@ -197,24 +169,11 @@ export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: D
               </li>
             ))}
           </ul>
-        ) : null}
-        <form action={addErrorAction} className={styles.editorForm}>
-          <Hidden subjectId={subject.id} />
-          <div className={styles.fieldGrid}>
-            <Field className={styles.fieldWide}><FieldLabel htmlFor="error-prompt">What went wrong</FieldLabel><Textarea id="error-prompt" name="prompt" required maxLength={ACADEMIC_LIMITS.prompt} rows={2} /></Field>
-            <Field className={styles.fieldWide}><FieldLabel htmlFor="error-correction">The correct idea (optional)</FieldLabel><Textarea id="error-correction" name="correction" maxLength={ACADEMIC_LIMITS.correction} rows={2} /></Field>
-            {data.topics.length ? (
-              <Field><FieldLabel htmlFor="error-topic">Topic</FieldLabel>
-                <select id="error-topic" name="topicId" className={styles.nativeSelect} defaultValue="">
-                  <option value="">No topic</option>
-                  {data.topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
-                </select>
-              </Field>
-            ) : null}
-          </div>
-          <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…"><Plus size={15} aria-hidden="true" /> Log mistake</SubmitButton></div>
-        </form>
-      </section>
+          <AddMistakeForm subjectId={subject.id} topics={data.topics} />
+        </section>
+      ) : null}
+
+      <AddToSubject data={data} today={today} exam={exam} />
 
       <section className={styles.panel} aria-labelledby="edit-heading">
         <details>
@@ -236,6 +195,7 @@ export function SubjectDetail({ data, today, timeZone, notice, exam }: { data: D
 
       <section className={styles.panel} id="delete" aria-labelledby="delete-heading">
         <div className={styles.sectionHeader}><h2 id="delete-heading">Delete subject</h2></div>
+        <p className={styles.mutedNote}>Its to-dos, exams, notes and study time are kept, without a subject.</p>
         <form action={deleteSubjectAction} className={styles.inlineForm}>
           <Hidden subjectId={subject.id} />
           <label className={styles.checkLabel}><input type="checkbox" name="confirm" value="delete" required /> Delete with its topics, cards, assessments and mistakes</label>

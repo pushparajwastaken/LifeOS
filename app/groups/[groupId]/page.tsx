@@ -24,7 +24,7 @@ export default async function StudyGroupPage({ params, searchParams }: PageProps
   const data = await getGroupPage(session.supabase, session.userId, groupId, period)
   if (!data) notFound()
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <GroupPage data={data} period={period} timeZone={session.timeZone} siteUrl={siteUrl()} notice={first(search.notice)} />
     </AppShell>
   )

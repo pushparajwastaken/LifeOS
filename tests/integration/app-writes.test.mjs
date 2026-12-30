@@ -135,6 +135,43 @@ test('Home ranks more open tasks than one request returns', options, async (t) =
   assert.deepEqual(data.tasks.slice(0, 2).map(({ title }) => title), ['QA home overdue', 'QA home undated'])
 })
 
+test('to-dos and notes linked to a subject', options, async (t) => {
+  const { setTaskStatusAction } = await load('features/tasks/task-actions.ts')
+  const [user, other] = [await signInA(), await signInB()]
+  t.after(async () => {
+    for (const { db } of [user, other]) {
+      ok(await db.from('tasks').delete().like('title', 'QA subject %'))
+      ok(await db.from('knowledge_notes').delete().like('title', 'QA subject %'))
+      ok(await db.from('subjects').delete().like('name', 'QA subject %'))
+    }
+  })
+  const newSubject = async (owner, name) => ok(await owner.db.from('subjects').insert({ user_id: owner.id, name }).select('id').single()).id
+  const mine = await newSubject(user, 'QA subject mine')
+  const theirs = await newSubject(other, 'QA subject theirs')
+
+  await t.test('another user\'s subject is refused', async () => {
+    for (const table of ['tasks', 'knowledge_notes']) {
+      const { error } = await user.db.from(table).insert({ user_id: user.id, title: 'QA subject refused', subject_id: theirs })
+      assert.equal(error?.code, '23503', table)
+    }
+  })
+
+  await t.test('the next occurrence of a repeating to-do keeps the subject', async () => {
+    const due = new Date(Date.now() - 3_600_000).toISOString()
+    const task = ok(await user.db.from('tasks').insert({ user_id: user.id, title: 'QA subject repeat', due_at: due, recurrence: { every: 'daily' }, subject_id: mine }).select('id').single())
+    assert.match(await runAction(setTaskStatusAction, user.db, { taskId: task.id, intent: 'complete' }), /notice=task-complete-repeat$/)
+    const rows = ok(await user.db.from('tasks').select('status,subject_id').eq('title', 'QA subject repeat').order('status'))
+    assert.deepEqual(rows, [{ status: 'done', subject_id: mine }, { status: 'todo', subject_id: mine }])
+  })
+
+  await t.test('deleting the subject keeps the to-dos and the note, without a subject', async () => {
+    ok(await user.db.from('knowledge_notes').insert({ user_id: user.id, title: 'QA subject note', subject_id: mine }))
+    ok(await user.db.from('subjects').delete().eq('id', mine))
+    assert.deepEqual(ok(await user.db.from('tasks').select('subject_id').eq('title', 'QA subject repeat')), [{ subject_id: null }, { subject_id: null }])
+    assert.deepEqual(ok(await user.db.from('knowledge_notes').select('subject_id').eq('title', 'QA subject note')), [{ subject_id: null }])
+  })
+})
+
 test('completing a repeating task', options, async (t) => {
   const { setTaskStatusAction } = await load('features/tasks/task-actions.ts')
   const [user, other] = [await signInA(), await signInB()]

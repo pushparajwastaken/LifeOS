@@ -50,6 +50,9 @@
 /* Below 16px, iOS zooms the page when the field gets focus. */
 .length { width: 96px; min-height: 44px; padding: 0 10px; border: 2px solid var(--input); border-radius: var(--radius); color: var(--foreground); background: var(--background); font-size: 16px; }
 
+.question { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.subjectName { width: 180px; }
+
 /* ---- Start form ---- */
 
 .running { margin: 0; overflow-wrap: anywhere; }

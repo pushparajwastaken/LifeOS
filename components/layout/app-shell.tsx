@@ -33,10 +33,16 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
 import { FocusBar } from '@/features/focus/components/focus-bar'
-import { CommandButton } from '@/features/quick-add/components/command-button'
+import { CommandButton, PageOwner } from '@/features/quick-add/components/command-button'
+import { DeviceTimeZone } from '@/features/settings/components/device-timezone'
+import { useLayout } from '@/features/settings/components/layout-store'
+import type { Layout } from '@/features/settings/preferences-domain'
 import styles from './app-shell.module.css'
 import { Logo } from './logo'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
+import { LayoutContext } from './page-name'
+import { StudentPhoneLinks, StudentSideLinks } from './student-menu'
+import { studentPageLabel } from './student-nav'
 import { ThemeButton } from './theme-button'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -119,55 +125,85 @@ function MoreSheet({ pathname }: { pathname: string }) {
   )
 }
 
-export function AppShell({ children, userName, userEmail }: { children: React.ReactNode; userName?: string; userEmail?: string }) {
-  const pathname = usePathname()
+function ClassicSideLinks({ pathname }: { pathname: string }) {
+  return NAV_GROUPS.map((group) => {
+    const links = group.links.map((link) => <PageLink key={link.href} {...link} pathname={pathname} />)
+    if (!group.collapsible) return <div key={group.id} className={styles.navGroup}><p className={styles.groupLabel}>{group.label}</p>{links}</div>
+    return (
+      <details key={`${group.id}-${groupHasActive(group, pathname)}`} className={styles.navGroup} open={groupHasActive(group, pathname) || undefined}>
+        <summary className={styles.groupLabel}>{group.label}<ChevronRight size={16} aria-hidden="true" /></summary>
+        {links}
+      </details>
+    )
+  })
+}
+
+function ClassicPhoneLinks({ pathname }: { pathname: string }) {
   return (
-    <div className={styles.frame}>
+    <>
+      {MOBILE_LINKS.map(({ label, href }) => (
+        <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>
+          <NavIcon href={href} size={22} />
+          <span>{label}</span>
+        </Link>
+      ))}
+      <MoreSheet pathname={pathname} />
+    </>
+  )
+}
+
+type AppShellProps = {
+  children: React.ReactNode
+  userName?: string
+  userEmail?: string
+  /** Every page passes it. Loading and error screens don't know it and use the last one, or no menu before there is one. */
+  layout?: Layout
+  /** No menu and no search, for the first visit. The timer bar and the device's timezone still work. */
+  bare?: boolean
+}
+
+export function AppShell({ children, userName, userEmail, layout: given, bare = false }: AppShellProps) {
+  const pathname = usePathname()
+  const layout = useLayout(given)
+  const students = layout === 'students'
+  return (
+    <div className={styles.frame} data-bare={bare || undefined}>
       <a className={styles.skipLink} href="#main-content">Skip to main content</a>
-      <aside className={styles.sidebar} aria-label="Main navigation">
+      {bare ? null : <aside className={styles.sidebar} aria-label="Main navigation">
         <Link href="/" className={styles.brand} aria-label="LifeOS home"><Logo /></Link>
         <nav className={styles.sideNav} aria-label="Pages">
-          {NAV_GROUPS.map((group) => {
-            const links = group.links.map((link) => <PageLink key={link.href} {...link} pathname={pathname} />)
-            if (!group.collapsible) return <div key={group.id} className={styles.navGroup}><p className={styles.groupLabel}>{group.label}</p>{links}</div>
-            return (
-              <details key={`${group.id}-${groupHasActive(group, pathname)}`} className={styles.navGroup} open={groupHasActive(group, pathname) || undefined}>
-                <summary className={styles.groupLabel}>{group.label}<ChevronRight size={16} aria-hidden="true" /></summary>
-                {links}
-              </details>
-            )
-          })}
+          {students ? <StudentSideLinks pathname={pathname} /> : null}
+          {layout === 'classic' ? <ClassicSideLinks pathname={pathname} /> : null}
         </nav>
-        <div className={styles.sidebarBottom}>
-          {userName ? <p className={styles.userName} title={userName}>{userName}</p> : null}
-          <PageLink {...SETTINGS_LINK} pathname={pathname} />
-          <SignOutButton />
-        </div>
-      </aside>
+        {layout === 'classic' ? (
+          <div className={styles.sidebarBottom}>
+            {userName ? <p className={styles.userName} title={userName}>{userName}</p> : null}
+            <PageLink {...SETTINGS_LINK} pathname={pathname} />
+            <SignOutButton />
+          </div>
+        ) : null}
+        {students && userName ? <div className={styles.sidebarBottom}><p className={styles.userName} title={userName}>{userName}</p></div> : null}
+      </aside>}
 
       <div className={styles.column}>
         <header className={styles.topbar}>
           <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home"><Logo /></Link>
-          <p className={styles.topbarTitle}>{pageLabel(pathname)}</p>
+          <p className={styles.topbarTitle}>{students ? studentPageLabel(pathname) : pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
-            {/* Wide screens. CSS shows only one of the two buttons at a time. */}
-            <div className={styles.commandSlot}><CommandButton userEmail={userEmail} /></div>
+            {/* Wide screens; in the simpler layout phones too. Otherwise CSS shows only one of the two buttons at a time. */}
+            {bare ? <PageOwner userEmail={userEmail} /> : <div className={students ? styles.searchSlot : styles.commandSlot}><CommandButton userEmail={userEmail} label={students ? 'Search' : undefined} /></div>}
             <ThemeButton />
           </div>
         </header>
+        <DeviceTimeZone userEmail={userEmail} />
         <FocusBar userEmail={userEmail} />
-        <main id="main-content" className={styles.main} tabIndex={-1}>{children}</main>
+        <main id="main-content" className={styles.main} tabIndex={-1}><LayoutContext value={layout}>{children}</LayoutContext></main>
         {/* Phones, within thumb reach above the bar. */}
-        <div className={styles.commandSlotPhone}><CommandButton userEmail={userEmail} /></div>
-        <nav className={styles.phoneBar} aria-label="Phone navigation">
-          {MOBILE_LINKS.map(({ label, href }) => (
-            <Link key={href} className={styles.phoneItem} href={href} aria-current={linkIsActive(pathname, href) ? 'page' : undefined}>
-              <NavIcon href={href} size={22} />
-              <span>{label}</span>
-            </Link>
-          ))}
-          <MoreSheet pathname={pathname} />
-        </nav>
+        {students ? null : <div className={styles.commandSlotPhone}><CommandButton userEmail={userEmail} /></div>}
+        {bare ? null : <nav className={styles.phoneBar} aria-label="Phone navigation">
+          {students ? <StudentPhoneLinks pathname={pathname} /> : null}
+          {layout === 'classic' ? <ClassicPhoneLinks pathname={pathname} /> : null}
+        </nav>}
       </div>
     </div>
   )

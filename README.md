@@ -2,7 +2,7 @@
 
 A personal productivity app: tasks, habits, a daily planner, goals, learning, notes, a link library and weekly reviews in one place, with a focus timer, study groups and a leaderboard for people who choose to share. Built with Next.js (App Router), TypeScript and Postgres: Supabase for development and tests, [Neon](docs/NEON.md) for the live site.
 
-Signed-out visitors see a public landing page at `/`; signed-in users see Home there.
+Signed-out visitors see a public landing page at `/`; signed-in users see Home there. A simpler layout for students can be switched on in Settings; [ARCHITECTURE.md](docs/ARCHITECTURE.md#two-layouts) explains both layouts.
 
 ## Setup
 

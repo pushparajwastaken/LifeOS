@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { NAV_GROUPS, SETTINGS_LINK } from '@/components/layout/nav-links'
+import { studentPages } from '@/components/layout/student-nav'
 import type { SearchOutcome } from '../search-actions'
 import {
   SEARCH_LIMITS, buildSections, cleanSearchText, createLatestRunner, defaultOptionId, failedSourcesMessage, moveActive,
@@ -12,6 +13,7 @@ import {
 import styles from './search-panel.module.css'
 
 const PAGES = [...NAV_GROUPS.flatMap((group) => group.links), SETTINGS_LINK]
+const STUDENT_PAGES = studentPages()
 const TYPING_PAUSE_MS = 200
 
 type SearchPanelProps = {
@@ -23,6 +25,8 @@ type SearchPanelProps = {
   inputRef: RefObject<HTMLInputElement | null>
   /** True when this panel replaced the add form. On first open the dialog itself places the focus. */
   takeFocus: boolean
+  /** The simpler layout: its own page names, and one way to add. */
+  simpler: boolean
 }
 
 function useSearch(query: string, search: SearchPanelProps['search']) {
@@ -50,7 +54,7 @@ function useSearch(query: string, search: SearchPanelProps['search']) {
   return { answer, searching: query !== '' && answer?.input !== query, retry }
 }
 
-export function SearchPanel({ text, onTextChange, search, onAdd, onClose, inputRef, takeFocus }: SearchPanelProps) {
+export function SearchPanel({ text, onTextChange, search, onAdd, onClose, inputRef, takeFocus, simpler }: SearchPanelProps) {
   const router = useRouter()
   const baseId = useId()
   const listRef = useRef<HTMLDivElement>(null)
@@ -64,7 +68,7 @@ export function SearchPanel({ text, onTextChange, search, onAdd, onClose, inputR
 
   const outcome = answer?.ok ? answer.value : null
   const response = outcome?.ok ? outcome.response : null
-  const sections = useMemo(() => buildSections(query, PAGES, response), [query, response])
+  const sections = useMemo(() => buildSections(query, simpler ? STUDENT_PAGES : PAGES, response, simpler), [query, response, simpler])
   const options = sections.flatMap((section) => section.options)
   const activeId = options.some((option) => option.id === chosenId) ? chosenId : defaultOptionId(sections, searching)
   const found = options.filter((option) => option.kind === 'link').length
@@ -119,7 +123,7 @@ export function SearchPanel({ text, onTextChange, search, onAdd, onClose, inputR
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="go"
-        placeholder="Search, or add something"
+        placeholder={simpler ? 'Search' : 'Search, or add something'}
         value={text}
         onChange={(event) => {
           onTextChange(event.target.value)

@@ -80,7 +80,6 @@ export type DashboardWeek = {
 }
 
 export type DashboardData = {
-  profileName: string | null
   timeZone: string
   today: string
   dateLabel: string
@@ -105,9 +104,11 @@ const MAX_ROWS = 10000
 export async function getDashboardData(
   supabase: DashboardSupabaseClient,
   userId: string,
+  /** The profile's timezone, when the caller has read it. */
+  knownTimeZone?: string,
 ): Promise<DashboardData> {
   const now = new Date()
-  const { displayName, timeZone } = await requireProfile(supabase, userId)
+  const timeZone = knownTimeZone ?? (await requireProfile(supabase, userId)).timeZone
   const today = getLocalDateKey(now, timeZone)
   const dateLabel = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -230,7 +231,6 @@ export async function getDashboardData(
   }
 
   return {
-    profileName: displayName || null,
     timeZone,
     today,
     dateLabel,

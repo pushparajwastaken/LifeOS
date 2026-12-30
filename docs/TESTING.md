@@ -17,6 +17,7 @@ node --test tests/*.test.mjs
 | `core-grants-migration.test.mjs` | Grants migration has only read-only preconditions, one revoke and one grant over the same tables; never touches the legacy tables; covers every table created before M1 |
 | `pillar-domains.test.mjs` | Status enums vs the core migration for books, topics, mistakes, projects, milestones, project tasks, DSA outcomes, practice types and videos; shared helpers (dates, plurals, URL and number validation); book status dates and progress; spaced revision schedule; assessments; projects; video pipeline; weekly review weeks |
 | `calendar-view-domain.test.mjs` | Month parsing and limits, month shifting across years, six-week Monday-first grids, selected day kept inside the grid, per-day summaries and accessible descriptions, links |
+| `calendar-view-service.test.mjs` | Exams with and without a time, planned blocks on each of their days (repeats, skipped days, end dates), failed reads |
 | `physical-domain.test.mjs` | Physical limits vs the core migration, duration parsing (minutes, m:ss, h:mm:ss), pace and clock formatting, km/mi conversion, workout/run/body/sleep/set validation, weight change against an entry at least 4 weeks older (unit-aware) |
 | `planner-domain.test.mjs` | Planner date parsing and links, due-time rules (keep the time, never plan into the past, next day, unschedule), review input and that review prompts are real `daily_reviews` columns, planned load |
 | `settings-domain.test.mjs` | Timezone validation and picker (current IANA names instead of ICU legacy ones), profile name cleaning and default, export table list covers every migration table with a `user_id` column, export file name |
@@ -31,11 +32,15 @@ node --test tests/*.test.mjs
 | `import-confirm.test.mjs` | A failing step of an import confirmation keeps the staged links, tells the user and can be retried without duplicates |
 | `paging.test.mjs` | `fetchAllRows` order, page joins, limit and `truncated`; import review shows all 5,000 links; no service asks for more rows than the API returns |
 | `profile-timezone.test.mjs` | A failed profile read is not "no timezone": date-dependent actions save nothing and show `save-failed`; pages throw |
+| `device-timezone.test.mjs` | A new account takes its device's timezone: only while still on UTC and never edited, sent once per page load, tried again after a failure; quick add waits for it. In the browser: `tests/e2e/signed-in/timezone.spec.ts`, which signs up a user and so needs the local database |
 | `home-tasks.test.mjs` | Home task ranking (overdue, due today, then priority and due date) and that a high-priority undated task is not cut off |
 | `complete-repeating-task.test.mjs` | Completing a repeating task from Tasks and Home, with and without the migration, double submits and failures; the migration's shape |
 | `rls-initplan-migration.test.mjs` | Compares all 51 rewritten policies with the migrations that created them; later policies must keep the `(select auth.uid())` form |
 | `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path, including who sees the landing page at `/`; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
 | `landing-preview.test.mjs` | The working sample of Home on the landing page: finishing tasks, habits and undo, starting again |
+| `student-preview.test.mjs` | The sample day on the students' landing page (timer, ticking off, starting again), and that the page follows the default layout. `tests/e2e/signed-out/landing.spec.ts` tests the landing page of the current default and skips the other one's sample |
+| `page-metadata.test.mjs` | The browser tab shows a page's name in the current layout, on every page where the two layouts differ |
+| `suggestion-domain.test.mjs` | When a new account sees the first question and when Today suggests a habit; saving both answers |
 | `site-url.test.mjs` | The public address used in the sitemap and link previews, and its fallbacks |
 | `password-update.test.mjs` | Setting a new password from a recovery link: an unreachable sign-in service asks to try again and keeps the link; a saved password or a refused session ends it and really clears the browser's recovery cookie |
 | `actions-kit.test.mjs` | Notice URLs, allowed return paths, ids; action files don't redefine the shared helpers |
@@ -43,6 +48,8 @@ node --test tests/*.test.mjs
 | `focus-domain.test.mjs`, `focus-control.test.mjs`, `focus-actions.test.mjs` | Focused seconds against the database formula, Pomodoro phases, limits; how the bar reacts to late, missing and failed answers; starting, pausing, stopping once, very short and very long timers |
 | `timeline-domain.test.mjs`, `timeline-service.test.mjs`, `block-actions.test.mjs` | Repeats and skipped days, days with a clock change, items across midnight, overlapping items side by side; what a day shows; saving, skipping and deleting blocks, also at the same time |
 | `study-domain.test.mjs`, `study-insights-service.test.mjs` | Periods, heatmap steps, time by subject, usual times, week pace; long histories, timezones and failed reads |
+| `subject-links-migration.test.mjs`, `subject-options.test.mjs`, `subject-page.test.mjs` | The subject of a to-do or note: the migration's shape; choosing one, someone else's is refused, a form without the field changes nothing; what a subject's page lists, and its week in the profile timezone. On a database: `tests/integration/app-writes.test.mjs`. In the browser: `tests/e2e/signed-in/subjects.spec.ts` |
+| `student-nav.test.mjs`, `add-domain.test.mjs`, `add-actions.test.mjs`, `today-domain.test.mjs`, `today-service.test.mjs` | The simpler layout: every page can be reached, what the Add box makes of typed words and saves, what Today shows and in what order. In the browser: `tests/e2e/signed-in/students.spec.ts`, which signs up its own users and so needs the local database |
 | `exam-domain.test.mjs`, `exam-actions.test.mjs` | Countdown and past exams in the profile timezone; adding, editing, deleting; a result is saved once |
 | `sharing-settings.test.mjs`, `privacy-wording.test.mjs` | Public name rules against the database checks, taken names, turning sharing off; no page promises that nobody else can see anything |
 | `leaderboard-domain.test.mjs`, `leaderboard-service.test.mjs` | Periods and reset times, badges ("Top X%" from 20 people, a place below that), the user's own row, hidden profiles |

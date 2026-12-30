@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { createClient } from '@supabase/supabase-js'
 import { AUTH_FILE } from '../support/auth-file'
 import { readStaging } from '../support/staging'
 
@@ -8,7 +9,7 @@ const staging = readStaging()
 test.skip(!staging.ready, staging.ready ? '' : staging.reason)
 test.use({ storageState: staging.ready ? AUTH_FILE : undefined })
 
-// Records are left behind on purpose: deleting the disposable user removes them (docs/TESTING.md).
+// Most records are left behind on purpose: deleting the disposable user removes them (docs/TESTING.md).
 const unique = (label: string) => `${label} ${Date.now()}${Math.floor(Math.random() * 1000)}`
 
 /** Create forms are folded; open one unless the page already shows it. */
@@ -53,6 +54,16 @@ test('create a habit and check in', async ({ page }) => {
   await expect(completed).toBeVisible()
 })
 
+/** An open to-do with a date would become due, and then rank first in the integration test of Home. */
+async function deletePlannedTasks() {
+  if (!staging.ready) return
+  const db = createClient(staging.url, staging.anonKey, { auth: { persistSession: false } })
+  const signIn = await db.auth.signInWithPassword({ email: staging.email, password: staging.password })
+  expect(signIn.error).toBeNull()
+  const { error } = await db.from('tasks').delete().eq('user_id', signIn.data.user!.id).like('title', 'E2E plan %')
+  expect(error).toBeNull()
+}
+
 test('plan a day', async ({ page }) => {
   const title = unique('E2E plan')
   await page.goto('/planner')
@@ -64,6 +75,7 @@ test('plan a day', async ({ page }) => {
   await expect(moveOn).toHaveCount(0)
   await page.getByRole('link', { name: /^next day$/i }).click()
   await expect(moveOn).toBeVisible()
+  await deletePlannedTasks()
 })
 
 test('create a goal', async ({ page }) => {

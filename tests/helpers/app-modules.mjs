@@ -14,6 +14,7 @@ const STUBS = {
   'next/navigation': stub(`
     export class RedirectSignal extends Error { constructor(url) { super('redirect to ' + url); this.url = url } }
     export function redirect(url) { throw new RedirectSignal(url) }
+    export function unstable_rethrow(error) { if (error instanceof RedirectSignal) throw error }
   `),
   '@/lib/supabase/server': stub('export async function createClient() { return globalThis.__fakeSupabase }'),
 }

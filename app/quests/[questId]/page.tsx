@@ -31,7 +31,7 @@ export default async function QuestDetailPage({ params, searchParams }: PageProp
   const notice = Array.isArray(search.notice) ? search.notice[0] : search.notice
   const undoId = Array.isArray(search.undo) ? search.undo[0] : search.undo
   return (
-    <AppShell userName={session.userName} userEmail={session.userEmail}>
+    <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
       <QuestDetail data={data} sessions={sessions} resources={resources} timeZone={session.timeZone} notice={notice} undoId={undoId && uuidSchema.safeParse(undoId).success ? undoId : undefined} />
     </AppShell>
   )

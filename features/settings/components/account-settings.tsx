@@ -37,7 +37,8 @@ export function AccountSettings({ displayName, timeZone, email, notice }: Props)
             </Field>
             <Field>
               <FieldLabel htmlFor="profile-timezone">Timezone</FieldLabel>
-              <select id="profile-timezone" name="timeZone" className={styles.nativeSelect} defaultValue={timeZone} required>
+              {/* The key makes the list follow a timezone that changes while the page is open. Saving the name would undo it otherwise. */}
+              <select key={timeZone} id="profile-timezone" name="timeZone" className={styles.nativeSelect} defaultValue={timeZone} required>
                 {timeZoneOptions(timeZone).map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
               </select>
               <FieldDescription>Currently {now} in {timeZone.replaceAll('_', ' ')}. Changing it moves where days and weeks begin; saved records keep their exact times.</FieldDescription>

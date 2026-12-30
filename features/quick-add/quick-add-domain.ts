@@ -12,15 +12,33 @@ import { TASK_LIMITS, taskInputSchema, type TaskInput } from '../tasks/task-doma
 // ---------------------------------------------------------------------------
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-const DATE_AT_END = new RegExp(`^(.*\\S)\\s+(today|tomorrow|${WEEKDAYS.join('|')}|\\d{4}-\\d{2}-\\d{2})$`, 'i')
-const JOINING_AT_END = /^(?:(.*\S)\s+)?(?:due on|due by|due|on|by)$/i
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const MONTH = `(?:${MONTHS.map((month) => `${month}|${month.slice(0, 3)}`).join('|')}|sept)`
+const DAY_NUMBER = '\\d{1,2}(?:st|nd|rd|th)?'
+const DAY_AND_MONTH = `(?:${DAY_NUMBER}\\s+${MONTH}|${MONTH}\\s+${DAY_NUMBER})(?:\\s+\\d{4})?`
+const DATE_AT_END = new RegExp(`^(.*\\S)\\s+(today|tomorrow|${WEEKDAYS.join('|')}|\\d{4}-\\d{2}-\\d{2}|${DAY_AND_MONTH})$`, 'i')
+const JOINING_AT_END = /^(?:(.*\S)\s+)?(?:due on|due by|due|on|by)(?:\s+the)?$/i
 /** "next friday" and "every friday" mean something else, so they are left in the title. */
 const CHANGES_MEANING = /(?:^|\s)(?:next|last|this|every|each|previous|past)$/i
 
 export type TitleDate = { date: string; phrase: string }
 
+/** "12 january" without a year is the next one, today included. Null when the day doesn't exist. */
+function dayAndMonth(text: string, today: string): string | null {
+  const words = text.split(/\s+/)
+  const month = MONTHS.findIndex((name) => words.some((word) => /^[a-z]{3,}$/.test(word) && name.startsWith(word.slice(0, 3)))) + 1
+  const day = Number.parseInt(words.find((word) => /^\d{1,2}(?:\D|$)/.test(word)) ?? '', 10)
+  const year = words.find((word) => /^\d{4}$/.test(word))
+  if (!month || !day) return null
+  const inYear = (value: number) => `${value}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  if (year) return isDateKey(inYear(Number(year))) ? inYear(Number(year)) : null
+  const thisYear = Number(today.slice(0, 4))
+  return [inYear(thisYear), inYear(thisYear + 1)].find((date) => isDateKey(date) && date >= today) ?? null
+}
+
 function dateFor(word: string, today: string): string | null {
   const text = word.toLowerCase()
+  if (/^(?:\d{1,2}\D|[a-z]+\s)/.test(text)) return dayAndMonth(text, today)
   if (text === 'today') return today
   if (text === 'tomorrow') return addDays(today, 1)
   const weekday = WEEKDAYS.indexOf(text)
@@ -90,7 +108,17 @@ export type QuickAddParsed =
   | { ok: true; kind: 'session'; data: SessionInput }
   | { ok: true; kind: 'link'; data: ResourceInput; canonical: CanonicalUrl }
 
-const UNREADABLE = 'Something in the form could not be read.'
+/** A refusal from the database has a code. Without one the reply was lost, and the row may exist. */
+export const notSavedMessage = (error: { code?: string } | null) => (error?.code
+  ? 'Could not save. Nothing was added; try again.'
+  : 'No answer from the database, so this may or may not have been saved. Check before you try again.')
+export const signInMessage = (reason: 'signed-out' | 'unavailable') => (reason === 'signed-out'
+  ? 'You are signed out. Nothing was added. Sign in from another tab, then try again.'
+  : 'Could not check that you are signed in. Nothing was added; try again.')
+export const NO_TIME_ZONE = 'Could not read your time zone, so the date might have been wrong. Nothing was added; try again.'
+export const NO_ANSWER = 'No answer from the server, so this may or may not have been saved. You may be offline or signed out. Check before you try again.'
+
+export const UNREADABLE = 'Something in the form could not be read.'
 const TITLE_LIMITS: Record<AddKind, number> = { task: TASK_LIMITS.title, note: NOTE_LIMITS.title, session: SESSION_LIMITS.topic, link: RESOURCE_LIMITS.title }
 const tooLong = (what: string, max: number) => `Keep the ${what} to ${max} characters or fewer.`
 

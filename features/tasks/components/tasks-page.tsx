@@ -6,6 +6,8 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Figures } from '@/components/ui/figures'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { SubjectField } from '@/features/academic/components/subject-field'
+import type { SubjectOption } from '@/features/academic/subject-options'
 import { formatDuration } from '@/features/learning/learning-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
@@ -36,9 +38,9 @@ import { addPanelOpen } from '@/features/pillars/add-panel-open'
 import { StatLine } from '@/components/ui/stat-line'
 import { TaskCheckButton } from './task-check-button'
 
-type Props = { data: TasksPageData; filters: TaskFilters; today: string; timeZone: string; notice?: string }
+type Props = { data: TasksPageData; subjects: SubjectOption[]; /** The subject a new task starts with. */ newSubjectId?: string; filters: TaskFilters; today: string; timeZone: string; notice?: string }
 
-function TaskFields({ prefix, task, today }: { prefix: string; task?: TaskView; today: string }) {
+function TaskFields({ prefix, task, subjects, subjectId, today }: { prefix: string; task?: TaskView; subjects: SubjectOption[]; subjectId?: string | null; today: string }) {
   return (
     <div className={styles.fieldGrid}>
       <Field className={styles.fieldWide}>
@@ -78,6 +80,7 @@ function TaskFields({ prefix, task, today }: { prefix: string; task?: TaskView; 
         </select>
         <FieldDescription>Completing a repeating task adds the next one.</FieldDescription>
       </Field>
+      <SubjectField prefix={prefix} subjects={subjects} value={subjectId} />
       <Field className={styles.fieldWide}>
         <FieldLabel htmlFor={`${prefix}-description`}>Notes</FieldLabel>
         <Textarea id={`${prefix}-description`} name="description" maxLength={TASK_LIMITS.description} defaultValue={task?.description ?? ''} />
@@ -104,12 +107,13 @@ function dueLabel(task: TaskView, today: string, timeZone: string): string | nul
   return `Due ${day}${time ? ` at ${time}` : ''}`
 }
 
-function TaskRow({ task, today, timeZone, returnTo }: { task: TaskView; today: string; timeZone: string; returnTo: string }) {
+function TaskRow({ task, subjects, today, timeZone, returnTo }: { task: TaskView; subjects: SubjectOption[]; today: string; timeZone: string; returnTo: string }) {
   const open = task.status === 'todo' || task.status === 'in_progress'
   const done = task.status === 'done'
   const meta = [
     task.status !== 'todo' ? TASK_STATUS_LABELS[task.status] : null,
     dueLabel(task, today, timeZone),
+    subjects.find((subject) => subject.id === task.subjectId)?.name,
     task.pillar ? TASK_PILLAR_LABELS[task.pillar as TaskPillar] ?? task.pillar : null,
     task.estimatedMinutes ? formatDuration(task.estimatedMinutes) : null,
     task.repeat !== 'none' ? TASK_REPEAT_LABELS[task.repeat] : null,
@@ -143,7 +147,7 @@ function TaskRow({ task, today, timeZone, returnTo }: { task: TaskView; today: s
           <form action={updateTaskAction} className={styles.editorForm}>
             <input type="hidden" name="taskId" value={task.id} />
             <input type="hidden" name="returnTo" value={returnTo} />
-            <TaskFields prefix={`task-${task.id}`} task={task} today={today} />
+            <TaskFields prefix={`task-${task.id}`} task={task} subjects={subjects} subjectId={task.subjectId} today={today} />
             <div className={styles.editorFooter}><SubmitButton pendingLabel="Saving…">Save task</SubmitButton></div>
           </form>
           <form action={deleteTaskAction} className={t.delete}>
@@ -160,7 +164,7 @@ function TaskRow({ task, today, timeZone, returnTo }: { task: TaskView; today: s
   )
 }
 
-export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
+export function TasksPage({ data, subjects, newSubjectId, filters, today, timeZone, notice }: Props) {
   const message = resolveNotice(notice)
   const returnTo = tasksHref(filters)
   const filtered = Boolean(filters.query || filters.pillar)
@@ -179,10 +183,10 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
       {data.truncated ? <p className={styles.notice} role="status">Showing the first {TASK_LIMITS.listCap} matches. Search or filter to narrow the list.</p> : null}
 
       <section id="add-task" aria-labelledby="add-task-title">
-        <AddPanel label="Add task" summaryId="add-task-title" open={addPanelOpen(message)} primary>
+        <AddPanel label="Add task" summaryId="add-task-title" open={addPanelOpen(message) || Boolean(newSubjectId)} primary>
           <form action={createTaskPageAction} className={styles.editorForm}>
             <input type="hidden" name="returnTo" value={returnTo} />
-            <TaskFields prefix="new-task" today={today} />
+            <TaskFields prefix="new-task" subjects={subjects} subjectId={newSubjectId} today={today} />
             <div className={styles.editorFooter}><SubmitButton pendingLabel="Adding…"><Plus aria-hidden="true" /> Add task</SubmitButton></div>
           </form>
         </AddPanel>
@@ -219,7 +223,7 @@ export function TasksPage({ data, filters, today, timeZone, notice }: Props) {
               </h3>
             ) : null}
             <ul className={t.list}>
-              {group.tasks.map((task) => <TaskRow key={task.id} task={task} today={today} timeZone={timeZone} returnTo={returnTo} />)}
+              {group.tasks.map((task) => <TaskRow key={task.id} task={task} subjects={subjects} today={today} timeZone={timeZone} returnTo={returnTo} />)}
             </ul>
           </div>
         )) : (
