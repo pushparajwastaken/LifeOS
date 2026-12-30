@@ -16,6 +16,8 @@ export default defineConfig([
     'build/**',
     'next-env.d.ts',
     'extension/dist/**',
+    // The Android app has its own packages and checks.
+    'mobile/**',
     'playwright-report/**',
     'test-results/**',
     'tests/e2e/.auth/**',

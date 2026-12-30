@@ -21,6 +21,7 @@ Create `.env.local` before starting (git ignores it):
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project address |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase public (anon) key |
 | `NEXT_PUBLIC_SITE_URL` | When deployed | Links in sign-up and recovery emails, and the public address in the sitemap and link previews; defaults to `http://localhost:3000` |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | When deployed | Shown on the privacy and account deletion pages; those parts are left out without it |
 | `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` | No | Overrides the address those emails return to |
 
 Never add a service-role key: the app reads and writes as the signed-in user. The Google Calendar connection uses Vercel's own variables and only works when deployed.

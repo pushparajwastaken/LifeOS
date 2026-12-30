@@ -24,6 +24,7 @@ export function buildNeonSchema() {
     }
     sql = sql
       .replace(/references auth\.users ?\(id\)/g, 'references neon_auth."user" (id)')
+      .replace(/delete from auth\.users\b/g, 'delete from neon_auth."user"')
       .replace(/^(revoke [^;]*?\bfrom [^;]*?)\banon\b/gm, '$1anonymous')
     return `-- ${name}\n${sql.trim()}\n`
   })

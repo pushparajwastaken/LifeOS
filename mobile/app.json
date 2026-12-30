@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "LifeOS",
+    "slug": "lifeos",
+    "scheme": "lifeos",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android"],
+    "android": {
+      "package": "app.lifeostoday",
+      "versionCode": 1,
+      "allowBackup": false,
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        "com.sec.android.provider.badge.permission.READ",
+        "com.sec.android.provider.badge.permission.WRITE",
+        "com.htc.launcher.permission.READ_SETTINGS",
+        "com.htc.launcher.permission.UPDATE_SHORTCUT",
+        "com.sonyericsson.home.permission.BROADCAST_BADGE",
+        "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+        "com.anddoes.launcher.permission.UPDATE_COUNT",
+        "com.majeur.launcher.permission.UPDATE_BADGE",
+        "com.huawei.android.launcher.permission.CHANGE_BADGE",
+        "com.huawei.android.launcher.permission.READ_SETTINGS",
+        "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+        "android.permission.READ_APP_BADGE",
+        "com.oppo.launcher.permission.READ_SETTINGS",
+        "com.oppo.launcher.permission.WRITE_SETTINGS",
+        "me.everything.badger.permission.BADGE_COUNT_READ",
+        "me.everything.badger.permission.BADGE_COUNT_WRITE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#eef1ea",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      ["expo-router", { "root": "./src/app" }],
+      "expo-secure-store",
+      "expo-sqlite",
+      ["expo-sharing", { "ios": { "enabled": false }, "android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] } }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#ffd02f" }],
+      ["expo-build-properties", { "android": { "targetSdkVersion": 36 } }],
+      ["./plugins/with-opening-colour", "#eef1ea"],
+      ["./plugins/with-shortcuts", [
+        { "id": "add_task", "label": "Add a task", "page": "add?kind=task" },
+        { "id": "add_note", "label": "Add a note", "page": "add?kind=note" },
+        { "id": "habits", "label": "Habits", "page": "habits" },
+        { "id": "search", "label": "Search", "page": "search" }
+      ]],
+      ["react-native-android-widget", {
+        "widgets": [
+          { "name": "Today", "previewImage": "./assets/widgets/today.png", "label": "Today", "description": "Your tasks for today. Tap a box to mark one done.", "minWidth": "250dp", "minHeight": "110dp", "targetCellWidth": 4, "targetCellHeight": 3, "resizeMode": "horizontal|vertical", "updatePeriodMillis": 1800000 },
+          { "name": "Habits", "previewImage": "./assets/widgets/habits.png", "label": "Habits", "description": "Today's habits. Tap a box to check one in.", "minWidth": "250dp", "minHeight": "110dp", "targetCellWidth": 4, "targetCellHeight": 3, "resizeMode": "horizontal|vertical", "updatePeriodMillis": 1800000 },
+          { "name": "QuickAdd", "previewImage": "./assets/widgets/quickadd.png", "label": "Quick add", "description": "Add a task, note, learning session or link.", "minWidth": "250dp", "minHeight": "40dp", "targetCellWidth": 4, "targetCellHeight": 1, "resizeMode": "horizontal", "updatePeriodMillis": 0 },
+          { "name": "Week", "previewImage": "./assets/widgets/week.png", "label": "This week", "description": "This week next to last week.", "minWidth": "250dp", "minHeight": "110dp", "targetCellWidth": 4, "targetCellHeight": 3, "resizeMode": "horizontal|vertical", "updatePeriodMillis": 1800000 },
+          { "name": "Goals", "previewImage": "./assets/widgets/goals.png", "label": "Goals", "description": "Your active goals and how far along they are.", "minWidth": "250dp", "minHeight": "110dp", "targetCellWidth": 4, "targetCellHeight": 3, "resizeMode": "horizontal|vertical", "updatePeriodMillis": 1800000 }
+        ]
+      }]
+    ]
+  }
+}

@@ -81,6 +81,7 @@ export function LandingPage() {
         <p className={styles.footerBrand}>LifeOS</p>
         <Link className={styles.link} href="/login">Sign in</Link>
         <Link className={styles.link} href="/sign-up">Create account</Link>
+        <Link className={styles.link} href="/privacy">Privacy</Link>
       </footer>
     </div>
   )

@@ -400,6 +400,11 @@ export async function testCurrentGoogleCalendarConnection(): Promise<{
 
 export async function disconnectCurrentGoogleCalendar(): Promise<void> {
   const { supabase, userId } = await getAuthenticatedContext()
+  await disconnectGoogleCalendar(supabase, userId)
+}
+
+/** `userId` must come from a checked session: Google's permission is looked up by it alone. */
+export async function disconnectGoogleCalendar(supabase: Pick<Awaited<ReturnType<typeof createClient>>, 'from'>, userId: string): Promise<void> {
   try {
     await revokeToken(GOOGLE_CALENDAR_CONNECTOR, connectParams(userId))
   } catch (error) {

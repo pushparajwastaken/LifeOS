@@ -1,0 +1,4423 @@
+{
+ "tables": {
+  "assessments": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "subject_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "assessed_on": {
+     "type": "date",
+     "required": true
+    },
+    "score": {
+     "type": "numeric",
+     "required": true
+    },
+    "max_score": {
+     "type": "numeric",
+     "required": true
+    },
+    "question_count": {
+     "type": "integer"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "assessments_subject_owner_fk",
+     "columns": [
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subjects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "assessments_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((score <= max_score))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((max_score > (0)::numeric))",
+    "CHECK (((question_count IS NULL) OR (question_count > 0)))",
+    "CHECK ((score >= (0)::numeric))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "body_metrics": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "measured_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "weight": {
+     "type": "numeric"
+    },
+    "weight_unit": {
+     "type": "text",
+     "required": true,
+     "default": "'kg'::text"
+    },
+    "measurements": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "body_metrics_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((jsonb_typeof(measurements) = 'object'::text))",
+    "CHECK (((weight IS NULL) OR (weight >= (0)::numeric)))",
+    "CHECK ((weight_unit = ANY (ARRAY['kg'::text, 'lb'::text])))"
+   ]
+  },
+  "books": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "author": {
+     "type": "text"
+    },
+    "total_pages": {
+     "type": "integer"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'to_read'::text"
+    },
+    "started_on": {
+     "type": "date"
+    },
+    "finished_on": {
+     "type": "date"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "books_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((started_on IS NULL) OR (finished_on IS NULL) OR (finished_on >= started_on)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((status = ANY (ARRAY['to_read'::text, 'reading'::text, 'completed'::text, 'paused'::text, 'abandoned'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))",
+    "CHECK (((total_pages IS NULL) OR (total_pages > 0)))"
+   ]
+  },
+  "coding_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "started_at": {
+     "type": "timestamp with time zone",
+     "required": true
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "required": true
+    },
+    "project_id": {
+     "type": "uuid"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "coding_sessions_project_owner_fk",
+     "columns": [
+      "project_id",
+      "user_id"
+     ],
+     "target": "projects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "project_id"
+     ]
+    },
+    {
+     "name": "coding_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((duration_minutes > 0))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))"
+   ]
+  },
+  "daily_reviews": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "review_date": {
+     "type": "date",
+     "required": true
+    },
+    "accomplished": {
+     "type": "text"
+    },
+    "learned": {
+     "type": "text"
+    },
+    "improve": {
+     "type": "text"
+    },
+    "gratitude": {
+     "type": "text"
+    },
+    "tomorrow": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "user_id",
+     "review_date"
+    ]
+   ],
+   "links": [
+    {
+     "name": "daily_reviews_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))"
+   ]
+  },
+  "dsa_logs": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "practiced_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "problem": {
+     "type": "text",
+     "required": true
+    },
+    "platform": {
+     "type": "text"
+    },
+    "difficulty": {
+     "type": "text"
+    },
+    "outcome": {
+     "type": "text",
+     "required": true,
+     "default": "'attempted'::text"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "url": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "dsa_logs_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((difficulty IS NULL) OR (difficulty = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text]))))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((outcome = ANY (ARRAY['attempted'::text, 'solved'::text, 'reviewed'::text])))",
+    "CHECK (((char_length(problem) >= 1) AND (char_length(problem) <= 200)))"
+   ]
+  },
+  "error_log_items": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "subject_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "topic_id": {
+     "type": "uuid"
+    },
+    "assessment_id": {
+     "type": "uuid"
+    },
+    "prompt": {
+     "type": "text",
+     "required": true
+    },
+    "correction": {
+     "type": "text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'open'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "error_items_assessment_owner_fk",
+     "columns": [
+      "assessment_id",
+      "user_id"
+     ],
+     "target": "assessments",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "assessment_id"
+     ]
+    },
+    {
+     "name": "error_items_subject_owner_fk",
+     "columns": [
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subjects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "error_items_topic_owner_fk",
+     "columns": [
+      "topic_id",
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subject_topics",
+     "targetColumns": [
+      "id",
+      "subject_id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "topic_id"
+     ]
+    },
+    {
+     "name": "error_log_items_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((status = ANY (ARRAY['open'::text, 'reviewing'::text, 'resolved'::text])))"
+   ]
+  },
+  "exercise_sets": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "exercise_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "set_number": {
+     "type": "integer",
+     "required": true
+    },
+    "reps": {
+     "type": "integer"
+    },
+    "weight": {
+     "type": "numeric"
+    },
+    "unit": {
+     "type": "text",
+     "required": true,
+     "default": "'kg'::text"
+    },
+    "completed": {
+     "type": "boolean",
+     "required": true,
+     "default": "true"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "exercise_sets_exercise_owner_fk",
+     "columns": [
+      "exercise_id",
+      "user_id"
+     ],
+     "target": "exercises",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "exercise_sets_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((reps IS NULL) OR (reps >= 0)))",
+    "CHECK ((set_number > 0))",
+    "CHECK ((unit = ANY (ARRAY['kg'::text, 'lb'::text])))",
+    "CHECK (((weight IS NULL) OR (weight >= (0)::numeric)))"
+   ]
+  },
+  "exercises": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "workout_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "order_index": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "exercises_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "exercises_workout_owner_fk",
+     "columns": [
+      "workout_id",
+      "user_id"
+     ],
+     "target": "workouts",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 120)))",
+    "CHECK ((order_index >= 0))"
+   ]
+  },
+  "goal_milestones": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "goal_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "target_value": {
+     "type": "numeric"
+    },
+    "due_on": {
+     "type": "date"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "goal_milestones_goal_owner_fk",
+     "columns": [
+      "goal_id",
+      "user_id"
+     ],
+     "target": "goals",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "goal_milestones_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((target_value IS NULL) OR (target_value > (0)::numeric)))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "goal_progress_entries": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "goal_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "recorded_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "value": {
+     "type": "numeric",
+     "required": true
+    },
+    "note": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "goal_progress_entries_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "goal_progress_goal_owner_fk",
+     "columns": [
+      "goal_id",
+      "user_id"
+     ],
+     "target": "goals",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((value >= (0)::numeric))"
+   ]
+  },
+  "goals": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "pillar": {
+     "type": "text",
+     "required": true
+    },
+    "period": {
+     "type": "text",
+     "required": true,
+     "default": "'90_day'::text"
+    },
+    "starts_on": {
+     "type": "date",
+     "required": true
+    },
+    "ends_on": {
+     "type": "date",
+     "required": true
+    },
+    "target_value": {
+     "type": "numeric"
+    },
+    "unit": {
+     "type": "text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'active'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "goals_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((ends_on >= starts_on))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((period = ANY (ARRAY['30_day'::text, '90_day'::text, 'annual'::text, 'custom'::text])))",
+    "CHECK ((pillar = ANY (ARRAY['physical'::text, 'intellectual'::text, 'academic'::text, 'professional'::text, 'communication'::text, 'personal'::text])))",
+    "CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'paused'::text, 'abandoned'::text])))",
+    "CHECK (((target_value IS NULL) OR (target_value > (0)::numeric)))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "habit_calendar_connections": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "calendar_id": {
+     "type": "text",
+     "required": true
+    },
+    "calendar_name": {
+     "type": "text",
+     "required": true,
+     "default": "'LifeOS'::text"
+    },
+    "time_zone": {
+     "type": "text",
+     "required": true
+    },
+    "last_synced_at": {
+     "type": "timestamp with time zone"
+    },
+    "last_sync_status": {
+     "type": "text",
+     "required": true,
+     "default": "'pending'::text"
+    },
+    "last_sync_error": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "user_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "habit_calendar_connections_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((last_sync_status = ANY (ARRAY['pending'::text, 'synced'::text, 'error'::text])))"
+   ]
+  },
+  "habit_calendar_events": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "habit_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "google_calendar_id": {
+     "type": "text",
+     "required": true
+    },
+    "google_event_id": {
+     "type": "text",
+     "required": true
+    },
+    "sync_status": {
+     "type": "text",
+     "required": true,
+     "default": "'pending'::text"
+    },
+    "sync_operation": {
+     "type": "text",
+     "required": true,
+     "default": "'upsert'::text"
+    },
+    "sync_attempts": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "last_attempt_at": {
+     "type": "timestamp with time zone"
+    },
+    "last_synced_at": {
+     "type": "timestamp with time zone"
+    },
+    "last_sync_error": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "user_id",
+    "habit_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "habit_calendar_events_habit_id_fkey",
+     "columns": [
+      "habit_id"
+     ],
+     "target": "habits",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "habit_calendar_events_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((sync_attempts >= 0))",
+    "CHECK ((sync_operation = ANY (ARRAY['upsert'::text, 'truncate_future'::text])))",
+    "CHECK ((sync_status = ANY (ARRAY['pending'::text, 'synced'::text, 'error'::text])))"
+   ]
+  },
+  "habit_logs": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "habit_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "log_date": {
+     "type": "date",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true
+    },
+    "value": {
+     "type": "numeric"
+    },
+    "duration_seconds": {
+     "type": "integer"
+    },
+    "skipped_reason": {
+     "type": "text"
+    },
+    "note": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "habit_id",
+     "log_date"
+    ],
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "habit_logs_habit_owner_fk",
+     "columns": [
+      "habit_id",
+      "user_id"
+     ],
+     "target": "habits",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "habit_logs_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((status <> 'skipped'::text) OR (NULLIF(TRIM(BOTH FROM skipped_reason), ''::text) IS NOT NULL)))",
+    "CHECK ((status = ANY (ARRAY['completed'::text, 'partial'::text, 'skipped'::text, 'rest'::text])))",
+    "CHECK (((value IS NULL) OR (value >= (0)::numeric)))"
+   ]
+  },
+  "habits": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "pillar": {
+     "type": "text",
+     "required": true
+    },
+    "cadence_type": {
+     "type": "text",
+     "required": true,
+     "default": "'daily'::text"
+    },
+    "schedule": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    "tracking_type": {
+     "type": "text",
+     "required": true,
+     "default": "'boolean'::text"
+    },
+    "target_value": {
+     "type": "numeric"
+    },
+    "unit": {
+     "type": "text"
+    },
+    "active": {
+     "type": "boolean",
+     "required": true,
+     "default": "true"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "habits_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((cadence_type = ANY (ARRAY['daily'::text, 'weekly'::text, 'custom'::text])))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 120)))",
+    "CHECK ((pillar = ANY (ARRAY['physical'::text, 'intellectual'::text, 'academic'::text, 'professional'::text, 'communication'::text, 'personal'::text])))",
+    "CHECK ((jsonb_typeof(schedule) = 'object'::text))",
+    "CHECK (((target_value IS NULL) OR (target_value > (0)::numeric)))",
+    "CHECK ((tracking_type = ANY (ARRAY['boolean'::text, 'numeric'::text, 'duration'::text])))"
+   ]
+  },
+  "import_candidates": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "import_run_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "position": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "url": {
+     "type": "text",
+     "required": true
+    },
+    "canonical_url": {
+     "type": "text",
+     "required": true
+    },
+    "title": {
+     "type": "text"
+    },
+    "folder_path": {
+     "type": "text"
+    },
+    "resource_type": {
+     "type": "text",
+     "required": true,
+     "default": "'article'::text"
+    },
+    "source_added_at": {
+     "type": "timestamp with time zone"
+    },
+    "already_in_library": {
+     "type": "boolean",
+     "required": true,
+     "default": "false"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "import_run_id",
+     "canonical_url"
+    ]
+   ],
+   "links": [
+    {
+     "name": "import_candidates_run_owner_fk",
+     "columns": [
+      "import_run_id",
+      "user_id"
+     ],
+     "target": "import_runs",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "import_candidates_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((canonical_url ~ '^https://'::text) AND (char_length(canonical_url) <= 2048)))",
+    "CHECK (((folder_path IS NULL) OR (char_length(folder_path) <= 1000)))",
+    "CHECK ((\"position\" >= 0))",
+    "CHECK (((title IS NULL) OR (char_length(title) <= 500)))",
+    "CHECK ((resource_type = ANY (ARRAY['article'::text, 'documentation'::text, 'video'::text, 'playlist'::text, 'book'::text, 'paper'::text, 'course'::text, 'post'::text, 'repository'::text, 'other'::text])))",
+    "CHECK (((url ~* '^https?://'::text) AND (char_length(url) <= 2048)))"
+   ]
+  },
+  "import_runs": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "provider": {
+     "type": "text",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'staged'::text"
+    },
+    "file_name": {
+     "type": "text"
+    },
+    "items_seen": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "items_staged": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "items_skipped": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "items_imported": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "items_duplicate": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "error_code": {
+     "type": "text"
+    },
+    "expires_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "(now() + '24:00:00'::interval)"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "import_runs_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((status = 'completed'::text) = (completed_at IS NOT NULL)))",
+    "CHECK (((items_seen >= 0) AND (items_staged >= 0) AND (items_skipped >= 0) AND (items_imported >= 0) AND (items_duplicate >= 0)))",
+    "CHECK (((error_code IS NULL) OR (error_code ~ '^[a-z_]{1,64}$'::text)))",
+    "CHECK (((file_name IS NULL) OR (char_length(file_name) <= 255)))",
+    "CHECK ((provider = ANY (ARRAY['chrome_html'::text, 'chrome_extension'::text, 'youtube'::text, 'x'::text])))",
+    "CHECK ((status = ANY (ARRAY['staged'::text, 'completed'::text, 'failed'::text, 'cancelled'::text, 'expired'::text])))"
+   ]
+  },
+  "knowledge_book_links": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "note_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "book_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "note_id",
+    "book_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "knowledge_book_book_owner_fk",
+     "columns": [
+      "book_id",
+      "user_id"
+     ],
+     "target": "books",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "knowledge_book_links_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "knowledge_book_note_owner_fk",
+     "columns": [
+      "note_id",
+      "user_id"
+     ],
+     "target": "knowledge_notes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": []
+  },
+  "knowledge_links": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "source_note_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "target_note_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "relation_type": {
+     "type": "text",
+     "required": true,
+     "default": "'related'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "source_note_id",
+     "target_note_id",
+     "relation_type"
+    ]
+   ],
+   "links": [
+    {
+     "name": "knowledge_links_source_owner_fk",
+     "columns": [
+      "source_note_id",
+      "user_id"
+     ],
+     "target": "knowledge_notes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "knowledge_links_target_owner_fk",
+     "columns": [
+      "target_note_id",
+      "user_id"
+     ],
+     "target": "knowledge_notes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "knowledge_links_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((source_note_id <> target_note_id))",
+    "CHECK ((relation_type = ANY (ARRAY['related'::text, 'supports'::text, 'contrasts'::text, 'extends'::text, 'inspired_by'::text])))"
+   ]
+  },
+  "knowledge_note_tags": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "note_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "tag_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "note_id",
+    "tag_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "knowledge_note_tags_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "note_tags_note_owner_fk",
+     "columns": [
+      "note_id",
+      "user_id"
+     ],
+     "target": "knowledge_notes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "note_tags_tag_owner_fk",
+     "columns": [
+      "tag_id",
+      "user_id"
+     ],
+     "target": "knowledge_tags",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": []
+  },
+  "knowledge_notes": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "note_type": {
+     "type": "text",
+     "required": true,
+     "default": "'idea'::text"
+    },
+    "body": {
+     "type": "text",
+     "required": true,
+     "default": "''::text"
+    },
+    "source_url": {
+     "type": "text"
+    },
+    "search_document": {
+     "type": "tsvector",
+     "generated": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "knowledge_notes_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((note_type = ANY (ARRAY['book'::text, 'research'::text, 'technical_explanation'::text, 'idea'::text, 'question'::text, 'essay'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 240)))"
+   ]
+  },
+  "knowledge_tags": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "user_id",
+     "name"
+    ]
+   ],
+   "links": [
+    {
+     "name": "knowledge_tags_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 60)))"
+   ]
+  },
+  "learning_resources": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "url": {
+     "type": "text",
+     "required": true
+    },
+    "canonical_url": {
+     "type": "text",
+     "required": true
+    },
+    "url_source": {
+     "type": "text",
+     "required": true,
+     "default": "'user'::text"
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "title_source": {
+     "type": "text",
+     "required": true,
+     "default": "'user'::text"
+    },
+    "resource_type": {
+     "type": "text",
+     "required": true,
+     "default": "'article'::text"
+    },
+    "origin": {
+     "type": "text",
+     "required": true,
+     "default": "'manual'::text"
+    },
+    "category": {
+     "type": "text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'saved'::text"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "search_document": {
+     "type": "tsvector",
+     "generated": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "user_id",
+     "canonical_url"
+    ],
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "learning_resources_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((canonical_url ~ '^https://'::text) AND (char_length(canonical_url) <= 2048)))",
+    "CHECK (((category IS NULL) OR ((btrim(category) <> ''::text) AND (char_length(category) <= 60))))",
+    "CHECK (((status = 'completed'::text) = (completed_at IS NOT NULL)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((notes IS NULL) OR (char_length(notes) <= 4000)))",
+    "CHECK ((origin = ANY (ARRAY['manual'::text, 'chrome_html'::text, 'chrome_extension'::text, 'youtube'::text, 'x'::text])))",
+    "CHECK ((status = ANY (ARRAY['saved'::text, 'in_progress'::text, 'completed'::text, 'archived'::text])))",
+    "CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 500)))",
+    "CHECK ((title_source = ANY (ARRAY['user'::text, 'youtube'::text, 'chrome'::text, 'x'::text])))",
+    "CHECK ((resource_type = ANY (ARRAY['article'::text, 'documentation'::text, 'video'::text, 'playlist'::text, 'book'::text, 'paper'::text, 'course'::text, 'post'::text, 'repository'::text, 'other'::text])))",
+    "CHECK (((url ~* '^https?://'::text) AND (char_length(url) <= 2048)))",
+    "CHECK ((url_source = ANY (ARRAY['user'::text, 'youtube'::text, 'chrome'::text, 'x'::text])))"
+   ]
+  },
+  "learning_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "quest_id": {
+     "type": "uuid"
+    },
+    "topic": {
+     "type": "text"
+    },
+    "pillar": {
+     "type": "text"
+    },
+    "session_type": {
+     "type": "text",
+     "required": true,
+     "default": "'study'::text"
+    },
+    "started_at": {
+     "type": "timestamp with time zone",
+     "required": true
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "required": true
+    },
+    "notes": {
+     "type": "text"
+    },
+    "deleted_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "resource_id": {
+     "type": "uuid"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "learning_sessions_quest_owner_fk",
+     "columns": [
+      "quest_id",
+      "user_id"
+     ],
+     "target": "side_quests",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "quest_id"
+     ]
+    },
+    {
+     "name": "learning_sessions_resource_owner_fk",
+     "columns": [
+      "resource_id",
+      "user_id"
+     ],
+     "target": "learning_resources",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "resource_id"
+     ]
+    },
+    {
+     "name": "learning_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((duration_minutes >= 1) AND (duration_minutes <= 1440)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((notes IS NULL) OR (char_length(notes) <= 4000)))",
+    "CHECK (((pillar IS NULL) OR (pillar = ANY (ARRAY['physical'::text, 'intellectual'::text, 'academic'::text, 'professional'::text, 'communication'::text, 'personal'::text]))))",
+    "CHECK (((quest_id IS NOT NULL) OR (btrim(COALESCE(topic, ''::text)) <> ''::text)))",
+    "CHECK (((topic IS NULL) OR (char_length(topic) <= 160)))",
+    "CHECK ((session_type = ANY (ARRAY['study'::text, 'practice'::text, 'build'::text, 'watch'::text, 'read'::text, 'other'::text])))"
+   ]
+  },
+  "profiles": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true
+    },
+    "display_name": {
+     "type": "text",
+     "required": true,
+     "default": "'Your space'::text"
+    },
+    "timezone": {
+     "type": "text",
+     "required": true,
+     "default": "'UTC'::text"
+    },
+    "preferences": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "profiles_id_fkey",
+     "columns": [
+      "id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))"
+   ]
+  },
+  "project_milestones": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "project_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'todo'::text"
+    },
+    "due_on": {
+     "type": "date"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "project_id",
+     "user_id"
+    ],
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "project_milestones_project_owner_fk",
+     "columns": [
+      "project_id",
+      "user_id"
+     ],
+     "target": "projects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "project_milestones_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'done'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "project_tasks": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "project_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "milestone_id": {
+     "type": "uuid"
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'todo'::text"
+    },
+    "priority": {
+     "type": "text",
+     "required": true,
+     "default": "'medium'::text"
+    },
+    "due_on": {
+     "type": "date"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "project_tasks_milestone_owner_fk",
+     "columns": [
+      "milestone_id",
+      "project_id",
+      "user_id"
+     ],
+     "target": "project_milestones",
+     "targetColumns": [
+      "id",
+      "project_id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "milestone_id"
+     ]
+    },
+    {
+     "name": "project_tasks_project_owner_fk",
+     "columns": [
+      "project_id",
+      "user_id"
+     ],
+     "target": "projects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "project_tasks_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((priority = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text])))",
+    "CHECK ((status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'done'::text, 'blocked'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))"
+   ]
+  },
+  "projects": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'active'::text"
+    },
+    "repository_url": {
+     "type": "text"
+    },
+    "started_on": {
+     "type": "date"
+    },
+    "due_on": {
+     "type": "date"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "projects_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((started_on IS NULL) OR (due_on IS NULL) OR (due_on >= started_on)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 180)))",
+    "CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'completed'::text, 'archived'::text])))"
+   ]
+  },
+  "quest_milestones": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "quest_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "due_on": {
+     "type": "date"
+    },
+    "position": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "quest_milestones_quest_owner_fk",
+     "columns": [
+      "quest_id",
+      "user_id"
+     ],
+     "target": "side_quests",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_milestones_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((description IS NULL) OR (char_length(description) <= 2000)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((\"position\" >= 0))",
+    "CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "quest_notes": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "quest_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "note_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "quest_id",
+    "note_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "quest_notes_note_owner_fk",
+     "columns": [
+      "note_id",
+      "user_id"
+     ],
+     "target": "knowledge_notes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_notes_quest_owner_fk",
+     "columns": [
+      "quest_id",
+      "user_id"
+     ],
+     "target": "side_quests",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_notes_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": []
+  },
+  "quest_objectives": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "quest_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "position": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "achieved_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "quest_objectives_quest_owner_fk",
+     "columns": [
+      "quest_id",
+      "user_id"
+     ],
+     "target": "side_quests",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_objectives_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((\"position\" >= 0))",
+    "CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 240)))"
+   ]
+  },
+  "quest_resources": {
+   "columns": {
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "quest_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "resource_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "position": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "added_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "quest_id",
+    "resource_id"
+   ],
+   "unique": [],
+   "links": [
+    {
+     "name": "quest_resources_quest_owner_fk",
+     "columns": [
+      "quest_id",
+      "user_id"
+     ],
+     "target": "side_quests",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_resources_resource_owner_fk",
+     "columns": [
+      "resource_id",
+      "user_id"
+     ],
+     "target": "learning_resources",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "quest_resources_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((\"position\" >= 0))"
+   ]
+  },
+  "rabbit_hole_experiments": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "rabbit_hole_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "notes": {
+     "type": "text"
+    },
+    "output_url": {
+     "type": "text"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "rabbit_experiments_parent_owner_fk",
+     "columns": [
+      "rabbit_hole_id",
+      "user_id"
+     ],
+     "target": "rabbit_holes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "rabbit_hole_experiments_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "rabbit_hole_resources": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "rabbit_hole_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "url": {
+     "type": "text"
+    },
+    "resource_type": {
+     "type": "text",
+     "required": true,
+     "default": "'article'::text"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "rabbit_hole_resources_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "rabbit_resources_parent_owner_fk",
+     "columns": [
+      "rabbit_hole_id",
+      "user_id"
+     ],
+     "target": "rabbit_holes",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((resource_type = ANY (ARRAY['article'::text, 'book'::text, 'video'::text, 'paper'::text, 'repository'::text, 'other'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "rabbit_holes": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "month_index": {
+     "type": "date",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'exploring'::text"
+    },
+    "completion_criteria": {
+     "type": "text"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "rabbit_holes_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((status = ANY (ARRAY['planned'::text, 'exploring'::text, 'completed'::text, 'paused'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "reading_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "book_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "session_date": {
+     "type": "date",
+     "required": true
+    },
+    "pages_read": {
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    "duration_minutes": {
+     "type": "integer"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "reading_sessions_book_owner_fk",
+     "columns": [
+      "book_id",
+      "user_id"
+     ],
+     "target": "books",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "reading_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((duration_minutes IS NULL) OR (duration_minutes > 0)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((pages_read >= 0))"
+   ]
+  },
+  "resource_source_records": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "resource_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "provider": {
+     "type": "text",
+     "required": true
+    },
+    "external_id": {
+     "type": "text",
+     "required": true
+    },
+    "source_url": {
+     "type": "text",
+     "required": true
+    },
+    "source_title": {
+     "type": "text"
+    },
+    "provider_metadata": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    "metadata_refreshed_at": {
+     "type": "timestamp with time zone"
+    },
+    "sync_state": {
+     "type": "text",
+     "required": true,
+     "default": "'active'::text"
+    },
+    "first_seen_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "last_seen_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "import_run_id": {
+     "type": "uuid"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "user_id",
+     "provider",
+     "external_id"
+    ],
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "resource_source_records_resource_owner_fk",
+     "columns": [
+      "resource_id",
+      "user_id"
+     ],
+     "target": "learning_resources",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "resource_source_records_run_owner_fk",
+     "columns": [
+      "import_run_id",
+      "user_id"
+     ],
+     "target": "import_runs",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "import_run_id"
+     ]
+    },
+    {
+     "name": "resource_source_records_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((btrim(external_id) <> ''::text) AND (char_length(external_id) <= 2048)))",
+    "CHECK ((jsonb_typeof(provider_metadata) = 'object'::text))",
+    "CHECK ((provider = ANY (ARRAY['chrome_html'::text, 'chrome_extension'::text, 'youtube'::text, 'x'::text])))",
+    "CHECK ((sync_state = ANY (ARRAY['active'::text, 'removed_at_source'::text, 'unavailable'::text])))",
+    "CHECK (((source_title IS NULL) OR (char_length(source_title) <= 500)))",
+    "CHECK (((source_url ~* '^https?://'::text) AND (char_length(source_url) <= 2048)))"
+   ]
+  },
+  "revision_items": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "subject_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "topic_id": {
+     "type": "uuid"
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "next_review_at": {
+     "type": "timestamp with time zone"
+    },
+    "interval_days": {
+     "type": "integer",
+     "required": true,
+     "default": "1"
+    },
+    "ease_factor": {
+     "type": "numeric",
+     "required": true,
+     "default": "2.5"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'active'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "revision_items_subject_owner_fk",
+     "columns": [
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subjects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "revision_items_topic_owner_fk",
+     "columns": [
+      "topic_id",
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subject_topics",
+     "targetColumns": [
+      "id",
+      "subject_id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "topic_id"
+     ]
+    },
+    {
+     "name": "revision_items_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((ease_factor >= 1.3))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((interval_days > 0))",
+    "CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'mastered'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))"
+   ]
+  },
+  "running_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "started_at": {
+     "type": "timestamp with time zone",
+     "required": true
+    },
+    "distance": {
+     "type": "numeric",
+     "required": true
+    },
+    "distance_unit": {
+     "type": "text",
+     "required": true,
+     "default": "'km'::text"
+    },
+    "duration_seconds": {
+     "type": "integer",
+     "required": true
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "running_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((distance > (0)::numeric))",
+    "CHECK ((distance_unit = ANY (ARRAY['km'::text, 'mi'::text])))",
+    "CHECK ((duration_seconds > 0))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))"
+   ]
+  },
+  "shipping_logs": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "week_start": {
+     "type": "date",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "project_id": {
+     "type": "uuid"
+    },
+    "shipped_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "shipping_logs_project_owner_fk",
+     "columns": [
+      "project_id",
+      "user_id"
+     ],
+     "target": "projects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "project_id"
+     ]
+    },
+    {
+     "name": "shipping_logs_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 180)))"
+   ]
+  },
+  "side_quests": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "category": {
+     "type": "text"
+    },
+    "difficulty": {
+     "type": "text"
+    },
+    "structure": {
+     "type": "text",
+     "required": true,
+     "default": "'exploratory'::text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'backlog'::text"
+    },
+    "pillar": {
+     "type": "text",
+     "required": true,
+     "default": "'intellectual'::text"
+    },
+    "weekly_target_minutes": {
+     "type": "integer"
+    },
+    "target_date": {
+     "type": "date"
+    },
+    "started_at": {
+     "type": "timestamp with time zone"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "side_quests_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((category IS NULL) OR ((btrim(category) <> ''::text) AND (char_length(category) <= 60))))",
+    "CHECK (((status = 'completed'::text) = (completed_at IS NOT NULL)))",
+    "CHECK (((completed_at IS NULL) OR (started_at IS NULL) OR (completed_at >= started_at)))",
+    "CHECK (((description IS NULL) OR (char_length(description) <= 4000)))",
+    "CHECK (((difficulty IS NULL) OR (difficulty = ANY (ARRAY['intro'::text, 'intermediate'::text, 'advanced'::text, 'expert'::text]))))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((pillar = ANY (ARRAY['physical'::text, 'intellectual'::text, 'academic'::text, 'professional'::text, 'communication'::text, 'personal'::text])))",
+    "CHECK (((status = 'backlog'::text) OR (started_at IS NOT NULL)))",
+    "CHECK ((status = ANY (ARRAY['backlog'::text, 'active'::text, 'paused'::text, 'completed'::text])))",
+    "CHECK ((structure = ANY (ARRAY['structured'::text, 'exploratory'::text])))",
+    "CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 160)))",
+    "CHECK (((weekly_target_minutes IS NULL) OR ((weekly_target_minutes >= 1) AND (weekly_target_minutes <= 10080))))"
+   ]
+  },
+  "sleep_logs": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "sleep_date": {
+     "type": "date",
+     "required": true
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "required": true
+    },
+    "recovery_score": {
+     "type": "integer"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "user_id",
+     "sleep_date"
+    ]
+   ],
+   "links": [
+    {
+     "name": "sleep_logs_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((duration_minutes >= 0) AND (duration_minutes <= 1440)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((recovery_score IS NULL) OR ((recovery_score >= 0) AND (recovery_score <= 100))))"
+   ]
+  },
+  "speaking_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "practiced_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "required": true
+    },
+    "practice_type": {
+     "type": "text",
+     "required": true
+    },
+    "recording_url": {
+     "type": "text"
+    },
+    "self_evaluation": {
+     "type": "integer"
+    },
+    "feedback": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "speaking_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((duration_minutes > 0))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((practice_type = ANY (ARRAY['presentation'::text, 'storytelling'::text, 'impromptu'::text, 'conversation'::text, 'other'::text])))",
+    "CHECK (((self_evaluation IS NULL) OR ((self_evaluation >= 1) AND (self_evaluation <= 5))))"
+   ]
+  },
+  "study_sessions": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "subject_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "topic_id": {
+     "type": "uuid"
+    },
+    "started_at": {
+     "type": "timestamp with time zone",
+     "required": true
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "required": true
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "study_sessions_subject_owner_fk",
+     "columns": [
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subjects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "study_sessions_topic_owner_fk",
+     "columns": [
+      "topic_id",
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subject_topics",
+     "targetColumns": [
+      "id",
+      "subject_id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "topic_id"
+     ]
+    },
+    {
+     "name": "study_sessions_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((duration_minutes > 0))"
+   ]
+  },
+  "subject_topics": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "subject_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'planned'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "subject_id",
+     "user_id"
+    ],
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "subject_id",
+     "name"
+    ]
+   ],
+   "links": [
+    {
+     "name": "subject_topics_subject_owner_fk",
+     "columns": [
+      "subject_id",
+      "user_id"
+     ],
+     "target": "subjects",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "cascade"
+    },
+    {
+     "name": "subject_topics_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 180)))",
+    "CHECK ((status = ANY (ARRAY['planned'::text, 'learning'::text, 'review'::text, 'mastered'::text])))"
+   ]
+  },
+  "subjects": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "name": {
+     "type": "text",
+     "required": true
+    },
+    "color": {
+     "type": "text",
+     "required": true,
+     "default": "'sage'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "user_id",
+     "name"
+    ]
+   ],
+   "links": [
+    {
+     "name": "subjects_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 120)))"
+   ]
+  },
+  "tasks": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "description": {
+     "type": "text"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'todo'::text"
+    },
+    "priority": {
+     "type": "text",
+     "required": true,
+     "default": "'medium'::text"
+    },
+    "category": {
+     "type": "text"
+    },
+    "pillar": {
+     "type": "text"
+    },
+    "due_at": {
+     "type": "timestamp with time zone"
+    },
+    "estimated_minutes": {
+     "type": "integer"
+    },
+    "recurrence": {
+     "type": "jsonb"
+    },
+    "habit_id": {
+     "type": "uuid"
+    },
+    "completed_at": {
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "tasks_habit_owner_fk",
+     "columns": [
+      "habit_id",
+      "user_id"
+     ],
+     "target": "habits",
+     "targetColumns": [
+      "id",
+      "user_id"
+     ],
+     "onDelete": "set-null",
+     "cleared": [
+      "habit_id"
+     ]
+    },
+    {
+     "name": "tasks_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((estimated_minutes IS NULL) OR (estimated_minutes > 0)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((pillar IS NULL) OR (pillar = ANY (ARRAY['physical'::text, 'intellectual'::text, 'academic'::text, 'professional'::text, 'communication'::text, 'personal'::text]))))",
+    "CHECK ((priority = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text])))",
+    "CHECK (((recurrence IS NULL) OR (jsonb_typeof(recurrence) = 'object'::text)))",
+    "CHECK ((status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'done'::text, 'cancelled'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))"
+   ]
+  },
+  "videos": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "topic": {
+     "type": "text"
+    },
+    "video_url": {
+     "type": "text"
+    },
+    "duration_seconds": {
+     "type": "integer"
+    },
+    "published_at": {
+     "type": "timestamp with time zone"
+    },
+    "status": {
+     "type": "text",
+     "required": true,
+     "default": "'idea'::text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "videos_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((duration_seconds IS NULL) OR (duration_seconds > 0)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK ((status = ANY (ARRAY['idea'::text, 'scripting'::text, 'recording'::text, 'editing'::text, 'published'::text])))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))"
+   ]
+  },
+  "weekly_reviews": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "week_start": {
+     "type": "date",
+     "required": true
+    },
+    "wins": {
+     "type": "text"
+    },
+    "failures": {
+     "type": "text"
+    },
+    "blockers": {
+     "type": "text"
+    },
+    "next_priorities": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ],
+    [
+     "user_id",
+     "week_start"
+    ]
+   ],
+   "links": [
+    {
+     "name": "weekly_reviews_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))"
+   ]
+  },
+  "workouts": {
+   "columns": {
+    "id": {
+     "type": "uuid",
+     "required": true,
+     "default": "gen_random_uuid()"
+    },
+    "user_id": {
+     "type": "uuid",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "required": true
+    },
+    "performed_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "rest_day": {
+     "type": "boolean",
+     "required": true,
+     "default": "false"
+    },
+    "notes": {
+     "type": "text"
+    },
+    "created_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "updated_at": {
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    "field_times": {
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    }
+   },
+   "key": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "user_id"
+    ]
+   ],
+   "links": [
+    {
+     "name": "workouts_user_id_fkey",
+     "columns": [
+      "user_id"
+     ],
+     "target": "user",
+     "targetColumns": [
+      "id"
+     ],
+     "onDelete": "cascade"
+    }
+   ],
+   "checks": [
+    "CHECK (((NOT rest_day) OR (notes IS NOT NULL) OR (title <> ''::text)))",
+    "CHECK ((jsonb_typeof(field_times) = 'object'::text))",
+    "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 160)))"
+   ]
+  }
+ },
+ "partialUnique": []
+}

@@ -14,6 +14,8 @@ Source of truth: `supabase/migrations/`. Applied in this order (text order of ve
 | 20261128090000 | `20261128090000_harden_core_table_grants.sql` | Grants only: revokes everything from `anon` and `authenticated` on the 37 pre-M1 tables (core and Google Calendar), then grants `select, insert, update, delete` to `authenticated`. Legacy `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` deliberately unchanged. Applied to staging and production (2026-11-28). |
 | 20261222100000 | `20261222100000_complete_repeating_task.sql` | Function `lifeos_complete_repeating_task(task id, expected due time, next due time)`: marks the caller's open repeating task as done and creates the next one, both or neither (`security invoker`, not executable by `anon`). **Not applied yet**; the app works without it. |
 | 20261222110000 | `20261222110000_rls_initplan.sql` | Rewrites all 51 owner policies from `auth.uid()` to `(select auth.uid())` with the same meaning, including the Google Calendar and the four legacy tables. **Not applied yet.** |
+| 20261229130000 | `20261229130000_delete_own_account.sql` | Function `lifeos_delete_own_account()`: deletes the caller's own row in `auth.users`, and by cascade every record they own (`security definer`, no arguments, executable by `authenticated` only). **Not applied yet**; until then, deleting an account shows an error and deletes nothing. |
+| 20261229140000 | `20261229140000_field_edit_times.sql` | `field_times` (jsonb: column name → time of its last edit) and the `lifeos_field_times` trigger on the 37 tables the Android app edits. The Android app sends the time of an offline edit, so the newer edit wins even when it arrives first; other saves are stamped with the current time. **Not applied yet**; the website works without it, the Android app needs it. |
 
 ## Ownership pattern (every user-owned table)
 - `user_id uuid not null references auth.users on delete cascade`
@@ -62,6 +64,8 @@ Canonical URLs (`canonicalizeUrl` in `features/resources/resource-domain.ts`): h
 `rabbit_holes`, `rabbit_hole_resources`, `rabbit_hole_experiments`, `study_sessions` are preserved and unused by the app. `knowledge_notes` is reused by the Notes page.
 
 ## Rollback notes
+- 20261229130000: drop `lifeos_delete_own_account()`. Deleted accounts cannot be brought back, except from a database backup.
+- 20261229140000: on each of its 37 tables, drop the `lifeos_field_times` trigger, then the `field_times` column (its check goes with it); then drop `lifeos_set_field_times()`. Only the edit times are lost. The Android app stops syncing without the column.
 - 20261222110000: nothing to undo for behaviour; to restore the old text, run the same `alter policy` statements with `auth.uid()`.
 - 20261222100000: `drop function public.lifeos_complete_repeating_task(uuid, timestamptz, timestamptz);` The app falls back to two separate writes.
 - 20261126130000: drop the `resource_source_records.import_run_id` column (and its FK and index), then `import_candidates` and `import_runs`. Resources created by imports are unaffected.

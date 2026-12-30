@@ -1,6 +1,6 @@
 // Who may open which path, decided without any I/O. Pure TypeScript (node:test loads it).
 
-const PUBLIC_PATHS = new Set(['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password'])
+const PUBLIC_PATHS = new Set(['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password', '/privacy', '/delete-account'])
 const isPublicPath = (pathname: string) => PUBLIC_PATHS.has(pathname) || pathname.startsWith('/auth/')
 
 /** The landing page's own route. Signed-out visitors see it at '/', which is its only public address. */

@@ -24,7 +24,7 @@ test('only an answer from the sign-in service counts as signed out', () => {
 })
 
 const PRIVATE = ['/tasks', '/welcomes', '/welcome/extra', '/settings/export', '/library/import', '/loginx', '/sign-up/extra', '/authx', '/anything']
-const PUBLIC = ['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password', '/auth/callback', '/auth/error']
+const PUBLIC = ['/login', '/sign-up', '/sign-up-success', '/forgot-password', '/update-password', '/privacy', '/delete-account', '/auth/callback', '/auth/error']
 
 test('a private page is never let through without a confirmed user', () => {
   for (const pathname of PRIVATE) {
