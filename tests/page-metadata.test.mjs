@@ -38,3 +38,13 @@ test('every page with another name in the simpler layout says so in the tab', ()
   })
   assert.deepEqual(wrong, [])
 })
+
+test('no page has a fixed heading that differs from its name in the simpler layout', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const headings = [...new Set(studentPages().map(({ href }) => href))].filter((href) => href !== '/').flatMap((href) => {
+    const components = [...read(`app${href}/page.tsx`).matchAll(/from '@\/(features\/[\w-]+\/components\/[\w-]+)'/g)]
+    return components.flatMap(([, path]) => [...read(`${path}.tsx`).matchAll(/<h1>([^<{]+)<\/h1>/g)].map(([, heading]) => ({ href, heading })))
+  })
+  assert.ok(headings.length > 0)
+  assert.deepEqual(headings.filter(({ href, heading }) => heading !== studentPageLabel(href)), [])
+})

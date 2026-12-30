@@ -4,6 +4,7 @@ import { FocusStart } from '@/features/focus/components/focus-start'
 import type { FocusStartData } from '@/features/focus/focus-service'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { logSessionAction, purgeSessionAction, restoreSessionAction } from '../learning-actions'
 import { SESSION_TYPE_LABELS, formatDuration, restoreDeadline } from '../learning-domain'
@@ -26,7 +27,7 @@ export function LearningLog({ data, focus, timeZone, notice, undoId }: LearningL
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Learning log</h1>
+          <h1><PageName classic="Learning log" /></h1>
           <StatLine parts={[`${formatDuration(data.week.minutes)} this week`, plural(data.week.sessions, 'session'), `${data.week.activeDays} / 7 active days`]} />
         </div>
       </header>

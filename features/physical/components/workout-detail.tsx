@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { addExerciseAction, addSetAction, deleteExerciseAction, deletePhysicalEntryAction, deleteSetAction } from '../physical-actions'
 import { PHYSICAL_LIMITS, formatNumber } from '../physical-domain'
@@ -18,7 +19,7 @@ export function WorkoutDetail({ data, timeZone, notice }: { data: Detail; timeZo
   const totalSets = exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   return (
     <div className={styles.page}>
-      <Link href="/physical" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Physical</Link>
+      <Link href="/physical" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> <PageName classic="Physical" /></Link>
       <header className={styles.hero}>
         <div>
           <p className={styles.kicker}>Workout · {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {totalSets} {totalSets === 1 ? 'set' : 'sets'}</p>

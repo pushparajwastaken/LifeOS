@@ -8,6 +8,7 @@ import a from '@/features/analytics/analytics.module.css'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { deletePhysicalEntryAction, logBodyAction, logRunAction, logSleepAction, logWorkoutAction } from '../physical-actions'
 import { MEASUREMENT_FIELDS, PHYSICAL_LIMITS, describeMeasurements, formatClock, formatNumber, formatPace } from '../physical-domain'
@@ -79,7 +80,7 @@ export function PhysicalOverview({ data, today, timeZone, nowTime, notice }: Pro
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Physical</h1>
+          <h1><PageName classic="Physical" /></h1>
           <StatLine parts={[`${plural(thisWeek.workouts, 'workout')} this week`, `${formatNumber(thisWeek.km)} km run`, thisWeek.sleepAverage === null ? null : `${formatNumber(thisWeek.sleepAverage)} h sleep on average`]} />
         </div>
       </header>

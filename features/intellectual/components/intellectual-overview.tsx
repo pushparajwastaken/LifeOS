@@ -10,6 +10,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { createBookAction, deleteReadingAction, logReadingAction, setBookStatusAction } from '../intellectual-actions'
 import { BOOK_LIMITS, BOOK_STATUSES, BOOK_STATUS_LABELS, type BookStatus } from '../intellectual-domain'
@@ -53,7 +54,7 @@ export function IntellectualOverview({ data, filter, today, notice }: { data: Da
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Intellectual</h1>
+          <h1><PageName classic="Intellectual" /></h1>
           <StatLine parts={[`${plural(data.thisWeek.pages, 'page')} this week`, `${reading.length} reading now`, `${data.finishedThisYear} finished this year`]} />
         </div>
         <div className={styles.inlineForm}>

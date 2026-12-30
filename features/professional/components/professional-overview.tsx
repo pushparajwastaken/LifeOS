@@ -11,6 +11,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { createProjectAction, deleteProfessionalEntryAction, logCodingAction, logDsaAction, logShippedAction } from '../professional-actions'
 import { DSA_DIFFICULTIES, DSA_OUTCOMES, DSA_OUTCOME_LABELS, PROFESSIONAL_LIMITS, PROJECT_STATUSES, PROJECT_STATUS_LABELS, type DsaOutcome, type ProjectStatus } from '../professional-domain'
@@ -54,7 +55,7 @@ export function ProfessionalOverview({ data, filter, today, timeZone, nowTime, n
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Professional</h1>
+          <h1><PageName classic="Professional" /></h1>
           <StatLine parts={[plural(counts.active, 'active project'), `${formatMinutes(data.thisWeek.codingMinutes)} building this week`, `${data.thisWeek.shipped} shipped`]} />
         </div>
       </header>

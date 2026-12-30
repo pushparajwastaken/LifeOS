@@ -8,6 +8,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import {
   addMilestoneAction, addProjectTaskAction, deleteMilestoneAction, deleteProjectAction, deleteProjectTaskAction,
@@ -33,7 +34,7 @@ export function ProjectDetail({ data, today, timeZone, nowTime, notice }: { data
   const doneTasks = data.tasks.filter((task) => task.status === 'done')
   return (
     <div className={styles.page}>
-      <Link href="/professional" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Professional</Link>
+      <Link href="/professional" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> <PageName classic="Professional" /></Link>
       <header className={styles.hero}>
         <div>
           <p className={styles.kicker}>Project · {PROJECT_STATUS_LABELS[project.status]}</p>

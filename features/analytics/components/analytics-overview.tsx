@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import a from '../analytics.module.css'
 import {
@@ -128,7 +129,7 @@ export function AnalyticsOverview({ data }: { data: AnalyticsData }) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Analytics</h1>
+          <h1><PageName classic="Analytics" /></h1>
           <p className={styles.heroCopy}>Five separate views of the last 12 weeks. They are never combined into one number. &ldquo;Right now&rdquo; figures describe today only; the charts count events. A blank week means there was nothing to measure, not zero. Where there is enough history, the last full week is compared with the four weeks before it.</p>
           <p className={styles.itemMeta}>Weeks run Monday to Sunday, {data.timeZone.replaceAll('_', ' ')} time.</p>
           <Link href="/analytics/study" className={styles.subtleLink}>Study insights: days, subjects and usual times</Link>

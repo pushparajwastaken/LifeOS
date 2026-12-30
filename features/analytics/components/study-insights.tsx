@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -261,7 +262,7 @@ export function StudyInsights({ data }: { data: StudyInsightsData }) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <Link href="/analytics" className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> Analytics</Link>
+          <Link href="/analytics" className={styles.subtleLink}><ChevronLeft size={16} aria-hidden="true" /> <PageName classic="Analytics" /></Link>
           <h1>Study insights</h1>
           <p className={styles.heroCopy}>When and how long you studied, from your learning log.</p>
           <p className={styles.itemMeta}>Weeks run Monday to Sunday, {data.timeZone.replaceAll('_', ' ')} time. A session across midnight counts on the day it started.</p>

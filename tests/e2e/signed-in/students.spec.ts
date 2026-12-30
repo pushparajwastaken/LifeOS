@@ -196,7 +196,11 @@ test('the four places, Add, search and More tools work on a computer and a phone
 
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(bottomBar(page).getByRole('link')).toHaveText(PLACES)
-  for (const [path, name] of [['/', 'Today'], ['/calendar', /\d{4}$/], ['/academic', 'Subjects'], ['/you', 'You'], ['/you/tools', 'More tools']] as const) {
+  const pages = [
+    ['/', 'Today'], ['/calendar', /\d{4}$/], ['/academic', 'Subjects'], ['/you', 'You'], ['/you/tools', 'More tools'], ['/tasks', 'All to-dos'], ['/learning', 'Study history'],
+    ['/analytics', 'Detailed charts'], ['/intellectual', 'Reading'], ['/physical', 'Fitness'], ['/professional', 'Projects'], ['/communication', 'Speaking'],
+  ] as const
+  for (const [path, name] of pages) {
     await page.goto(path)
     await expect(heading(page, name)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0)

@@ -39,7 +39,7 @@ node --test tests/*.test.mjs
 | `route-decision.test.mjs`, `proxy-session.test.mjs` | Who may open which path, including who sees the landing page at `/`; an unreachable sign-in service gives 503, never access or a sign-out; `next` accepts only LifeOS paths |
 | `landing-preview.test.mjs` | The working sample of Home on the landing page: finishing tasks, habits and undo, starting again |
 | `student-preview.test.mjs` | The sample day on the students' landing page (timer, ticking off, starting again), and that the page follows the default layout. `tests/e2e/signed-out/landing.spec.ts` tests the landing page of the current default and skips the other one's sample |
-| `page-metadata.test.mjs` | The browser tab shows a page's name in the current layout, on every page where the two layouts differ |
+| `page-metadata.test.mjs` | The browser tab and the heading show a page's name in the current layout, on every page where the two layouts differ |
 | `suggestion-domain.test.mjs` | When a new account sees the first question and when Today suggests a habit; saving both answers |
 | `site-url.test.mjs` | The public address used in the sitemap and link previews, and its fallbacks |
 | `password-update.test.mjs` | Setting a new password from a recovery link: an unreachable sign-in service asks to try again and keeps the link; a saved password or a refused session ends it and really clears the browser's recovery cookie |

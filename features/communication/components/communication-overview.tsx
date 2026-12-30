@@ -8,6 +8,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { addVideoAction, deleteSpeakingAction, deleteVideoAction, logSpeakingAction, moveVideoAction, updateVideoAction } from '../communication-actions'
 import { COMMUNICATION_LIMITS, PRACTICE_TYPES, PRACTICE_TYPE_LABELS, VIDEO_STATUSES, VIDEO_STATUS_LABELS, adjacentStage } from '../communication-domain'
@@ -59,7 +60,7 @@ export function CommunicationOverview({ data, today, timeZone, nowTime, notice }
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Communication</h1>
+          <h1><PageName classic="Communication" /></h1>
           <StatLine parts={[`${formatMinutes(data.thisWeek.minutes)} practice this week`, data.ratingFourWeeks === null ? null : `rated ${data.ratingFourWeeks} / 5 lately`, plural(data.videos.length - published, 'video') + ' in progress']} />
         </div>
       </header>

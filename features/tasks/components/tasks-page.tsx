@@ -11,6 +11,7 @@ import type { SubjectOption } from '@/features/academic/subject-options'
 import { formatDuration } from '@/features/learning/learning-domain'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import t from '../tasks.module.css'
 import { createTaskPageAction, deleteTaskAction, setTaskStatusAction, updateTaskAction } from '../task-actions'
@@ -173,7 +174,7 @@ export function TasksPage({ data, subjects, newSubjectId, filters, today, timeZo
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1>Tasks</h1>
+          <h1><PageName classic="Tasks" /></h1>
           <StatLine parts={[`${data.counts.open} open`, `${data.counts.done} done`]} title={`Due dates use your profile timezone (${timeZone}).`} />
         </div>
       </header>

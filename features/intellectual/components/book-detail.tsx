@@ -7,6 +7,7 @@ import { formatMinutes, plural } from '@/features/pillars/pillar-domain'
 import { IconSubmitButton } from '@/features/quests/components/icon-submit-button'
 import { SubmitButton } from '@/features/quests/components/submit-button'
 import { resolveNotice } from '@/features/quests/quest-notices'
+import { PageName } from '@/components/layout/page-name'
 import styles from '@/components/layout/page.module.css'
 import { deleteBookAction, deleteReadingAction, linkNoteToBookAction, logReadingAction, setBookStatusAction, unlinkNoteFromBookAction, updateBookAction } from '../intellectual-actions'
 import { BOOK_LIMITS, BOOK_STATUSES, BOOK_STATUS_LABELS } from '../intellectual-domain'
@@ -26,7 +27,7 @@ export function BookDetail({ data, today, notice }: { data: Detail; today: strin
   const message = resolveNotice(notice)
   return (
     <div className={styles.page}>
-      <Link href="/intellectual" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> Intellectual</Link>
+      <Link href="/intellectual" className={styles.subtleLink}><ArrowLeft size={14} aria-hidden="true" /> <PageName classic="Intellectual" /></Link>
       <header className={styles.hero}>
         <div>
           <p className={styles.kicker}>Book · {BOOK_STATUS_LABELS[book.status]}</p>
