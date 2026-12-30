@@ -3,7 +3,7 @@ import test from 'node:test'
 import { load, runAction } from './helpers/app-modules.mjs'
 import { fakeSupabase } from './helpers/fake-supabase.mjs'
 
-const { startFocusAction, startTaskFocusAction, loadFocusAction, setFocusRunningAction, finishFocusAction, discardFocusAction } = await load('features/focus/focus-actions.ts')
+const { startFocusAction, startTaskFocusAction, startQuickFocusAction, loadFocusAction, setFocusRunningAction, finishFocusAction, discardFocusAction } = await load('features/focus/focus-actions.ts')
 const { setSessionSubjectAction } = await load('features/focus/session-subject-actions.ts')
 const { getFocusStartData, readFocusTimer } = await load('features/focus/focus-service.ts')
 
@@ -202,6 +202,24 @@ test('starting while a timer runs shows that timer', async () => {
   assert.match(reply.text, /already running/)
 })
 
+test('the timer starts without being told what it is for', async () => {
+  const db = withTasks()
+  const reply = await call(startQuickFocusAction, db)
+  assert.deepEqual([reply.status, reply.snapshot.timer.id], ['started', TIMER])
+  assert.deepEqual(rpcCalls(db).map(({ name, values }) => [name, values]), [['lifeos_focus_start', {
+    p_kind: 'study', p_subject_id: null, p_quest_id: null, p_project_id: null, p_topic: null, p_session_type: 'study',
+    p_mode: 'stopwatch', p_focus_minutes: 25, p_break_minutes: 5, p_earlier_minutes: 0,
+  }]])
+})
+
+test('a quick start never replaces a running timer, and says when it failed', async () => {
+  const running = await call(startQuickFocusAction, withTasks([timerRow({ topic: 'Integrals' })]))
+  assert.deepEqual([running.status, running.snapshot.timer.topic], ['already_running', 'Integrals'])
+  const db = withTasks()
+  db.fail({ operation: 'rpc' })
+  assert.equal((await call(startQuickFocusAction, db)).status, 'failed')
+})
+
 test('a start that failed says so', async () => {
   for (const failure of [{ operation: 'rpc' }, { table: 'tasks' }]) {
     const db = withTasks()
@@ -210,19 +228,18 @@ test('a start that failed says so', async () => {
   }
 })
 
-const savedSession = (values, input = {}) => {
+const savedSession = (values) => {
   const db = finishWith({ status: 'saved', minutes: 12, session_id: QUEST })
   db.tables.active_learning_sessions = [{ id: QUEST, user_id: 'user-1', topic: 'Biology essay', subject_id: null, quest_id: null, ...values }]
-  return call(finishFocusAction, db, { timerId: TIMER, ask: true, ...input })
+  return call(finishFocusAction, db, { timerId: TIMER })
 }
 
-test('the subject is asked only when wanted, and only for a study session that belongs to nothing', async () => {
+test('the subject is asked only for a study session that belongs to nothing', async () => {
   const { question } = await savedSession()
   assert.deepEqual([question.sessionId, question.subjects.map(({ id: subject }) => subject), question.guess], [QUEST, [SUBJECT], { id: null, name: 'Biology' }])
   assert.deepEqual((await savedSession({ topic: 'maths homework' })).question.guess, { id: SUBJECT, name: 'Maths' })
-  assert.equal((await savedSession({ topic: 'homework' })).question.guess, null)
+  for (const topic of ['homework', 'Focus session']) assert.equal((await savedSession({ topic })).question.guess, null)
   for (const values of [{ subject_id: SUBJECT }, { quest_id: QUEST }, { user_id: 'user-2' }]) assert.equal((await savedSession(values)).question, null)
-  assert.equal((await savedSession({}, { ask: false })).question, undefined)
 })
 
 const answerQuestion = (db, input) => call(setSessionSubjectAction, db, { sessionId: QUEST, ...input })

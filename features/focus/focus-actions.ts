@@ -63,33 +63,43 @@ export async function startTaskFocusAction(input: { taskId: string }): Promise<F
   const parsed = startTaskInputSchema.safeParse(input)
   if (!parsed.success) return answer('failed', 'focus-invalid')
   const session = await getCommandSession()
-  if (!session.ok) {
-    return failed(session.reason === 'signed-out'
-      ? 'You are signed out, so the timer did not start. Sign in from another tab, then try again.'
-      : 'Could not check that you are signed in, so the timer did not start. Try again.')
-  }
+  if (!session.ok) return notStarted(session)
   const { supabase, userId } = session
   const { data: task, error } = await supabase.from('tasks').select('title,subject_id').eq('id', parsed.data.taskId).eq('user_id', userId).maybeSingle()
   if (error) return answer('failed', 'save-failed')
   if (!task) return answer('failed', 'record-not-found')
-  const { data: timerId, error: startError } = await supabase.rpc('lifeos_focus_start', {
+  return startStopwatch(session, task.subject_id, String(task.title).slice(0, FOCUS_LIMITS.topic).trim())
+}
+
+/** Starts the timer from the top bar without asking what it is for. The subject is asked after the stop. */
+export async function startQuickFocusAction(): Promise<FocusReply> {
+  const session = await getCommandSession()
+  return session.ok ? startStopwatch(session, null, null) : notStarted(session)
+}
+
+type SignedIn = Extract<CommandSession, { ok: true }>
+
+const notStarted = ({ reason }: Extract<CommandSession, { ok: false }>) => failed(reason === 'signed-out'
+  ? 'You are signed out, so the timer did not start. Sign in from another tab, then try again.'
+  : 'Could not check that you are signed in, so the timer did not start. Try again.')
+
+async function startStopwatch({ supabase, userId }: SignedIn, subjectId: string | null, topic: string | null): Promise<FocusReply> {
+  const { data: timerId, error } = await supabase.rpc('lifeos_focus_start', {
     p_kind: 'study',
-    p_subject_id: task.subject_id,
+    p_subject_id: subjectId,
     p_quest_id: null,
     p_project_id: null,
-    p_topic: String(task.title).slice(0, FOCUS_LIMITS.topic).trim(),
+    p_topic: topic,
     p_session_type: 'study',
     p_mode: 'stopwatch',
     p_focus_minutes: FOCUS_DEFAULTS.focus,
     p_break_minutes: FOCUS_DEFAULTS.break,
     p_earlier_minutes: 0,
   })
-  if (startError) return answer('failed', 'save-failed')
+  if (error) return answer('failed', 'save-failed')
   const snapshot = await readFocusTimer(supabase, userId)
   return timerId ? answer('started', 'focus-started', snapshot) : answer('already_running', 'focus-already-running', snapshot)
 }
-
-type SignedIn = Extract<CommandSession, { ok: true }>
 
 const answer = (status: FocusReply['status'], notice: string, snapshot: FocusSnapshot | null = null, minutes: number | null = null): FocusReply =>
   ({ status, text: resolveNotice(notice)?.text ?? '', minutes, snapshot })
@@ -135,7 +145,7 @@ async function subjectQuestion({ supabase, userId }: SignedIn, sessionId: string
 }
 
 /** Stops the timer and saves it. `minutes` is the real length, once the user has confirmed it. */
-export async function finishFocusAction(input: { timerId: string; minutes?: number | null; ask?: boolean }): Promise<FocusReply> {
+export async function finishFocusAction(input: { timerId: string; minutes?: number | null }): Promise<FocusReply> {
   const parsed = finishInputSchema.safeParse(input)
   if (!parsed.success) return answer('failed', 'focus-invalid')
   return signedIn(async (session) => {
@@ -149,7 +159,7 @@ export async function finishFocusAction(input: { timerId: string; minutes?: numb
         revalidatePath('/')
         return {
           ...answer('saved', 'focus-saved', noTimer(), result.minutes ?? null),
-          ...(parsed.data.ask && result.session_id ? { question: await subjectQuestion(session, result.session_id) } : {}),
+          ...(result.session_id ? { question: await subjectQuestion(session, result.session_id) } : {}),
         }
       case 'missing': return missing(session)
       case 'too_short': return answer('too_short', 'focus-too-short', await readFocusTimer(session.supabase, session.userId))

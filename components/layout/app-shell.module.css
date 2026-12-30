@@ -103,6 +103,34 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
 .sidebarBottom { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--foreground); }
 .userName { overflow: hidden; margin: 0 0 4px; padding: 0 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The simpler layout's name button, and the menu it opens above itself. */
+.accountButton {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accountButton:hover, .accountButton[data-popup-open] { background: var(--accent); }
+.accountButton svg { flex: none; }
+.accountName { overflow: hidden; min-width: 0; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+.accountPositioner { z-index: 30; width: var(--anchor-width); }
+.accountPopup { padding: 4px; border: 2px solid var(--foreground); border-radius: var(--radius); background: var(--card); }
+.accountPopup:focus { outline: none; }
+.accountPopup .navLink { min-height: 44px; cursor: pointer; }
+.accountPopup .navLink[data-highlighted] { background: var(--accent); }
+
 /* ---- Top bar ---- */
 
 .column { min-height: 100vh; margin-left: 232px; }
@@ -180,6 +208,7 @@ summary.groupLabel:hover { color: var(--foreground); background: var(--accent); 
   .topbar { height: calc(60px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0; }
   .topbarBrand { display: inline-flex; min-height: 44px; align-items: center; font-size: 22px; }
   .topbarTitle, .commandSlot { display: none; }
+  .topbarActions { gap: 10px; }
   .themeButton { width: 44px; height: 44px; }
   .main { padding: 24px 16px 40px; }
 

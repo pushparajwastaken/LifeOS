@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Download, LogOut } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { buttonVariants } from '@/components/ui/button'
@@ -56,7 +57,9 @@ export function AccountSettings({ displayName, timeZone, email, notice }: Props)
         <dl className={styles.factList}>
           <dt>Email</dt><dd>{email || 'Not available'}</dd>
         </dl>
+        <p className={styles.description}>To change your password, we email you a link to choose a new one.</p>
         <form action={signOutAction} className={styles.inlineForm}>
+          <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href="/forgot-password">Change password</Link>
           <SubmitButton variant="outline" size="sm" pendingLabel="Signing out…"><LogOut size={14} aria-hidden="true" /> Sign out</SubmitButton>
         </form>
         <p className={styles.description}>Changing your email or deleting your account is not available in the app yet. Your data export below works at any time.</p>

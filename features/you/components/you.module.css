@@ -7,4 +7,5 @@
 .name { display: block; font-weight: 600; }
 .link:hover .name { text-decoration: underline; text-underline-offset: 3px; }
 .about { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: 14px; }
+.email { overflow-wrap: anywhere; }
 .total { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.2; }

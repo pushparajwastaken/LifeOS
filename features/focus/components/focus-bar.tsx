@@ -5,7 +5,6 @@ import { Pause, Play, Square, X } from 'lucide-react'
 import { useEffect, useId, useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDuration } from '@/features/learning/learning-domain'
-import { useLayout } from '@/features/settings/components/layout-store'
 import { discardFocusAction, finishFocusAction, setFocusRunningAction } from '../focus-actions'
 import type { FocusStep } from '../focus-control'
 import { elapsedSeconds, focusSeconds, formatClock, phaseAt, timerLabel, type FocusTimer } from '../focus-domain'
@@ -18,8 +17,7 @@ const RETURN_READING_AGE_MS = 10_000
 
 const LOGS = { study: { href: '/learning', label: 'Open learning log' }, work: { href: '/professional', label: 'Open project time' } }
 
-/** `ask`: the simpler layout asks for the subject of a session without one. */
-const stop = (timer: FocusTimer, ask: boolean, minutes: number | null = null) => runFocusAction('finish', () => finishFocusAction({ timerId: timer.id, minutes, ask }), minutes)
+const stop = (timer: FocusTimer, minutes: number | null = null) => runFocusAction('finish', () => finishFocusAction({ timerId: timer.id, minutes }), minutes)
 const discard = (timer: FocusTimer) => runFocusAction('discard', () => discardFocusAction({ timerId: timer.id }))
 
 /**
@@ -29,7 +27,6 @@ const discard = (timer: FocusTimer) => runFocusAction('discard', () => discardFo
 export function FocusBar({ userEmail }: { userEmail?: string }) {
   const { state, epoch } = useFocus()
   const { timer, busy, step, clockOffset } = state
-  const ask = useLayout() === 'students'
   const signedIn = Boolean(userEmail)
   const stopButton = useRef<HTMLButtonElement>(null)
 
@@ -57,6 +54,15 @@ export function FocusBar({ userEmail }: { userEmail?: string }) {
     shownStep.current = step
   }, [step])
 
+  // The start button in the top bar goes away once the timer runs, which would leave the keyboard nowhere. Not to the
+  // Stop button: a second press of the same key must not stop what the first one started.
+  const bar = useRef<HTMLElement>(null)
+  const wasBusy = useRef(busy)
+  useEffect(() => {
+    if (wasBusy.current === 'start' && timer && document.activeElement === document.body) bar.current?.focus({ preventScroll: true })
+    wasBusy.current = busy
+  }, [busy, timer])
+
   if (!timer && !step) return null
 
   function close() {
@@ -66,7 +72,7 @@ export function FocusBar({ userEmail }: { userEmail?: string }) {
   }
 
   return (
-    <section className={styles.bar} aria-label="Focus timer">
+    <section ref={bar} className={styles.bar} aria-label="Focus timer" tabIndex={-1}>
       {timer ? (
         <div className={styles.row}>
           <TimerFace timer={timer} clockOffset={clockOffset} />
@@ -78,14 +84,14 @@ export function FocusBar({ userEmail }: { userEmail?: string }) {
               {timer.runningSince ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
               <span className={styles.controlText}>{timer.runningSince ? 'Pause' : 'Continue'}</span>
             </button>
-            <button ref={stopButton} type="button" className={styles.control} data-main="" aria-disabled={busy !== null} onClick={() => void stop(timer, ask)}>
+            <button ref={stopButton} type="button" className={styles.control} data-main="" aria-disabled={busy !== null} onClick={() => void stop(timer)}>
               <Square size={16} fill="currentColor" aria-hidden="true" />
               <span className={styles.controlText}>{busy === 'finish' ? 'Saving…' : 'Stop'}</span>
             </button>
           </div>
         </div>
       ) : null}
-      {step ? <Step box={stepBox} step={step} timer={timer} ask={ask} busy={busy !== null} onClose={close} /> : null}
+      {step ? <Step box={stepBox} step={step} timer={timer} busy={busy !== null} onClose={close} /> : null}
     </section>
   )
 }
@@ -110,7 +116,7 @@ function TimerFace({ timer, clockOffset }: { timer: FocusTimer; clockOffset: num
   )
 }
 
-type StepProps = { step: FocusStep; timer: FocusTimer | null; ask: boolean; busy: boolean; onClose: () => void }
+type StepProps = { step: FocusStep; timer: FocusTimer | null; busy: boolean; onClose: () => void }
 
 function stepText(step: FocusStep): string {
   if (step.type === 'subject') return `${step.minutes ? formatDuration(step.minutes) : 'Time'} saved. Which subject was that?`
@@ -130,7 +136,7 @@ function Step({ box, ...props }: StepProps & { box: RefObject<HTMLDivElement | n
   )
 }
 
-function StepActions({ step, timer, ask, busy, onClose }: StepProps) {
+function StepActions({ step, timer, busy, onClose }: StepProps) {
   if (step.type === 'subject') return <SubjectQuestion key={step.question.sessionId} question={step.question} timerId={step.timerId} onSkip={onClose} />
   if (step.type === 'message' || !timer) {
     const log = step.type === 'message' && step.saved ? LOGS[step.saved.kind] : null
@@ -141,7 +147,7 @@ function StepActions({ step, timer, ask, busy, onClose }: StepProps) {
       </div>
     )
   }
-  if (step.type === 'confirm-length') return <LengthForm timer={timer} max={step.max} ask={ask} busy={busy} onClose={onClose} />
+  if (step.type === 'confirm-length') return <LengthForm timer={timer} max={step.max} busy={busy} onClose={onClose} />
   if (step.type === 'too-short') {
     return (
       <div className={styles.stepActions}>
@@ -152,7 +158,7 @@ function StepActions({ step, timer, ask, busy, onClose }: StepProps) {
   }
   return (
     <div className={styles.stepActions}>
-      <StepButton busy={busy} onClick={() => void stop(timer, ask, step.minutes)}>Try again</StepButton>
+      <StepButton busy={busy} onClick={() => void stop(timer, step.minutes)}>Try again</StepButton>
       <StepButton onClick={onClose}>Not now</StepButton>
     </div>
   )
@@ -163,13 +169,13 @@ function StepButton({ busy = false, onClick, children }: { busy?: boolean; onCli
   return <Button variant="outline" size="sm" aria-disabled={busy} onClick={busy ? undefined : onClick}>{children}</Button>
 }
 
-function LengthForm({ timer, max, ask, busy, onClose }: { timer: FocusTimer; max: number; ask: boolean; busy: boolean; onClose: () => void }) {
+function LengthForm({ timer, max, busy, onClose }: { timer: FocusTimer; max: number; busy: boolean; onClose: () => void }) {
   const inputId = useId()
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const minutes = Number(new FormData(event.currentTarget).get('minutes'))
-    if (!busy && Number.isInteger(minutes) && minutes > 0) void stop(timer, ask, minutes)
+    if (!busy && Number.isInteger(minutes) && minutes > 0) void stop(timer, minutes)
   }
 
   return (

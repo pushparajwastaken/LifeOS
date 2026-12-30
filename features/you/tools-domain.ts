@@ -22,7 +22,14 @@ export function sortTools(tools: readonly Tool[], used: ReadonlySet<string>): { 
 export type YouLink = { label: string; href: string; about: string }
 export type YouSection = { id: string; heading: string; links: readonly YouLink[] }
 
+/** Comes first on the You page, which adds the email address and Sign out. */
+export const ACCOUNT_SECTION: YouSection = {
+  id: 'account', heading: 'Your account',
+  links: [{ label: 'Settings', href: '/settings', about: 'Your name, password, timezone, sharing, layout and data.' }],
+}
+
 export const YOU_SECTIONS: readonly YouSection[] = [
+  ACCOUNT_SECTION,
   {
     id: 'progress', heading: 'Your progress',
     links: [
@@ -42,7 +49,6 @@ export const YOU_SECTIONS: readonly YouSection[] = [
     id: 'more', heading: 'More',
     links: [
       { label: 'More tools', href: '/you/tools', about: 'Goals, notes, habits, reading, fitness and others.' },
-      { label: 'Settings', href: '/settings', about: 'Your name, timezone, sharing, layout and data.' },
     ],
   },
 ]

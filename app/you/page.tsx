@@ -14,7 +14,7 @@ export default async function Page() {
   const study = await getStudyInsights(session.supabase, session.userId, session.timeZone, {}).catch(() => null)
   return (
     <AppShell userName={session.userName} userEmail={session.userEmail} layout={session.layout}>
-      <YouPage userName={session.userName} pace={study?.pace ?? null} />
+      <YouPage userName={session.userName} userEmail={session.userEmail} pace={study?.pace ?? null} />
     </AppShell>
   )
 }

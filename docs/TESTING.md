@@ -147,5 +147,5 @@ Run the dev server with a temporary, gitignored `.env.local` pointing at staging
 
 ## Not yet automated
 - The browser and integration tests are not part of CI; they need a database and are run by hand.
-- No automated browser test uses the timer, exams, groups, the leaderboard or Study insights while signed in. Their rules are unit tested, and the signed-out tests check that their pages need a sign-in.
+- No automated browser test uses Pomodoro or work timers, groups, the leaderboard or Study insights while signed in. Their rules are unit tested, and the signed-out tests check that their pages need a sign-in.
 - Nothing runs automatically against Neon.

@@ -73,7 +73,7 @@ The classic layout has a menu with every page. The simpler one, for students, ha
 | Today | `features/today/` | Home in the simpler layout: one thing to do first, then the rest of today in one list |
 | First visit, suggestion | `features/today/suggestion-domain.ts`, `welcome-actions.ts` | An account with no records sees one question, without the menu, until it adds something or skips. After the first finished to-do, Today suggests a habit once. Both answers are kept in `profiles.preferences`; a failed read never shows the question |
 | Add | `features/add/` | One text box. Fixed word rules in `add-domain.ts` suggest a to-do, exam, habit or note; the user sees the suggestion and can change it before saving |
-| You and More tools | `features/you/` | Progress, friends and settings; the other tools, with those in use first |
+| You and More tools | `features/you/` | Account (Settings, Sign out), progress and friends; the other tools, with those in use first. On wide screens the name at the bottom of the sidebar opens Settings and Sign out too (`components/layout/account-menu.tsx`) |
 | Subject question | `features/focus/session-subject-actions.ts` | After a stop, asks for the subject of a session without one. The session is saved before the question appears, so skipping loses nothing |
 
 ## Study features
@@ -81,7 +81,7 @@ How they fit together: the timer writes ordinary sessions, so the learning log, 
 
 | Feature | Code | Pages | Notes |
 |---|---|---|---|
-| Focus timer | `features/focus/` | Start on `/learning`; bar on every signed-in page | One timer per user, kept in the database, so any device can pause or stop it and a closed browser loses nothing. The display counts from the saved start time; Pomodoro phases follow from the elapsed time. Study time becomes a learning session, work time a coding session |
+| Focus timer | `features/focus/` | "Start timer" in the top bar of every signed-in page (one tap, nothing to fill in; the subject is asked after the stop); all options on `/learning`; bar on every signed-in page | One timer per user, kept in the database, so any device can pause or stop it and a closed browser loses nothing. The display counts from the saved start time; Pomodoro phases follow from the elapsed time. Study time becomes a learning session, work time a coding session |
 | Day timeline | `features/planner/timeline-*`, `block-actions.ts` | `/planner?view=timeline` | Planned blocks, tasks with a time of day and learning sessions. Blocks can repeat on weekdays; one day can be skipped |
 | Study insights | `features/analytics/study-*` | `/analytics/study` | Reads only; rules in ANALYTICS_METRICS.md |
 | Exams | `features/academic/exam-*` | `/academic`; the next one on Home | A result is an ordinary assessment that takes the exam's id, so saving twice never adds a second one |

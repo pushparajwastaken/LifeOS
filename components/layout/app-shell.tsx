@@ -33,10 +33,12 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useState } from 'react'
 import { signOutAction } from '@/app/auth/actions'
 import { FocusBar } from '@/features/focus/components/focus-bar'
+import { QuickStart } from '@/features/focus/components/quick-start'
 import { CommandButton, PageOwner } from '@/features/quick-add/components/command-button'
 import { DeviceTimeZone } from '@/features/settings/components/device-timezone'
 import { useLayout } from '@/features/settings/components/layout-store'
 import type { Layout } from '@/features/settings/preferences-domain'
+import { AccountMenu } from './account-menu'
 import styles from './app-shell.module.css'
 import { Logo } from './logo'
 import { MOBILE_LINKS, MOBILE_MORE_GROUPS, NAV_GROUPS, SETTINGS_LINK, groupHasActive, linkIsActive, pageLabel, type NavLink } from './nav-links'
@@ -182,7 +184,7 @@ export function AppShell({ children, userName, userEmail, layout: given, bare = 
             <SignOutButton />
           </div>
         ) : null}
-        {students && userName ? <div className={styles.sidebarBottom}><p className={styles.userName} title={userName}>{userName}</p></div> : null}
+        {students && userName ? <div className={styles.sidebarBottom}><AccountMenu userName={userName} /></div> : null}
       </aside>}
 
       <div className={styles.column}>
@@ -190,6 +192,7 @@ export function AppShell({ children, userName, userEmail, layout: given, bare = 
           <Link href="/" className={styles.topbarBrand} aria-label="LifeOS home"><Logo /></Link>
           <p className={styles.topbarTitle}>{students ? studentPageLabel(pathname) : pageLabel(pathname)}</p>
           <div className={styles.topbarActions}>
+            {bare ? null : <QuickStart />}
             {/* Wide screens; in the simpler layout phones too. Otherwise CSS shows only one of the two buttons at a time. */}
             {bare ? <PageOwner userEmail={userEmail} /> : <div className={students ? styles.searchSlot : styles.commandSlot}><CommandButton userEmail={userEmail} label={students ? 'Search' : undefined} /></div>}
             <ThemeButton />

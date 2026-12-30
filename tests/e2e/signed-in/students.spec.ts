@@ -140,7 +140,7 @@ test('stopping asks for the subject, and one tap makes it', async ({ page }) => 
   await page.locator('summary').filter({ hasText: /start focus timer/i }).click()
   await page.locator('#focus-topic').fill('Biology essay')
   await page.getByLabel(/i started earlier/i).fill('12')
-  await page.getByRole('button', { name: /^start timer$/i }).click()
+  await page.getByRole('main').getByRole('button', { name: /^start timer$/i }).click()
   await timer(page).getByRole('button', { name: /^stop$/i }).click()
   await expect(timer(page)).toContainText('12 min saved. Which subject was that?')
 
@@ -156,6 +156,26 @@ test('stopping asks for the subject, and one tap makes it', async ({ page }) => 
   await expect(heading(page, 'Subjects')).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: /biology/i }).first().click()
   await expect(page.getByRole('region', { name: /^study time/i })).toContainText('Biology essay')
+})
+
+test('one tap starts the timer from any page, on a phone too', async ({ page }) => {
+  await newStudent(page, 'quick')
+  const start = page.getByRole('banner').getByRole('button', { name: /^start timer$/i })
+  for (const [path, viewport] of [['/calendar', { width: 1280, height: 720 }], ['/academic', { width: 320, height: 640 }]] as const) {
+    await page.setViewportSize(viewport)
+    await page.goto(path)
+    await start.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('timer')).toBeVisible()
+    await expect(page).toHaveURL((url) => url.pathname === path)
+    await expect(start).toHaveCount(0)
+    await expect(timer(page)).toBeFocused()
+
+    await timer(page).getByRole('button', { name: /^stop$/i }).click()
+    await timer(page).getByRole('button', { name: /^discard$/i }).click()
+    await expect(start).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
 })
 
 test('an exam shows on Today and in the calendar, where study time can be planned', async ({ page }) => {
@@ -211,9 +231,36 @@ test('the four places, Add, search and More tools work on a computer and a phone
   await page.keyboard.press('Escape')
   await expect(add).toBeFocused()
 
+  // Phones have no sidebar, so the account is the first thing on You.
   await page.goto('/you')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Your account')
+  await expect(page.getByRole('main').getByRole('link', { name: /^settings/i })).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: /^sign out$/i }).click()
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test('the name in the sidebar opens Settings and signs out, and Settings leads to a new password', async ({ page }) => {
+  await newStudent(page, 'account')
+  const name = sidebar(page).getByRole('button', { name: /^account menu for/i })
+  await name.click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Settings', 'Sign out'])
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).include('[role="menu"]').analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(name).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: /^settings$/i }).click()
+  await expect(heading(page, 'Settings')).toBeVisible()
+  await page.getByRole('link', { name: /^change password$/i }).click()
+  await expect(heading(page, 'Reset your password')).toBeVisible()
+
+  await page.goto('/')
+  await name.click()
+  await page.getByRole('menuitem', { name: /^sign out$/i }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/login\?/)
 })
 
 test('the classic menu never flashes, and switching back brings it back', async ({ page }) => {
